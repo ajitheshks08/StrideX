@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX | Edit Profile</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="account-page">
+
+  <!-- Shared Yellow Store Header -->
+  <header class="store-header">
+    <div class="store-header-inner">
+      <a href="/" class="header-icon-btn" title="Menu">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </a>
+
+      <a href="/" class="store-logo">STRIDEX</a>
+
+      <div class="header-actions">
+        <a href="/" class="header-icon-btn" title="Home">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="#000">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
+          </svg>
+        </a>
+        <a href="/profile" class="header-icon-btn" title="My Account">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="account-main">
+    <!-- Breadcrumb -->
+    <nav class="account-breadcrumb">
+      <a href="/profile" style="color: #9CA3AF; text-decoration: none;">ACCOUNT</a>
+      <span>/</span>
+      <strong>EDIT PROFILE</strong>
+    </nav>
+
+    <div class="account-two-col">
+
+      <!-- Left Sidebar Summary Card -->
+      <aside class="account-card account-sidebar">
+        <div class="sidebar-profile-top" style="border-bottom: none; padding-bottom: 0;">
+          <div class="sidebar-header-flex">
+            <div>
+              <div class="sidebar-brand-tag">STRIDEX PROFILE</div>
+              <h2 class="sidebar-hello-name">Hello, <%= user.name %></h2>
+            </div>
+            <div class="avatar-circle-badge" style="width: 56px; height: 56px;">
+              <% if (user.profileImage && user.profileImage !== '/images/default-avatar.png') { %>
+                <img src="<%= user.profileImage %>" alt="<%= user.name %>" id="sidebarAvatarPreview" />
+              <% } else { %>
+                <span id="sidebarAvatarInitial"><%= user.name.charAt(0).toUpperCase() %></span>
+              <% } %>
+            </div>
+          </div>
+          <div class="sidebar-email-text"><%= user.email %></div>
+          <p class="sidebar-helper-text" style="margin-top: 8px;">
+            Updating your email address will trigger a 6-digit OTP verification for account safety.
+          </p>
+
+          <a href="/profile" class="btn-pill-white" style="width: 100%; margin-top: 24px;">← Back to Account</a>
+        </div>
+      </aside>
+
+      <!-- Right Combined Edit Profile & Password Card -->
+      <section class="account-card account-content-panel">
+        <div>
+          <div class="panel-header-bar">
+            <div>
+              <h1 class="panel-title">Edit Profile</h1>
+              <p class="panel-subtitle">Update your personal details, photo, and account password</p>
+            </div>
+          </div>
+
+          <% if (typeof message !== 'undefined' && message) { %>
+            <div class="alert-success"><%= message %></div>
+          <% } %>
+          <% if (error) { %>
+            <div class="alert-error"><%= error %></div>
+          <% } %>
+
+          <!-- SECTION 1: PERSONAL DETAILS FORM -->
+          <form action="/profile/edit" method="POST" enctype="multipart/form-data" style="max-width: 480px;">
+
+            <!-- Profile Photo Upload Box -->
+            <div class="form-group">
+              <label class="form-label" style="display: block; margin-bottom: 10px;">PROFILE PICTURE</label>
+              <div style="display: flex; align-items: center; gap: 16px; padding: 14px; background: #FAFAFA; border: 1px dashed #D1D5DB; border-radius: 12px;">
+                <div class="avatar-circle-badge" style="width: 56px; height: 56px;">
+                  <% if (user.profileImage && user.profileImage !== '/images/default-avatar.png') { %>
+                    <img src="<%= user.profileImage %>" alt="Preview" id="formAvatarPreview" />
+                  <% } else { %>
+                    <span><%= user.name.charAt(0).toUpperCase() %></span>
+                  <% } %>
+                </div>
+                <div style="flex: 1;">
+                  <input type="file" name="profileImage" id="profileImageInput" accept="image/*" style="font-size: 13px;" />
+                  <p style="font-size: 11px; color: #9CA3AF; margin-top: 4px;">JPG, PNG or WEBP • Max 2MB</p>
+                </div>
+              </div>
+            </div>
+
+            
+          <!-- Full Name -->
+            <div class="form-group">
+              <div class="label-row">
+                <label for="name" class="form-label">FULL NAME</label>
+                <span class="label-required">required</span>
+              </div>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                class="form-input"
+                value="<%= user.name %>"
+                minlength="2"
+                maxlength="50"
+                pattern="^[a-zA-Z]{2,}(\s[a-zA-Z]+)*$"
+                title="Name must be 2–50 letters only (no numbers or special characters)."
+                required
+              />
+            </div>
+            
+            <!-- Email Address -->
+            <div class="form-group">
+              <div class="label-row">
+                <label for="email" class="form-label">EMAIL ADDRESS</label>
+                <span class="label-required">OTP required if changed</span>
+              </div>
+              <input type="email" id="email" name="email" class="form-input" value="<%= user.email %>" required />
+            </div>
+
+            <!-- Phone Number -->
+            <div class="form-group">
+              <div class="label-row">
+                <label for="phone" class="form-label">PHONE NUMBER</label>
+                <span class="label-required">optional</span>
+              </div>
+              <input type="text" id="phone" name="phone" class="form-input" value="<%= user.phone %>" placeholder="+91 98765 43210" />
+            </div>
+
+            <div style="margin-top: 24px;">
+              <button type="submit" class="btn-primary-proceed" style="height: 52px;">
+                <span>Save Profile Changes</span>
+                <span class="btn-arrow-box">→</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- SECTION 2: CHANGE PASSWORD FORM -->
+          <div style="margin-top: 44px; padding-top: 32px; border-top: 1px solid #F3F4F6; max-width: 480px;">
+            <h2 style="font-size: 20px; font-weight: 800; letter-spacing: -0.4px; color: #111111; margin-bottom: 4px;">
+              Change Password
+            </h2>
+            <p style="font-size: 13px; color: #6B7280; margin-bottom: 24px;">
+              Keep your StrideX account secure with a strong password
+            </p>
+
+            <form action="/profile/change-password" method="POST">
+              <div class="form-group">
+                <div class="label-row">
+                  <label for="currentPassword" class="form-label">CURRENT PASSWORD</label>
+                  <span class="label-required">required</span>
+                </div>
+                <input type="password" id="currentPassword" name="currentPassword" class="form-input" placeholder="Enter current password" required />
+              </div>
+
+              <div class="form-group">
+                <div class="label-row">
+                  <label for="newPassword" class="form-label">NEW PASSWORD</label>
+                  <span class="label-required"> Min. 8 chars (A-Z, a-z, 0-9, & symbol).</span>
+                </div>
+                <input type="password" id="newPassword" name="newPassword" class="form-input" placeholder="Enter new password" required />
+              </div>
+
+              <div class="form-group">
+                <div class="label-row">
+                  <label for="confirmPassword" class="form-label">CONFIRM NEW PASSWORD</label>
+                  <span class="label-required">required</span>
+                </div>
+                <input type="password" id="confirmPassword" name="confirmPassword" class="form-input" placeholder="Re-enter new password" required />
+              </div>
+
+              <div style="margin-top: 24px;">
+                <button type="submit" class="btn-verify-pill" style="max-width: 240px;">
+                  UPDATE PASSWORD →
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="security-footer-note">
+          <span>🛡 StrideX Security Protected</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+</body>
+</html>

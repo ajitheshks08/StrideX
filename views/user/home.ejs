@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX | Sneakers That Define You</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="store-page">
+
+  <!-- Yellow Store Header -->
+  <header class="store-header">
+    <div class="store-header-inner">
+      <button type="button" class="header-icon-btn" aria-label="Menu">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+
+      <a href="/" class="store-logo">STRIDEX</a>
+
+      <div class="header-actions">
+        <a href="#featured" class="header-icon-btn" title="Search Catalog">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/>
+          </svg>
+        </a>
+        <a href="/" class="header-icon-btn" title="Home">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="#000">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
+          </svg>
+        </a>
+        <!-- Account Icon -> Goes to /profile if logged in, /login if guest -->
+        <a href="<%= user ? '/profile' : '/login' %>" class="header-icon-btn" title="<%= user ? 'My Account (' + user.name + ')' : 'Sign In' %>">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+          </svg>
+        </a>
+        <a href="<%= user ? '/profile' : '/login' %>" class="header-icon-btn" title="Wishlist">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.7-7.7 1.1-1.1a5.5 5.5 0 0 0 0-7.8z"/>
+          </svg>
+        </a>
+        <a href="#featured" class="header-icon-btn" title="Cart">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/>
+            <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 7H6"/>
+          </svg>
+          <span class="cart-badge">2</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <!-- Curved Yellow Wave Backdrop -->
+    <svg class="hero-yellow-wave" viewBox="0 0 800 820" preserveAspectRatio="none">
+      <path d="M180 0 C 310 260, 40 540, 140 820 L 800 820 L 800 0 Z" fill="#FFC700"/>
+    </svg>
+
+    <div class="hero-container">
+      <div class="hero-grid">
+        <!-- Left Column -->
+        <div>
+          <div class="hero-badge">
+            <span class="hero-badge-dot"></span>
+            <span class="hero-badge-text">NEW COLLECTION</span>
+          </div>
+
+          <h1 class="hero-title">SNEAKERS THAT DEFINE YOU</h1>
+
+          <p class="hero-desc">
+            Engineered for unstoppable comfort and high performance. Premium materials crafted for your everyday bold moves.
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#featured" class="btn-hero-yellow">
+              <span>SHOP NOW</span>
+              <span>→</span>
+            </a>
+            <a href="#categories" class="btn-hero-outline">EXPLORE</a>
+          </div>
+        </div>
+
+        <!-- Right Column: High-Clarity Floating Performance Sneaker -->
+        <div class="hero-visual-wrap">
+          <img
+            src="/images/Black and Yellow Running Sneakers.webp" 
+            alt="StrideX Performance Sneakers"
+            class="hero-shoe-img"
+          />
+          <div class="discount-circle-badge">
+            <span style="font-size: 9px; font-weight: 700; letter-spacing: 0.9px; color: #FFCC00;">UP TO</span>
+            <span style="font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 24px; color: #FFFFFF;">70%</span>
+            <span style="font-size: 9px; font-weight: 700; letter-spacing: 0.9px; color: #D1D5DB;">OFF</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Promo & Rating Strip -->
+      <div class="hero-stats-bar">
+        <div class="hero-stats-group">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="stat-big-yellow">30% OFF</span>
+            <span style="font-size: 12px; color: #D1D5DB; max-width: 95px; line-height: 15px;">On your first order today</span>
+          </div>
+          <div style="width: 1px; height: 32px; background: rgba(255,255,255,0.2);"></div>
+          <div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <strong style="font-family: 'Montserrat', sans-serif; color: #FFF; font-size: 14px;">4.8</strong>
+              <span style="color: #FFCC00; font-size: 12px;">★★★★★</span>
+            </div>
+            <span style="font-size: 11px; color: #9CA3AF;">30k, Total Review</span>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 12px;">
+          <button type="button" style="width: 40px; height: 40px; border-radius: 9999px; background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.25); color: #FFF; cursor: pointer;">‹</button>
+          <button type="button" style="width: 40px; height: 40px; border-radius: 9999px; background: #000000; border: none; color: #FFCC00; cursor: pointer;">›</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Products -->
+  <section class="home-section" id="featured">
+    <div class="section-header-row">
+      <h2 class="section-title-mont">Featured Products</h2>
+      <p class="section-desc-muted">
+        Precision-engineered silhouettes built for responsive cushioning, breathable comfort, and all-day street traction.
+      </p>
+    </div>
+
+    <div class="products-grid-4">
+      <div class="product-card">
+        <div class="product-card-img-box">
+          <span class="product-pill-tag">-20%</span>
+          <img src="https://images.unsplash.com/photo-1600185365926-3a2ce3cdb9eb?auto=format&fit=crop&w=900&q=90" alt="Stride Velocity Air Knit" />
+        </div>
+        <div class="product-meta-row">
+          <div>
+            <h3 style="font-size: 14px; font-weight: 700;">Stride Velocity Air Knit</h3>
+            <div style="display: flex; gap: 8px; align-items: center; margin-top: 2px;">
+              <span style="font-size: 12px; color: #9CA3AF; text-decoration: line-through;">₹4,999</span>
+              <span style="font-size: 14px; font-weight: 700;">₹3,999</span>
+            </div>
+          </div>
+          <button type="button" class="add-cart-circle" title="Add to cart">+</button>
+        </div>
+      </div>
+
+      <div class="product-card">
+        <div class="product-card-img-box">
+          <span class="product-pill-tag">-25%</span>
+          <img src="https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=900&q=90" alt="Apex Aero Runner" />
+        </div>
+        <div class="product-meta-row">
+          <div>
+            <h3 style="font-size: 14px; font-weight: 700;">Apex Aero Runner</h3>
+            <div style="display: flex; gap: 8px; align-items: center; margin-top: 2px;">
+              <span style="font-size: 12px; color: #9CA3AF; text-decoration: line-through;">₹5,499</span>
+              <span style="font-size: 14px; font-weight: 700;">₹4,120</span>
+            </div>
+          </div>
+          <button type="button" class="add-cart-circle" title="Add to cart">+</button>
+        </div>
+      </div>
+
+      <div class="product-card">
+        <div class="product-card-img-box">
+          <span class="product-pill-tag">-15%</span>
+          <img src="https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=900&q=90" alt="Urban Glide Oxford" />
+        </div>
+        <div class="product-meta-row">
+          <div>
+            <h3 style="font-size: 14px; font-weight: 700;">Urban Glide Oxford</h3>
+            <div style="display: flex; gap: 8px; align-items: center; margin-top: 2px;">
+              <span style="font-size: 12px; color: #9CA3AF; text-decoration: line-through;">₹3,999</span>
+              <span style="font-size: 14px; font-weight: 700;">₹3,399</span>
+            </div>
+          </div>
+          <button type="button" class="add-cart-circle" title="Add to cart">+</button>
+        </div>
+      </div>
+
+      <div class="product-card">
+        <div class="product-card-img-box">
+          <span class="product-pill-tag">-30%</span>
+          <img src="https://images.unsplash.com/photo-1551107696-a4b0c5a0d9a2?auto=format&fit=crop&w=900&q=90" alt="Vanguard Trail Flex" />
+        </div>
+        <div class="product-meta-row">
+          <div>
+            <h3 style="font-size: 14px; font-weight: 700;">Vanguard Trail Flex</h3>
+            <div style="display: flex; gap: 8px; align-items: center; margin-top: 2px;">
+              <span style="font-size: 12px; color: #9CA3AF; text-decoration: line-through;">₹6,299</span>
+              <span style="font-size: 14px; font-weight: 700;">₹4,409</span>
+            </div>
+          </div>
+          <button type="button" class="add-cart-circle" title="Add to cart">+</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- View Our Range Of Categories -->
+  <section class="home-section" id="categories">
+    <div style="text-align: center; max-width: 640px; margin: 0 auto 40px;">
+      <h2 class="section-title-mont" style="margin-bottom: 8px;">View Our Range Of Categories</h2>
+      <p style="font-size: 14px; color: #6B7280; line-height: 20px;">
+        Explore curated performance and lifestyle collections tailored for every stride.
+      </p>
+    </div>
+
+    <div class="categories-mosaic">
+      <a href="#featured" class="cat-tile">
+        <img src="https://images.unsplash.com/photo-1520975954732-35dd22299614?auto=format&fit=crop&w=900&q=90" alt="Men's Footwear" />
+        <div class="cat-tile-overlay"><span class="cat-tile-label">Men</span></div>
+      </a>
+
+      <div class="cat-col-stack">
+        <a href="#featured" class="cat-tile">
+          <img src="https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=900&q=90" alt="Women's Footwear" />
+          <div class="cat-tile-overlay"><span class="cat-tile-label">Women</span></div>
+        </a>
+        <a href="#featured" class="cat-tile">
+          <img src="https://images.unsplash.com/photo-1514989940723-e8e51635b782?auto=format&fit=crop&w=900&q=90" alt="Kids' Footwear" />
+          <div class="cat-tile-overlay"><span class="cat-tile-label">Kids</span></div>
+        </a>
+      </div>
+
+      <a href="#featured" class="cat-tile">
+        <img src="https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=900&q=90" alt="Sneakers" />
+        <div class="cat-tile-overlay"><span class="cat-tile-label">Unisex</span></div>
+      </a>
+    </div>
+  </section>
+
+  <!-- Unique Selling Propositions -->
+  <section class="usp-banner">
+    <div class="usp-inner">
+      <div>
+        <h2 style="font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 36px; line-height: 42px; margin-bottom: 24px;">
+          Have a Look at Our Unique Selling Proportions
+        </h2>
+        <a href="#featured" style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 28px; background: #FFF; color: #000; border-radius: 9999px; font-size: 12px; font-weight: 700; text-decoration: none;">
+          <span>Read More</span><span>→</span>
+        </a>
+      </div>
+
+      <div>
+        <p style="font-size: 14px; line-height: 22px; color: #E5E7EB;">
+          Every StrideX sole is stress-tested for energy return, lightweight breathability, and ergonomic arch support so you stay faster for longer.
+        </p>
+        <div class="usp-stats-row">
+          <div>
+            <div class="usp-big-num">99%</div>
+            <p style="font-size: 12px; color: #D1D5DB;">Customer satisfaction across verified athletic &amp; daily wear orders.</p>
+          </div>
+          <div>
+            <div class="usp-big-num">100%</div>
+            <p style="font-size: 12px; color: #D1D5DB;">Authentic multi-density foam and high-abrasion rubber outsoles.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Latest Ongoings -->
+  <section class="home-section">
+    <div class="section-header-row">
+      <div>
+        <h2 class="section-title-mont">Latest Ongoings</h2>
+        <p class="section-desc-muted" style="margin-top: 4px;">Stories on sneaker care, trail endurance, and design engineering.</p>
+      </div>
+      <a href="#featured" style="padding: 10px 24px; background: #111111; color: #FFF; border-radius: 9999px; font-size: 12px; font-weight: 700; text-decoration: none;">Read All Blogs →</a>
+    </div>
+
+    <div class="blog-grid-3">
+      <article>
+        <img src="https://images.unsplash.com/photo-1460353581641-37baddab0fa2?auto=format&fit=crop&w=900&q=90" alt="Care Guide" class="blog-thumb" />
+        <p style="font-size: 12px; color: #6B7280; margin-bottom: 6px;">• Sneaker Lab &nbsp;•&nbsp; 4 min read</p>
+        <h3 style="font-size: 15px; font-weight: 700; color: #111827;">Trail Running and Sneaker Care Guide for Monsoon Roads</h3>
+      </article>
+      <article>
+        <img src="https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=900&q=90" alt="Foam Tech" class="blog-thumb" />
+        <p style="font-size: 12px; color: #6B7280; margin-bottom: 6px;">• Engineering &nbsp;•&nbsp; 6 min read</p>
+        <h3 style="font-size: 15px; font-weight: 700; color: #111827;">Inside HyperBoost: How Nitrogen-Infused Midsoles Reduce Fatigue</h3>
+      </article>
+      <article>
+        <img src="https://images.unsplash.com/photo-1556906781-9a412961c28c?auto=format&fit=crop&w=900&q=90" alt="Street Style" class="blog-thumb" />
+        <p style="font-size: 12px; color: #6B7280; margin-bottom: 6px;">• Culture &nbsp;•&nbsp; 5 min read</p>
+        <h3 style="font-size: 15px; font-weight: 700; color: #111827;">Minimalist Monochrome Rotation: 5 Pairs for Everyday Movement</h3>
+      </article>
+    </div>
+  </section>
+
+  <!-- Frequently Asked Questions -->
+  <section class="home-section" style="border-top: 1px solid #F3F4F6;">
+    <div class="faq-grid">
+      <div>
+        <h2 class="section-title-mont" style="margin-bottom: 12px;">Frequently Asked Questions</h2>
+        <p style="font-size: 14px; color: #6B7280; line-height: 20px; margin-bottom: 24px;">
+          Everything you need to know about sizing, shipping, and hassle-free returns.
+        </p>
+        <a href="<%= user ? '/profile' : '/login' %>" style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 28px; background: #111111; color: #FFF; border-radius: 9999px; font-size: 12px; font-weight: 700; text-decoration: none;">
+          <span>Ask a Question</span><span>→</span>
+        </a>
+      </div>
+
+      <div>
+        <details class="faq-item" open>
+          <summary>How do I choose the right StrideX sneaker size? <span>⌄</span></summary>
+          <p>Our sneakers fit true to standard UK/India sizing. If you have wider feet or wear thick athletic socks, we recommend going half a size up.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How fast is shipping across India? <span>⌄</span></summary>
+          <p>Orders are dispatched within 24 hours and delivered within 2–4 business days across major metro cities.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What is your return and exchange policy? <span>⌄</span></summary>
+          <p>Enjoy 14-day unworn returns and instant size exchanges directly from your StrideX Account dashboard.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Partner Logos Strip -->
+  <div class="partner-strip">
+    <div class="partner-strip-inner">
+      <span>RUNLAB</span>
+      <span>KINETIX</span>
+      <span>AEROPRO</span>
+      <span>TRACKFIELD</span>
+      <span>MOTIONCORE</span>
+      <span>SOLETECH</span>
+      <span>VELOCITY</span>
+    </div>
+  </div>
+
+  <!-- Main Black Footer -->
+  <footer class="main-black-footer">
+    <div style="text-align: center;">
+      <a href="/" style="font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 36px; color: #FFFFFF; text-decoration: none; letter-spacing: -0.9px;">STRIDEX</a>
+    </div>
+
+    <div class="footer-5-cols">
+      <div>
+        <h4 class="footer-col-title">PRODUCTS</h4>
+        <ul class="footer-col-list">
+          <li><a href="#featured">Running</a></li>
+          <li><a href="#featured">Walking</a></li>
+          <li><a href="#featured">Training</a></li>
+          <li><a href="#featured">Casual Sneakers</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="footer-col-title">LEGAL PAGES</h4>
+        <ul class="footer-col-list">
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Return Policy</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="footer-col-title">CATEGORIES</h4>
+        <ul class="footer-col-list">
+          <li><a href="#categories">Men</a></li>
+          <li><a href="#categories">Women</a></li>
+          <li><a href="#categories">Kids</a></li>
+          <li><a href="#featured">Sale</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="footer-col-title">COLLECTIONS</h4>
+        <ul class="footer-col-list">
+          <li><a href="#featured">New Launches</a></li>
+          <li><a href="#featured">Best Sellers</a></li>
+          <li><a href="#featured">Limited Editions</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="footer-col-title">SUPPORT &amp; CONTACT</h4>
+        <ul class="footer-col-list">
+          <li><a href="<%= user ? '/profile' : '/login' %>">Track Order</a></li>
+          <li><a href="#">Help Center</a></li>
+          <li><a href="<%= user ? '/profile' : '/login' %>">Returns &amp; Exchanges</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <p style="text-align: center; font-size: 12px; color: #6B7280; margin-top: 28px;">
+      StrideX Footwear © 2026. All rights reserved.
+    </p>
+  </footer>
+
+</body>
+</html>

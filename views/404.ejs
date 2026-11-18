@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>404 - Page Not Found | StrideX</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    /* Centered header alignment */
+    .store-header-center {
+      background: #FDE047; /* StrideX Signature Yellow */
+      padding: 18px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-bottom: 2px solid #111111;
+    }
+    .store-logo-center {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      color: #111111;
+      text-decoration: none;
+      display: inline-block;
+      margin: 0 auto;
+    }
+    .not-found-wrap {
+      min-height: calc(100vh - 80px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      text-align: center;
+    }
+    .not-found-card {
+      background: #FFFFFF;
+      border-radius: 20px;
+      padding: 48px 36px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+    }
+    .not-found-code {
+      font-size: 72px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: #111111;
+      margin-bottom: 12px;
+    }
+    .not-found-badge {
+      display: inline-block;
+      background: #FDE047;
+      color: #111111;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    .not-found-msg {
+      font-size: 15px;
+      color: #6B7280;
+      margin-bottom: 28px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body class="account-page">
+
+  <!-- Header with perfectly centered STRIDEX brand logo/title -->
+  <header class="store-header-center">
+    <a href="/" class="store-logo-center">STRIDEX</a>
+  </header>
+
+  <main class="not-found-wrap">
+    <div class="not-found-card">
+      <span class="not-found-badge">Error 404</span>
+      <div class="not-found-code">404</div>
+      <h1 style="font-size: 22px; font-weight: 800; color: #111111; margin-bottom: 8px;">
+        <%= title || 'Page Not Found' %>
+      </h1>
+      <p class="not-found-msg">
+        <%= message || "The page you're looking for doesn't exist or may have been moved." %>
+      </p>
+      <a href="<%= backUrl || '/' %>" class="btn-verify-pill" style="display: inline-block; text-decoration: none;">
+        <%= backLabel || 'RETURN TO STRIDEX HOME →' %>
+      </a>
+    </div>
+  </main>
+
+</body>
+</html>

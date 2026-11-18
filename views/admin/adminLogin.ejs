@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX | Admin Sign In</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="admin-auth-page">
+
+  <!-- Top Minimal Utility Header -->
+  <header class="admin-auth-header">
+    <a href="/" class="admin-brand-pill-group" title="Back to Store">
+      <span class="admin-yellow-dot"></span>
+      <span class="admin-header-wordmark">STRIDEX</span>
+      <span class="admin-header-pill-tag"></span>
+    </a>
+
+    <span style="color: #4F4632;" title="Encrypted Admin Session">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+    </span>
+  </header>
+
+  <!-- Centered Card Shell -->
+  <main class="admin-auth-main">
+    <div class="admin-card-shell">
+      <div class="admin-card-top-strip"></div>
+
+      <!-- Card Header -->
+      <div class="admin-card-header">
+        <div class="admin-portal-badge">
+          <svg width="11" height="12" viewBox="0 0 24 24" fill="#251A00">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+          </svg>
+          <span>ADMIN PORTAL</span>
+        </div>
+
+        <h1 class="admin-card-wordmark">
+          <span>STRIDEX</span>
+          <span class="admin-yellow-dot"></span>
+        </h1>
+
+        <p class="admin-card-subtitle">
+          Enter your administrator credentials to access the store management dashboard.
+        </p>
+      </div>
+
+      <!-- Backend Error Alert -->
+      <% if (error) { %>
+        <div class="alert-error" style="border-radius: 12px; margin-bottom: 18px;"><%= error %></div>
+      <% } %>
+      <% if (typeof message !== 'undefined' && message) { %>
+        <div class="alert-success" style="border-radius: 12px; margin-bottom: 18px;"><%= message %></div>
+      <% } %>
+
+      <!-- Admin Sign In Form -->
+      <form action="/admin/login" method="POST">
+        <!-- Field 1: Admin Email -->
+        <div class="admin-field-group">
+          <div class="admin-label-row">
+            <label for="adminEmail" class="admin-field-label">ADMIN EMAIL <span class="req-star">*</span></label>
+            <span class="admin-field-hint"></span>
+          </div>
+          <div class="admin-input-box">
+            <span class="admin-input-icon">
+              <svg width="17" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="2" y="4" width="20" height="16" rx="2"/>
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+              </svg>
+            </span>
+            <input
+              type="email"
+              id="adminEmail"
+              name="email"
+              class="admin-input"
+              placeholder="Enter Your Id"
+              required
+            />
+          </div>
+        </div>
+
+        <!-- Field 2: Password -->
+        <div class="admin-field-group" style="margin-bottom: 8px;">
+          <div class="admin-label-row">
+            <label for="adminPassword" class="admin-field-label">PASSWORD <span class="req-star">*</span></label>
+            <span class="admin-field-hint"></span>
+          </div>
+          <div class="admin-input-box">
+            <span class="admin-input-icon">
+              <svg width="15" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="11" width="18" height="11" rx="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+            </span>
+            <input
+              type="password"
+              id="adminPassword"
+              name="password"
+              class="admin-input"
+              placeholder="Enter Your Password"
+              required
+            />
+            <button type="button" class="admin-eye-btn" id="toggleAdminPw" aria-label="Toggle password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Session & Recovery Row -->
+        <div class="admin-session-row">
+          <a href="/admin/forgot-password" class="admin-forgot-link">FORGOT KEY?</a>
+        </div>
+
+        <!-- Primary Auth Button -->
+        <button type="submit" class="btn-admin-submit">
+          <span>Sign In to Dashboard</span>
+          <span>→</span>
+        </button>
+      </form>
+
+      <!-- Security Shield Notice -->
+      <div class="admin-security-badge">
+        <svg width="12" height="14" viewBox="0 0 24 24" fill="#4F4632">
+          <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+        </svg>
+        <span>256-Bit Encrypted Admin Access</span>
+      </div>
+    </div>
+
+    <div class="admin-telemetry-dots">
+      <span>•</span><span>•</span>
+    </div>
+  </main>
+
+  <script>
+    const toggleAdminPw = document.getElementById('toggleAdminPw');
+    const adminPwInput = document.getElementById('adminPassword');
+    toggleAdminPw.addEventListener('click', () => {
+      adminPwInput.type = adminPwInput.type === 'password' ? 'text' : 'password';
+    });
+  </script>
+
+</body>
+</html>

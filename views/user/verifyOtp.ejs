@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX | Verify Your Account</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="auth-page">
+
+  <!-- Top Minimal Back Link -->
+  <header class="auth-topbar">
+    <a href="/" class="back-link">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M10 12.6667L5.33333 8.00004L10 3.33337" stroke="#71717A" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>BACK TO STORE</span>
+    </a>
+  </header>
+
+  <!-- Main Split Canvas -->
+  <main class="auth-split-container">
+
+    <!-- Left Column: Branding Hero -->
+    <section class="auth-brand-col">
+      <div class="brand-glow"></div>
+      <div class="brand-content">
+        <div class="brand-badge">
+          <span class="brand-badge-dot"></span>
+          <span class="brand-badge-text">ORIGINAL PERFORMANCE FOOTWEAR</span>
+        </div>
+
+        <h1 class="brand-wordmark">STRIDEX</h1>
+
+        <p class="brand-tagline">
+          Engineered for motion. Precision footwear crafted for the modern stride.
+        </p>
+
+        <div class="brand-pills">
+          <span class="pill-active"></span>
+          <span class="pill-dot"></span>
+          <span class="pill-dot"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Verification Workspace -->
+    <section class="auth-form-col">
+      <div class="auth-form-box" style="max-width: 480px;">
+
+        <h2 class="verify-title-anybody">VERIFY YOUR ACCOUNT</h2>
+        <p class="verify-subtext">We've sent a 6-digit OTP to:</p>
+
+        <!-- Recipient Email Pill -->
+        <div class="recipient-pill">
+          <svg width="15" height="12" viewBox="0 0 24 24" fill="none" stroke="#765B00" stroke-width="2">
+            <rect x="2" y="4" width="20" height="16" rx="2"/>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+          </svg>
+          <span class="recipient-email"><%= email %></span>
+          <a href="/register" class="recipient-change-link">CHANGE ✎</a>
+        </div>
+
+        <% if (error) { %>
+          <div class="alert-error" style="margin-top: 16px;"><%= error %></div>
+        <% } %>
+        <% if (message) { %>
+          <div class="alert-success" style="margin-top: 16px;"><%= message %></div>
+        <% } %>
+
+        <!-- OTP Form -->
+        <form action="/verify-otp" method="POST" id="otpForm" class="otp-section">
+          <label class="otp-label">ENTER OTP HERE</label>
+
+          <!-- Hidden field that receives combined 6 digits for Express backend -->
+          <input type="hidden" name="otp" id="combinedOtp" />
+
+          <div class="otp-boxes-row">
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" autofocus required />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" required />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" required />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" required />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" required />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit-box" required />
+          </div>
+
+          <div class="otp-meta-row">
+            <span>Didn't receive the code?</span>
+            <button type="submit" form="resendForm" id="resendBtn" class="resend-inline-btn" disabled>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <span id="resendText">Resend in 00:<span id="timer"><%= remainingSeconds %></span></span>
+            </button>
+          </div>
+
+          <button type="submit" class="btn-verify-pill">
+            <span>VERIFY &amp; PROCEED</span>
+            <span>→</span>
+          </button>
+        </form>
+
+        <!-- Separate Form for Resend POST -->
+        <form action="/resend-otp" method="POST" id="resendForm" style="display: none;"></form>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Attribution Footer -->
+  <footer class="auth-footer">
+    <div class="footer-links">
+      <span>English (US)</span>
+      <span>•</span>
+      <a href="#">Privacy Policy</a>
+      <span>•</span>
+      <a href="#">Support</a>
+    </div>
+    <div class="footer-copy">StrideX Footwear © 2026</div>
+  </footer>
+
+  <!-- 6-Box Auto-Advance + Countdown Timer Script -->
+  <script>
+    const boxes = document.querySelectorAll('.otp-digit-box');
+    const combinedInput = document.getElementById('combinedOtp');
+    const otpForm = document.getElementById('otpForm');
+
+    boxes.forEach((box, idx) => {
+      box.addEventListener('input', (e) => {
+        box.value = box.value.replace(/[^0-9]/g, '');
+        if (box.value && idx < boxes.length - 1) {
+          boxes[idx + 1].focus();
+        }
+      });
+
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !box.value && idx > 0) {
+          boxes[idx - 1].focus();
+        }
+      });
+
+      box.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const pasteData = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g, '').slice(0, 6);
+        pasteData.split('').forEach((char, i) => {
+          if (boxes[i]) boxes[i].value = char;
+        });
+        if (pasteData.length > 0) {
+          boxes[Math.min(pasteData.length, 5)].focus();
+        }
+      });
+    });
+
+    otpForm.addEventListener('submit', () => {
+      combinedInput.value = Array.from(boxes).map(b => b.value).join('');
+    });
+
+    // Countdown Timer
+    const timerEl = document.getElementById('timer');
+    const resendBtn = document.getElementById('resendBtn');
+    const resendText = document.getElementById('resendText');
+    let timeLeft = parseInt(timerEl.textContent, 10) || 0;
+
+    const formatTime = (sec) => (sec < 10 ? '0' + sec : sec);
+    timerEl.textContent = formatTime(timeLeft);
+
+    if (timeLeft <= 0) {
+      resendBtn.disabled = false;
+      resendText.textContent = 'Resend OTP Now';
+    } else {
+      const countdown = setInterval(() => {
+        timeLeft--;
+        timerEl.textContent = formatTime(timeLeft);
+        if (timeLeft <= 0) {
+          clearInterval(countdown);
+          resendBtn.disabled = false;
+          resendText.textContent = 'Resend OTP Now';
+        }
+      }, 1000);
+    }
+  </script>
+
+</body>
+</html>

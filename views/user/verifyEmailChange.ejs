@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>StrideX | Verify New Email</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 400px; margin: 60px auto; padding: 20px; }
+    input { width: 100%; padding: 10px; margin: 10px 0; font-size: 18px; letter-spacing: 4px; text-align: center; box-sizing: border-box; }
+    button { width: 100%; padding: 10px; background: #111; color: #fff; border: none; cursor: pointer; }
+    .error { color: red; background: #ffe6e6; padding: 10px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <h2>Verify Your New Email</h2>
+  <p>Enter the 6-digit OTP sent to <strong><%= newEmail %></strong></p>
+
+  <% if (error) { %><div class="error"><%= error %></div><% } %>
+
+  <form action="/profile/verify-email" method="POST">
+    <input type="text" name="otp" maxlength="6" placeholder="000000" required />
+    <button type="submit">Verify & Update Email</button>
+  </form>
+
+  <p><a href="/profile/edit">Cancel</a></p>
+</body>
+</html>

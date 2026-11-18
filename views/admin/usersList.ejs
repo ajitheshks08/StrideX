@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX Admin | Customers</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="admin-dash-body">
+
+  <!-- LEFT FIXED SIDEBAR -->
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar-top">
+      <div class="admin-sidebar-logo-row">
+        <a href="/admin/users" class="admin-sidebar-logo">
+          <span>STRIDEX</span>
+          <span style="width: 8px; height: 8px; background: #FFC700; border-radius: 9999px;"></span>
+        </a>
+      </div>
+
+      <div class="admin-nav-sections">
+        <!-- MAIN -->
+        <div>
+          <div class="admin-nav-group-label">MAIN</div>
+          <nav class="admin-nav-list">
+            <a href="/admin/users" class="admin-nav-link">
+              <span>⊞</span>
+              <span>Dashboard</span>
+            </a>
+            <a href="#" class="admin-nav-link">
+              <span>🛍</span>
+              <span>Orders</span>
+            </a>
+            <a href="/admin/users" class="admin-nav-link active">
+              <span>👥</span>
+              <span>Users</span>
+            </a>
+            <a href="#" class="admin-nav-link">
+              <span>❖</span>
+              <span>Categories</span>
+            </a>
+            <a href="#" class="admin-nav-link">
+              <span>🎟</span>
+              <span>Coupons &amp; Offers</span>
+            </a>
+          </nav>
+        </div>
+
+        <!-- PRODUCTS -->
+        <div>
+          <div class="admin-nav-group-label">PRODUCTS</div>
+          <nav class="admin-nav-list">
+            <a href="#" class="admin-nav-link">
+              <span>⊕</span>
+              <span>Add Product</span>
+            </a>
+            <a href="#" class="admin-nav-link">
+              <span>☰</span>
+              <span>Product List &amp; Variants</span>
+            </a>
+            <a href="#" class="admin-nav-link">
+              <span>☆</span>
+              <span>Product Reviews</span>
+            </a>
+          </nav>
+        </div>
+
+        <!-- SETTINGS -->
+        <div>
+          <div class="admin-nav-group-label">SETTINGS</div>
+          <nav class="admin-nav-list">
+            <a href="/admin/forgot-password" class="admin-nav-link">
+              <span>⚙</span>
+              <span>Admin Settings</span>
+            </a>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Admin Profile Pill -->
+    <div class="admin-sidebar-footer">
+      <div class="admin-user-pill">
+        <div class="admin-user-pill-left">
+          <div class="admin-shield-circle">
+            <svg width="13" height="15" viewBox="0 0 24 24" fill="#FFFFFF">
+              <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+            </svg>
+          </div>
+          <div style="min-width: 0;">
+            <div class="admin-user-name">Admin (Ajithesh)</div>
+            <div class="admin-user-email"><%= adminEmail %></div>
+          </div>
+        </div>
+
+        <a href="/admin/logout" class="admin-logout-icon-btn" title="Logout">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="admin-main-wrap">
+    <div class="admin-card-container">
+
+      <!-- Search, Filter & Sort Toolbar -->
+      <!-- Search, Filter & Sort Toolbar -->
+      <form action="/admin/users" method="GET" class="customers-toolbar" id="filterForm">
+        <div class="customer-search-wrap">
+          <span class="customer-search-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </span>
+          <input
+            type="text"
+            name="search"
+            class="customer-search-input"
+            placeholder="Search customers..."
+            value="<%= search %>"
+          />
+        </div>
+
+        <!-- Search Submit Button -->
+        <button type="submit" class="btn-toolbar-search">
+          <span>Search</span>
+        </button>
+
+        <% if (search || status !== 'all' || sort !== 'newest') { %>
+          <a href="/admin/users" class="toolbar-pill-btn">✕ Clear</a>
+        <% } %>
+        
+        <!-- Status Filter Pill -->
+        <select name="status" class="toolbar-pill-select" onchange="document.getElementById('filterForm').submit()">
+          <option value="all" <%= status === 'all' ? 'selected' : '' %>>Filter: All</option>
+          <option value="active" <%= status === 'active' ? 'selected' : '' %>>Filter: Active</option>
+          <option value="inactive" <%= status === 'inactive' ? 'selected' : '' %>>Filter: Inactive</option>
+        </select>
+
+        <!-- Sort Pill -->
+        <select name="sort" class="toolbar-pill-select" onchange="document.getElementById('filterForm').submit()">
+          <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Sort: Newest</option>
+          <option value="oldest" <%= sort === 'oldest' ? 'selected' : '' %>>Sort: Oldest</option>
+          <option value="name" <%= sort === 'name' ? 'selected' : '' %>>Sort: Name (A–Z)</option>
+        </select>
+      </form>
+
+      <!-- Customers Table -->
+      <div class="customers-table-scroll">
+        <table class="customers-table">
+          <thead>
+            <tr>
+              <th>USER ID</th>
+              <th>NAME</th>
+              <th>EMAIL / PHONE</th>
+              <th>STATUS</th>
+              <th>ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (users.length === 0) { %>
+              <tr>
+                <td colspan="5" style="text-align: center; padding: 48px 16px; color: #5F5E5E;">
+                  No customers found matching your criteria.
+                </td>
+              </tr>
+            <% } else { %>
+              <% users.forEach((user, idx) => { 
+                const custNum = String(skipCount + idx + 1).padStart(3, '0');
+                const parts = user.name.trim().split(' ');
+                const initials = parts.length > 1 
+                  ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+                  : user.name.slice(0, 2).toUpperCase();
+                const avatarClass = idx % 3 === 0 ? 'cust-avatar-dark' : (idx % 3 === 2 ? 'cust-avatar-gold' : 'cust-avatar-gray');
+              %>
+                <tr>
+                  <!-- USER ID -->
+                  <td>
+                    <span class="cust-id-text">#CUST<%= custNum %></span>
+                  </td>
+
+                  <!-- NAME + AVATAR + SUB-EMAIL -->
+                  <td>
+                    <div class="cust-profile-cell">
+                      <div class="cust-avatar-badge <%= avatarClass %>"><%= initials %></div>
+                      <div>
+                        <div class="cust-name-main"><%= user.name %></div>
+                        <div class="cust-name-sub"><%= user.email %></div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- EMAIL / PHONE -->
+                  <td>
+                    <span class="cust-contact-text"><%= user.phone ? user.phone : user.email %></span>
+                  </td>
+
+                  <!-- STATUS -->
+                  <td id="status-cell-<%= user._id %>">
+                    <% if (!user.isBlocked) { %>
+                      <span class="status-pill status-active">
+                        <span class="status-pill-dot"></span>
+                        <span>Active</span>
+                      </span>
+                    <% } else { %>
+                      <span class="status-pill status-inactive">
+                        <span class="status-pill-dot"></span>
+                        <span>Inactive</span>
+                      </span>
+                    <% } %>
+                  </td>
+
+                 <!-- ACTION (AJAX BLOCK / UNBLOCK) -->
+                  <td style="text-align: right;">
+                    <button
+                      type="button"
+                      id="action-btn-<%= user._id %>"
+                      class="<%= !user.isBlocked ? 'btn-action-block' : 'btn-action-unblock' %>"
+                      data-id="<%= user._id %>"
+                      data-name="<%= user.name %>"
+                      data-blocked="<%= user.isBlocked %>"
+                      onclick="toggleUserBlock(this)"
+                    >
+                      <%= !user.isBlocked ? 'BLOCK' : 'UNBLOCK' %>
+                    </button>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Bottom Pagination Bar -->
+      <div class="customers-pagination">
+        <a
+          href="/admin/users?page=<%= currentPage - 1 %>&search=<%= encodeURIComponent(search) %>&status=<%= status %>&sort=<%= sort %>"
+          class="page-nav-link <%= currentPage <= 1 ? 'disabled' : '' %>"
+        >
+          <span>←</span>
+          <span>Previous</span>
+        </a>
+
+        <div class="page-numbers-row">
+          <% for (let i = 1; i <= totalPages; i++) { %>
+            <a
+              href="/admin/users?page=<%= i %>&search=<%= encodeURIComponent(search) %>&status=<%= status %>&sort=<%= sort %>"
+              class="page-num-btn <%= i === currentPage ? 'active' : '' %>"
+            ><%= i %></a>
+          <% } %>
+        </div>
+
+        <a
+          href="/admin/users?page=<%= currentPage + 1 %>&search=<%= encodeURIComponent(search) %>&status=<%= status %>&sort=<%= sort %>"
+          class="page-nav-link <%= currentPage >= totalPages ? 'disabled' : '' %>"
+        >
+          <span>Next</span>
+          <span>→</span>
+        </a>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    async function toggleUserBlock(btn) {
+      const userId = btn.dataset.id;
+      const userName = btn.dataset.name;
+      const currentlyBlocked = btn.dataset.blocked === 'true';
+      const actionLabel = currentlyBlocked ? 'UNBLOCK' : 'BLOCK';
+
+      if (!confirm(`Are you sure you want to ${actionLabel} ${userName}?`)) {
+        return;
+      }
+
+      btn.disabled = true;
+      btn.style.opacity = '0.6';
+
+      try {
+        const response = await fetch(`/admin/users/${userId}/toggle-block`, {
+          method: 'POST',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+          }
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          const statusCell = document.getElementById(`status-cell-${userId}`);
+
+          if (data.isBlocked) {
+            // Update Status Pill -> Inactive
+            statusCell.innerHTML = `
+              <span class="status-pill status-inactive">
+                <span class="status-pill-dot"></span>
+                <span>Inactive</span>
+              </span>
+            `;
+            // Update Action Button -> UNBLOCK
+            btn.className = 'btn-action-unblock';
+            btn.textContent = 'UNBLOCK';
+            btn.dataset.blocked = 'true';
+          } else {
+            // Update Status Pill -> Active
+            statusCell.innerHTML = `
+              <span class="status-pill status-active">
+                <span class="status-pill-dot"></span>
+                <span>Active</span>
+              </span>
+            `;
+            // Update Action Button -> BLOCK
+            btn.className = 'btn-action-block';
+            btn.textContent = 'BLOCK';
+            btn.dataset.blocked = 'false';
+          }
+        } else {
+          alert(data.message || 'Failed to update user status.');
+        }
+      } catch (err) {
+        console.error('AJAX Block Error:', err);
+        alert('Network error while updating user status.');
+      } finally {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+      }
+    }
+  </script>
+
+</body>
+</html>

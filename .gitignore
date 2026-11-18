@@ -1,0 +1,6 @@
+node_modules/
+.env
+public/images/*
+!public/images/default-avatar.png
+.DS_Store
+*.log

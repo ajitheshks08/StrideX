@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX | My Account</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 32px;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: 0px 20px 40px rgba(0, 0, 0, 0.15);
+    }
+    .modal-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .modal-field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .modal-field-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #4B5563;
+      padding-left: 4px;
+    }
+  </style>
+</head>
+<body class="account-page">
+
+  <!-- Shared Yellow Store Header -->
+  <header class="store-header">
+    <div class="store-header-inner">
+      <a href="/" class="header-icon-btn" title="Menu">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </a>
+
+      <a href="/" class="store-logo">STRIDEX</a>
+
+      <div class="header-actions">
+        <a href="/" class="header-icon-btn" title="Home">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="#000">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
+          </svg>
+        </a>
+        <a href="/profile" class="header-icon-btn" title="My Account">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="account-main">
+    <!-- Breadcrumb -->
+    <nav class="account-breadcrumb">
+      <a href="/" style="color: #9CA3AF; text-decoration: none;">HOME</a>
+      <span>/</span>
+      <strong id="breadcrumbLabel">ACCOUNT OVERVIEW</strong>
+    </nav>
+
+    <% if (message) { %><div class="alert-success"><%= message %></div><% } %>
+    <% if (error) { %><div class="alert-error"><%= error %></div><% } %>
+
+    <div class="account-two-col">
+
+      <!-- LEFT SIDEBAR CARD -->
+      <aside class="account-card account-sidebar">
+        <div class="sidebar-profile-top">
+          <div class="sidebar-header-flex">
+            <div>
+              <div class="sidebar-brand-tag">STRIDEX</div>
+              <div class="sidebar-hello-row">
+                <h2 class="sidebar-hello-name">Hello, <%= user.name %></h2>
+                <a href="/profile/edit" class="btn-edit-profile-pill">✎ Edit Profile</a>
+              </div>
+            </div>
+
+            <!-- Circular Avatar Badge -->
+            <div class="avatar-circle-badge">
+              <% if (user.profileImage && user.profileImage !== '/images/default-avatar.png') { %>
+                <img src="<%= user.profileImage %>" alt="<%= user.name %>" />
+              <% } else { %>
+                <span><%= user.name.charAt(0).toUpperCase() %></span>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="sidebar-email-text"><%= user.email %></div>
+          <div class="sidebar-helper-text">Manage orders, tracking, returns, wishlist &amp; more.</div>
+        </div>
+
+        <!-- Account Navigation -->
+        <nav class="account-nav">
+          <button type="button" class="account-nav-item active" data-tab="overview">
+            <span class="nav-item-left">
+              <span></span>
+              <span>Overview</span>
+            </span>
+            <span>›</span>
+          </button>
+
+          <button type="button" class="account-nav-item" data-tab="orders">
+            <span class="nav-item-left">
+              <span></span>
+              <span>Orders</span>
+            </span>
+            <span>›</span>
+          </button>
+
+          <button type="button" class="account-nav-item" data-tab="addresses">
+            <span class="nav-item-left">
+              <span></span>
+              <span>Addresses</span>
+            </span>
+            <span style="display: flex; align-items: center; gap: 8px;">
+              <span class="nav-count-pill"><%= addresses.length %></span>
+              <span>›</span>
+            </span>
+          </button>
+
+          <div class="account-nav-divider"></div>
+
+          <a href="/logout" class="account-nav-item account-nav-logout">
+            <span class="nav-item-left">
+              <span>↪</span>
+              <span>Log out</span>
+            </span>
+            <span>›</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- RIGHT CONTENT CARD -->
+      <section class="account-card account-content-panel">
+
+        <!-- TAB 1: ACCOUNT OVERVIEW -->
+        <div id="tab-overview" class="tab-pane">
+          <div class="panel-header-bar">
+            <div>
+              <h1 class="panel-title">Overview</h1>
+              <p class="panel-subtitle">Your account at a glance</p>
+            </div>
+          </div>
+
+          <!-- Recent Orders -->
+          <div style="margin-bottom: 36px;">
+            <h3 style="font-size: 18px; font-weight: 700; color: #111111; margin-bottom: 8px;">Recent orders</h3>
+            <p style="font-size: 14px; color: #9CA3AF;">No orders yet.</p>
+          </div>
+
+          <!-- Saved Addresses Preview -->
+          <div>
+            <h3 style="font-size: 18px; font-weight: 700; color: #111111; margin-bottom: 2px;">Saved addresses</h3>
+            <p style="font-size: 14px; color: #9CA3AF; margin-bottom: 16px;"><%= addresses.length %> saved addresses</p>
+
+            <% if (addresses.length === 0) { %>
+              <div class="empty-state-card">
+                <div class="empty-icon-circle">📍</div>
+                <p style="font-size: 14px; font-weight: 500; color: #9CA3AF;">No saved addresses yet.</p>
+              </div>
+            <% } else { %>
+              <% const defaultAddr = addresses[0]; %>
+              <div class="saved-address-card is-default">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                  <strong><%= defaultAddr.fullName %></strong>
+                  <% if (defaultAddr.isDefault) { %><span class="default-tag-yellow">DEFAULT</span><% } %>
+                </div>
+                <p style="font-size: 14px; color: #4B5563;"><%= defaultAddr.street %>, <%= defaultAddr.city %>, <%= defaultAddr.state %> - <%= defaultAddr.pincode %></p>
+                <p style="font-size: 13px; color: #6B7280; margin-top: 4px;">Phone: <%= defaultAddr.phone %></p>
+              </div>
+            <% } %>
+
+            <button type="button" class="btn-pill-white" onclick="switchTab('addresses')">Manage addresses</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: SAVED ADDRESSES -->
+        <div id="tab-addresses" class="tab-pane" style="display: none;">
+          <div class="panel-header-bar">
+            <div>
+              <h1 class="panel-title">Addresses</h1>
+              <p class="panel-subtitle"><%= addresses.length %> saved addresses</p>
+            </div>
+            <button type="button" class="btn-pill-blue" onclick="document.getElementById('addAddrModal').classList.add('open')">
+              <span>+</span>
+              <span>Add a new address</span>
+            </button>
+          </div>
+
+          <% if (addresses.length === 0) { %>
+            <div class="empty-state-card" style="min-height: 320px;">
+              <div class="empty-icon-circle" style="width: 56px; height: 56px;">🏠</div>
+              <h3 style="font-size: 20px; font-weight: 700; color: #111827; margin-bottom: 6px;">No saved addresses yet.</h3>
+              <p style="font-size: 14px; color: #6B7280;">Add one so checkout remembers where you live.</p>
+            </div>
+          <% } else { %>
+            <div class="address-grid">
+              <% addresses.forEach(addr => { %>
+                <div class="saved-address-card <%= addr.isDefault ? 'is-default' : '' %>">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <strong style="font-size: 15px;"><%= addr.fullName %></strong>
+                    <% if (addr.isDefault) { %><span class="default-tag-yellow">DEFAULT</span><% } %>
+                  </div>
+                  <p style="font-size: 13px; color: #4B5563; line-height: 19px;">
+                    <%= addr.street %><br/>
+                    <%= addr.city %>, <%= addr.state %> — <strong><%= addr.pincode %></strong>
+                  </p>
+                  <p style="font-size: 12px; color: #6B7280; margin-top: 6px;">📞 <%= addr.phone %></p>
+
+                  <div class="address-actions-row">
+                    <% if (!addr.isDefault) { %>
+                      <form action="/addresses/default/<%= addr._id %>" method="POST">
+                        <button type="submit" class="btn-mini-pill">Set Default</button>
+                      </form>
+                    <% } %>
+
+                    <button
+                      type="button"
+                      class="btn-mini-pill edit-address-btn"
+                      data-id="<%= addr._id %>"
+                      data-fullname="<%= addr.fullName %>"
+                      data-phone="<%= addr.phone %>"
+                      data-street="<%= addr.street %>"
+                      data-city="<%= addr.city %>"
+                      data-state="<%= addr.state %>"
+                      data-pincode="<%= addr.pincode %>"
+                    >Edit</button>
+
+                    <form action="/addresses/delete/<%= addr._id %>" method="POST" onsubmit="return confirm('Delete this address?');">
+                      <button type="submit" class="btn-mini-pill btn-mini-danger">Delete</button>
+                    </form>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- TAB 3: CHANGE PASSWORD -->
+        <div id="tab-security" class="tab-pane" style="display: none;">
+          <div class="panel-header-bar">
+            <div>
+              <h1 class="panel-title">Change Password</h1>
+              <p class="panel-subtitle">Keep your StrideX account secure</p>
+            </div>
+          </div>
+
+          <form action="/profile/change-password" method="POST" style="max-width: 440px;">
+            <div class="form-group">
+              <label class="form-label" style="display: block; margin-bottom: 8px;">CURRENT PASSWORD</label>
+              <input type="password" name="currentPassword" class="form-input" placeholder="Enter current password" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="display: block; margin-bottom: 8px;">NEW PASSWORD</label>
+              <input
+                type="password"
+                name="newPassword"
+                class="form-input"
+                placeholder="Min 8 chars, upper, lower, number & symbol"
+                minlength="8"
+                pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$"
+                title="Must be at least 8 characters with uppercase, lowercase, number, and special character."
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="display: block; margin-bottom: 8px;">CONFIRM NEW PASSWORD</label>
+              <input type="password" name="confirmPassword" class="form-input" placeholder="Re-enter new password" minlength="8" required />
+            </div>
+            <button type="submit" class="btn-verify-pill" style="max-width: 240px;">UPDATE PASSWORD →</button>
+          </form>
+        </div>
+
+        <!-- TAB 4: ORDERS -->
+        <div id="tab-orders" class="tab-pane" style="display: none;">
+          <div class="panel-header-bar">
+            <div>
+              <h1 class="panel-title">Orders</h1>
+              <p class="panel-subtitle">Track and manage your purchases</p>
+            </div>
+          </div>
+          <div class="empty-state-card">
+            <div class="empty-icon-circle">🛍</div>
+            <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">No orders placed yet.</h3>
+            <p style="font-size: 14px; color: #6B7280;">Explore the store to grab your first pair of StrideX sneakers.</p>
+            <a href="/" class="btn-pill-white">Shop Sneakers</a>
+          </div>
+        </div>
+
+        <!-- Security Protected Footer Note -->
+        <div class="security-footer-note">
+          <span>🛡 StrideX Security Protected</span>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- ADD NEW ADDRESS MODAL -->
+  <div id="addAddrModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 style="font-size: 20px; font-weight: 800;">Add New Address</h3>
+        <button type="button" onclick="document.getElementById('addAddrModal').classList.remove('open')" style="background: none; border: none; font-size: 20px; cursor: pointer;">✕</button>
+      </div>
+      <form action="/addresses/add" method="POST">
+        <div class="modal-grid-2" style="margin-bottom: 12px;">
+          <div class="modal-field-group">
+            <label for="addFullName" class="modal-field-label">Full Name</label>
+            <input
+              type="text"
+              id="addFullName"
+              name="fullName"
+              class="form-input"
+              placeholder="e.g. Ajithesh KS"
+              minlength="2"
+              maxlength="50"
+              pattern="^[a-zA-Z]{2,}(\s[a-zA-Z]+)*$"
+              title="Name must be 2–50 letters only (no numbers or symbols)."
+              required
+            />
+          </div>
+          <div class="modal-field-group">
+            <label for="addPhone" class="modal-field-label">Phone Number</label>
+            <input
+              type="tel"
+              id="addPhone"
+              name="phone"
+              class="form-input"
+              placeholder="10-digit mobile number"
+              maxlength="10"
+              inputmode="numeric"
+              pattern="^[6-9]\d{9}$"
+              title="Enter a valid 10-digit Indian mobile number starting with 6–9."
+              required
+            />
+          </div>
+        </div>
+
+        <div class="modal-field-group" style="margin-bottom: 12px;">
+          <label for="addStreet" class="modal-field-label">Street / House / Area</label>
+          <input
+            type="text"
+            id="addStreet"
+            name="street"
+            class="form-input"
+            placeholder="House No., Street, Landmark"
+            minlength="5"
+            maxlength="120"
+            pattern="^(?=.*[a-zA-Z0-9])[a-zA-Z0-9\s,./#-]{5,120}$"
+            title="Enter a valid street address (5–120 characters, must include letters or numbers)."
+            required
+          />
+        </div>
+
+        <div class="modal-grid-2" style="margin-bottom: 12px;">
+          <div class="modal-field-group">
+            <label for="addCity" class="modal-field-label">City</label>
+            <input
+              type="text"
+              id="addCity"
+              name="city"
+              class="form-input"
+              placeholder="e.g. Kochi"
+              minlength="2"
+              maxlength="50"
+              pattern="^[a-zA-Z]{2,}(\s[a-zA-Z]+)*$"
+              title="City must be 2–50 letters only."
+              required
+            />
+          </div>
+          <div class="modal-field-group">
+            <label for="addState" class="modal-field-label">State</label>
+            <input
+              type="text"
+              id="addState"
+              name="state"
+              class="form-input"
+              placeholder="e.g. Kerala"
+              minlength="2"
+              maxlength="50"
+              pattern="^[a-zA-Z]{2,}(\s[a-zA-Z]+)*$"
+              title="State must be 2–50 letters only."
+              required
+            />
+          </div>
+        </div>
+
+        <div class="modal-field-group" style="margin-bottom: 14px;">
+          <label for="addPincode" class="modal-field-label">PIN Code</label>
+          <input
+            type="text"
+            id="addPincode"
+            name="pincode"
+            class="form-input"
+            placeholder="6-digit PIN code (e.g. 682304)"
+            maxlength="6"
+            inputmode="numeric"
+            pattern="^[1-9]\d{5}$"
+            title="Enter a valid 6-digit PIN code (numbers only, cannot start with 0)."
+            required
+          />
+        </div>
+
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 20px; cursor: pointer;">
+          <input type="checkbox" name="isDefault" /> Set as default delivery address
+        </label>
+        <button type="submit" class="btn-verify-pill">SAVE ADDRESS →</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT ADDRESS MODAL -->
+  <div id="editAddrModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 style="font-size: 20px; font-weight: 800;">Edit Address</h3>
+        <button type="button" onclick="document.getElementById('editAddrModal').classList.remove('open')" style="background: none; border: none; font-size: 20px; cursor: pointer;">✕</button>
+      </div>
+      <form id="editAddrForm" method="POST">
+        <div class="modal-grid-2" style="margin-bottom: 12px;">
+          <div class="modal-field-group">
+            <label for="editFullName" class="modal-field-label">Full Name</label>
+            <input
+              type="text"
+              name="fullName"
+              id="editFullName"
+              class="form-input"
+              minlength="2"
+              maxlength="50"
+              pattern="^[a-zA-Z]{2,}(\s[a-zA-Z]+)*$"
+              title="Name must be 2–50 letters only (no numbers or symbols)."
+              required
+            />
+          </div>
+          <div class="modal-field-group">
+            <label for="editPhone" class="modal-field-label">Phone Number</label>
+            <input
+              type="tel"
+              name="phone"
+              id="editPhone"
+              class="form-input"
+              maxlength="10"
+              inputmode="numeric"
+              pattern="^[6-9]\d{9}$"
+              title="Enter a valid 10-digit Indian mobile number starting with 6–9."
+              required
+            />
+          </div>
+        </div>
+
+        <div class="modal-field-group" style="margin-bottom: 12px;">
+          <label for="editStreet" class="modal-field-label">Street / House / Area</label>
+          <input
+            type="text"
+            name="street"
+            id="editStreet"
+            class="form-input"
+            minlength="5"
+            maxlength="120"
+            pattern="^(?=.*[a-zA-Z0-9])[a-zA-Z0-9\s,./#-]{5,120}$"
+            title="Enter a valid street address (5–120 characters, must include letters or numbers)."
+            required
+          />
+        </div>
+
+        <div class="modal-grid-2" style="margin-bottom: 12px;">
+          <div class="modal-field-group">
+            <label for="editCity" class="modal-field-label">City</label>
+            <input
+              type="text"
+              name="city"
+              id="editCity"
+              class="form-input"
+              minlength="2"
+              maxlength="50"
+              pattern="^[a-zA-Z]{2,}(\s[a-zA-Z]+)*$"
+              title="City must be 2–50 letters only."
+              required
+            />
+          </div>
+          <div class="modal-field-group">
+            <label for="editState" class="modal-field-label">State</label>
+            <input
+              type="text"
+              name="state"
+              id="editState"
+              class="form-input"
+              minlength="2"
+              maxlength="50"
+              pattern="^[a-zA-Z]{2,}(\s[a-zA-Z]+)*$"
+              title="State must be 2–50 letters only."
+              required
+            />
+          </div>
+        </div>
+
+        <div class="modal-field-group" style="margin-bottom: 20px;">
+          <label for="editPincode" class="modal-field-label">PIN Code</label>
+          <input
+            type="text"
+            name="pincode"
+            id="editPincode"
+            class="form-input"
+            maxlength="6"
+            inputmode="numeric"
+            pattern="^[1-9]\d{5}$"
+            title="Enter a valid 6-digit PIN code (numbers only, cannot start with 0)."
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn-verify-pill">UPDATE ADDRESS →</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const navButtons = document.querySelectorAll('.account-nav-item[data-tab]');
+    const tabPanes = document.querySelectorAll('.tab-pane');
+    const breadcrumbLabel = document.getElementById('breadcrumbLabel');
+
+    const tabNames = {
+      overview: 'ACCOUNT OVERVIEW',
+      addresses: 'SAVED ADDRESSES',
+      security: 'CHANGE PASSWORD',
+      orders: 'MY ORDERS'
+    };
+
+    function switchTab(tabKey) {
+      navButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabKey));
+      tabPanes.forEach(pane => pane.style.display = pane.id === 'tab-' + tabKey ? 'block' : 'none');
+      breadcrumbLabel.textContent = tabNames[tabKey] || 'ACCOUNT';
+    }
+
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('.edit-address-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('editAddrForm').action = '/addresses/edit/' + btn.dataset.id;
+        document.getElementById('editFullName').value = btn.dataset.fullname;
+        document.getElementById('editPhone').value = btn.dataset.phone;
+        document.getElementById('editStreet').value = btn.dataset.street;
+        document.getElementById('editCity').value = btn.dataset.city;
+        document.getElementById('editState').value = btn.dataset.state;
+        document.getElementById('editPincode').value = btn.dataset.pincode;
+        document.getElementById('editAddrModal').classList.add('open');
+      });
+    });
+  </script>
+
+</body>
+</html>

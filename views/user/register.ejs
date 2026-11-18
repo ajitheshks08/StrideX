@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX | Create Account</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="auth-page">
+
+  <!-- Top Minimal Utility Bar -->
+  <header class="auth-topbar">
+    <a href="/" class="back-link">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M10 12.6667L5.33333 8.00004L10 3.33337" stroke="#71717A" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>BACK TO STORE</span>
+    </a>
+    <span class="status-dot-green" title="System Online"></span>
+  </header>
+
+  <!-- Main Split Canvas -->
+  <main class="auth-split-container">
+
+    <!-- Left Column: Brand Identity & Performance Graphic Accent -->
+    <section class="auth-brand-col register-brand-col">
+
+      <!-- Ambient Sport Geometry / Subtle Contour Backdrop -->
+      <svg class="ambient-geo-svg" viewBox="0 0 520 420" fill="none">
+        <ellipse cx="260" cy="210" rx="230" ry="120" transform="rotate(-24 260 210)" stroke="#E4E4E7" stroke-width="1.5"/>
+        <ellipse cx="260" cy="210" rx="185" ry="92" transform="rotate(-24 260 210)" stroke="#E4E4E7" stroke-width="1.5" stroke-dasharray="6 6"/>
+        <path d="M85 245 C 165 165, 335 165, 425 235" stroke="#FFC700" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M125 270 C 205 200, 345 200, 445 260" stroke="#E4E4E7" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+
+      <div class="brand-content">
+        <div class="micro-tag">
+          <span class="brand-badge-dot"></span>
+          <span class="micro-tag-text">KINETIC ENGINEERING LAB</span>
+        </div>
+
+        <h1 class="hero-wordmark-grotesk">STRIDEX</h1>
+
+        <div class="tread-accent-bar"></div>
+
+        <p class="kinetic-subtitle">PRECISION FOOTWEAR • ENGINEERED MOBILITY</p>
+
+        <!-- Dynamic Aerodynamic Outline Graphic -->
+        <svg class="aero-wave-svg" viewBox="0 0 192 48" fill="none">
+          <path d="M10 34 C 55 14, 115 44, 168 18" stroke="#D4D4D8" stroke-width="1.9" stroke-linecap="round"/>
+          <path d="M32 38 C 75 18, 128 48, 180 22" stroke="#FFC700" stroke-width="1.9" stroke-linecap="round"/>
+          <circle cx="180" cy="20" r="3" fill="#111111"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Right Column: Streamlined Single-Step Onboarding Form -->
+    <section class="auth-form-col">
+      <div class="auth-form-box">
+        <div class="auth-header" style="margin-bottom: 24px;">
+          <h2 class="auth-title" style="color: #000000;">Create an Account</h2>
+          <p class="auth-subtitle">Get started with Us.</p>
+        </div>
+
+        <!-- Backend Validation Error Alert -->
+        <% if (error) { %>
+          <div class="alert-error"><%= error %></div>
+        <% } %>
+
+        <form action="/register" method="POST">
+          <!-- Field 1: Name -->
+          <div class="register-form-group">
+            <div class="register-label-row">
+              <label for="name" class="register-label">Name</label>
+              <span class="register-req">REQUIRED</span>
+            </div>
+            <div class="underline-input-wrap">
+              <input
+                type="text"
+                id="name"
+                name="name"
+                class="underline-input"
+                placeholder="Enter your Name"
+                required
+              />
+              <span class="input-right-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <rect x="3" y="4" width="18" height="16" rx="2"/>
+                  <circle cx="12" cy="10" r="2.5"/>
+                  <path d="M8 16c0-2 1.8-3 4-3s4 1 4 3"/>
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <!-- Field 2: Email -->
+          <div class="register-form-group">
+            <div class="register-label-row">
+              <label for="email" class="register-label">Email</label>
+              <span class="register-req">REQUIRED</span>
+            </div>
+            <div class="underline-input-wrap">
+              <input
+                type="email"
+                id="email"
+                name="email"
+                class="underline-input"
+                placeholder="johndoe@gmail.com"
+                required
+              />
+              <span class="input-right-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <rect x="3" y="4" width="18" height="16" rx="2"/>
+                  <circle cx="12" cy="10" r="2.5"/>
+                  <path d="M8 16c0-2 1.8-3 4-3s4 1 4 3"/>
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <!-- Field 3: Password -->
+          <div class="register-form-group">
+            <div class="register-label-row">
+              <label for="password" class="register-label">Password</label>
+              <span class="register-req">Min. 8 chars (A-Z, a-z, 0-9, & symbol)</span>
+            </div>
+            <div class="underline-input-wrap">
+              <input
+                type="password"
+                id="password"
+                name="password"
+                class="underline-input"
+                placeholder="Create a secure password"
+                required
+              />
+              <span class="input-right-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <rect x="3" y="4" width="18" height="16" rx="2"/>
+                  <circle cx="12" cy="10" r="2.5"/>
+                  <path d="M8 16c0-2 1.8-3 4-3s4 1 4 3"/>
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <!-- Field 4: Confirm Password -->
+          <div class="register-form-group">
+            <div class="register-label-row">
+              <label for="confirmPassword" class="register-label">Password</label>
+              <span class="register-req">REQUIRED</span>
+            </div>
+            <div class="underline-input-wrap">
+              <input
+                type="password"
+                id="confirmPassword"
+                name="confirmPassword"
+                class="underline-input"
+                placeholder="Confirm password"
+                required
+              />
+              <button type="button" class="underline-eye-btn" id="toggleConfirmPw" aria-label="Toggle confirm password visibility">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Primary Proceed Button -->
+          <button type="submit" class="btn-register-proceed">
+            <span>PROCEED</span>
+            <span>→</span>
+          </button>
+        </form>
+
+        <!-- OR Divider -->
+        <div class="auth-divider" style="margin: 22px 0;">
+          <span class="divider-line"></span>
+          <span class="divider-text" style="font-size: 11px;">OR</span>
+          <span class="divider-line"></span>
+        </div>
+
+        <!-- Secondary Log In Link -->
+        <a href="/login" class="btn-register-login">Already have an account? Log in</a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toggle Confirm Password Visibility -->
+  <script>
+    const toggleConfirmPw = document.getElementById('toggleConfirmPw');
+    const confirmPwInput = document.getElementById('confirmPassword');
+    toggleConfirmPw.addEventListener('click', () => {
+      confirmPwInput.type = confirmPwInput.type === 'password' ? 'text' : 'password';
+    });
+  </script>
+
+</body>
+</html>
