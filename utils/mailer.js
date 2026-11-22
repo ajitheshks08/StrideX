@@ -1,6 +1,5 @@
 import nodemailer from 'nodemailer';
-
-// 1. Setup Nodemailer transporter using Gmail
+// Setup Nodemailer transporter using Gmail
 const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
@@ -9,7 +8,7 @@ const transporter = nodemailer.createTransport({
   }
 });
 
-// 2. Reusable function to send any email
+// Reusable function to send any email
 const sendEmail = async (to, subject, htmlContent) => {
   await transporter.sendMail({
     from: `"StrideX Footwear" <${process.env.EMAIL_USER}>`,

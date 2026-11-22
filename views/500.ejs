@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>500 - Server Error | StrideX</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .store-header-center {
+      background: #FDE047;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-bottom: 2px solid #111111;
+    }
+    .store-logo-center {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      color: #111111;
+      text-decoration: none;
+      display: inline-block;
+      margin: 0 auto;
+    }
+    .error-wrap {
+      min-height: calc(100vh - 80px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      text-align: center;
+    }
+    .error-card {
+      background: #FFFFFF;
+      border-radius: 20px;
+      padding: 48px 36px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+    }
+    .error-code {
+      font-size: 72px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: #111111;
+      margin-bottom: 12px;
+    }
+    .error-badge {
+      display: inline-block;
+      background: #111111;
+      color: #FDE047;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    .error-msg {
+      font-size: 15px;
+      color: #6B7280;
+      margin-bottom: 28px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body class="account-page">
+
+  <header class="store-header-center">
+    <a href="/" class="store-logo-center">STRIDEX</a>
+  </header>
+
+  <main class="error-wrap">
+    <div class="error-card">
+      <span class="error-badge">Error <%= statusCode || 500 %></span>
+      <div class="error-code"><%= statusCode || 500 %></div>
+      <h1 style="font-size: 22px; font-weight: 800; color: #111111; margin-bottom: 8px;">
+        <%= title || 'Something Went Wrong' %>
+      </h1>
+      <p class="error-msg">
+        <%= message || 'An unexpected server error occurred. Please try again shortly.' %>
+      </p>
+      <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+        <a href="javascript:history.back()" class="btn-verify-pill" style="display: inline-block; text-decoration: none; background: #E5E7EB; color: #111111;">
+          ← GO BACK
+        </a>
+        <a href="<%= backUrl || '/' %>" class="btn-verify-pill" style="display: inline-block; text-decoration: none;">
+          <%= backLabel || 'RETURN TO STRIDEX HOME →' %>
+        </a>
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>

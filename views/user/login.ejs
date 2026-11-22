@@ -62,6 +62,7 @@
 
         <form action="/login" method="POST">
           <!-- Field 1: Email -->
+          <!-- Field 1: Email -->
           <div class="form-group">
             <div class="label-row">
               <label for="email" class="form-label">EMAIL</label>
@@ -74,11 +75,10 @@
                 name="email"
                 class="form-input"
                 placeholder="johndoe@gmail.com"
+                value="<%= typeof oldInput !== 'undefined' && oldInput.email ? oldInput.email : '' %>"
                 required
               />
             </div>
-      
-        
           </div>
 
           <!-- Field 2: Password -->

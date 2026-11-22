@@ -43,31 +43,94 @@
       color: #4B5563;
       padding-left: 4px;
     }
+    .nav-item-icon {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #6B7280;
+      flex-shrink: 0;
+    }
+    .account-nav-item.active .nav-item-icon {
+      color: #000000;
+    }
+    .referral-box {
+      background: #F9FAFB;
+      border: 1px dashed #D1D5DB;
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .referral-code-text {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: #111111;
+    }
+    .btn-copy-ref {
+      padding: 10px 20px;
+      border-radius: 9999px;
+      border: none;
+      background: #111111;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .btn-copy-ref:hover {
+      background: #FFCC00;
+      color: #000000;
+    }
   </style>
 </head>
-<body class="account-page">
+<body class="account-page" data-has-old-input="<%= (typeof oldInput !== 'undefined' && oldInput && Object.keys(oldInput).length > 0) ? 'true' : 'false' %>">
 
-  <!-- Shared Yellow Store Header -->
+  <!-- Yellow Store Header -->
   <header class="store-header">
     <div class="store-header-inner">
-      <a href="/" class="header-icon-btn" title="Menu">
+      <button type="button" class="header-icon-btn" aria-label="Menu" onclick="window.location.href='/shop'">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round">
           <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
         </svg>
-      </a>
+      </button>
 
       <a href="/" class="store-logo">STRIDEX</a>
 
       <div class="header-actions">
+        <a href="/shop" class="header-icon-btn" title="Search Catalog">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/>
+          </svg>
+        </a>
         <a href="/" class="header-icon-btn" title="Home">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="#000">
             <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
           </svg>
         </a>
-        <a href="/profile" class="header-icon-btn" title="My Account">
+        <a href="/profile" class="header-icon-btn" title="My Account (<%= user.name %>)">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
             <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
           </svg>
+        </a>
+        <a href="/wishlist" class="header-icon-btn" title="Wishlist">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.7-7.7 1.1-1.1a5.5 5.5 0 0 0 0-7.8z"/>
+          </svg>
+        </a>
+        <a href="/cart" class="header-icon-btn" title="Cart">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/>
+            <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 7H6"/>
+          </svg>
+          <span class="cart-badge"><%= typeof cartCount !== 'undefined' ? cartCount : 0 %></span>
         </a>
       </div>
     </div>
@@ -86,7 +149,7 @@
 
     <div class="account-two-col">
 
-      <!-- LEFT SIDEBAR CARD -->
+      <!-- LEFT SIDEBAR CARD (UNIFIED WITH WISHLIST) -->
       <aside class="account-card account-sidebar">
         <div class="sidebar-profile-top">
           <div class="sidebar-header-flex">
@@ -112,11 +175,15 @@
           <div class="sidebar-helper-text">Manage orders, tracking, returns, wishlist &amp; more.</div>
         </div>
 
-        <!-- Account Navigation -->
+        <!-- Unified Account Navigation -->
         <nav class="account-nav">
           <button type="button" class="account-nav-item active" data-tab="overview">
             <span class="nav-item-left">
-              <span></span>
+              <span class="nav-item-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
+                </svg>
+              </span>
               <span>Overview</span>
             </span>
             <span>›</span>
@@ -124,15 +191,47 @@
 
           <button type="button" class="account-nav-item" data-tab="orders">
             <span class="nav-item-left">
-              <span></span>
+              <span class="nav-item-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>
+                </svg>
+              </span>
               <span>Orders</span>
+            </span>
+            <span>›</span>
+          </button>
+
+          <button type="button" class="account-nav-item" data-tab="track">
+            <span class="nav-item-left">
+              <span class="nav-item-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
+                </svg>
+              </span>
+              <span>Track order</span>
+            </span>
+            <span>›</span>
+          </button>
+
+          <button type="button" class="account-nav-item" data-tab="returns">
+            <span class="nav-item-left">
+              <span class="nav-item-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                </svg>
+              </span>
+              <span>Returns &amp; Exchanges</span>
             </span>
             <span>›</span>
           </button>
 
           <button type="button" class="account-nav-item" data-tab="addresses">
             <span class="nav-item-left">
-              <span></span>
+              <span class="nav-item-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                </svg>
+              </span>
               <span>Addresses</span>
             </span>
             <span style="display: flex; align-items: center; gap: 8px;">
@@ -141,15 +240,74 @@
             </span>
           </button>
 
-          <div class="account-nav-divider"></div>
-
-          <a href="/logout" class="account-nav-item account-nav-logout">
+          <button type="button" class="account-nav-item" data-tab="credit">
             <span class="nav-item-left">
-              <span>↪</span>
-              <span>Log out</span>
+              <span class="nav-item-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+                </svg>
+              </span>
+              <span>Store Credit</span>
             </span>
             <span>›</span>
+          </button>
+
+          <a href="/wishlist" class="account-nav-item" style="text-decoration: none;">
+            <span class="nav-item-left">
+              <span class="nav-item-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.7-7.7 1.1-1.1a5.5 5.5 0 0 0 0-7.8z"/>
+                </svg>
+              </span>
+              <span>Wishlist</span>
+            </span>
+            <span style="display: flex; align-items: center; gap: 8px;">
+              <% if (typeof wishlistIds !== 'undefined' && wishlistIds.length > 0) { %>
+                <span class="nav-count-pill"><%= wishlistIds.length %></span>
+              <% } %>
+              <span>›</span>
+            </span>
           </a>
+
+          <button type="button" class="account-nav-item" data-tab="coupons">
+            <span class="nav-item-left">
+              <span class="nav-item-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+              </span>
+              <span>Coupons &amp; Offers</span>
+            </span>
+            <span>›</span>
+          </button>
+
+          <button type="button" class="account-nav-item" data-tab="referral">
+            <span class="nav-item-left">
+              <span class="nav-item-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>
+                </svg>
+              </span>
+              <span>Referral</span>
+            </span>
+            <span>›</span>
+          </button>
+
+          <div class="account-nav-divider"></div>
+
+          <form action="/logout" method="POST" style="margin: 0; width: 100%;">
+            <button
+              type="submit"
+              class="account-nav-item account-nav-logout"
+              style="width: 100%; border: none; background: transparent; font: inherit; text-align: left; cursor: pointer;"
+            >
+              <span class="nav-item-left">
+                <span class="nav-item-icon" style="color: #EF4444;">↪</span>
+                <span>Log out</span>
+              </span>
+              <span>›</span>
+            </button>
+          </form>
         </nav>
       </aside>
 
@@ -197,7 +355,54 @@
           </div>
         </div>
 
-        <!-- TAB 2: SAVED ADDRESSES -->
+        <!-- TAB 2: ORDERS -->
+        <div id="tab-orders" class="tab-pane" style="display: none;">
+          <div class="panel-header-bar">
+            <div>
+              <h1 class="panel-title">Orders</h1>
+              <p class="panel-subtitle">Track and manage your purchases</p>
+            </div>
+          </div>
+          <div class="empty-state-card">
+            <div class="empty-icon-circle">🛍</div>
+            <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">No orders placed yet.</h3>
+            <p style="font-size: 14px; color: #6B7280;">Explore the store to grab your first pair of StrideX sneakers.</p>
+            <a href="/shop" class="btn-pill-white">Shop Sneakers</a>
+          </div>
+        </div>
+
+        <!-- TAB 3: TRACK ORDER -->
+        <div id="tab-track" class="tab-pane" style="display: none;">
+          <div class="panel-header-bar">
+            <div>
+              <h1 class="panel-title">Track Order</h1>
+              <p class="panel-subtitle">Real-time shipment status for your StrideX deliveries</p>
+            </div>
+          </div>
+          <div class="empty-state-card">
+            <div class="empty-icon-circle">🚚</div>
+            <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">No active shipments</h3>
+            <p style="font-size: 14px; color: #6B7280;">Once you place an order, live tracking updates will appear right here.</p>
+            <a href="/shop" class="btn-pill-white">Browse Collection</a>
+          </div>
+        </div>
+
+        <!-- TAB 4: RETURNS & EXCHANGES -->
+        <div id="tab-returns" class="tab-pane" style="display: none;">
+          <div class="panel-header-bar">
+            <div>
+              <h1 class="panel-title">Returns &amp; Exchanges</h1>
+              <p class="panel-subtitle">14-day hassle-free size exchanges and returns</p>
+            </div>
+          </div>
+          <div class="empty-state-card">
+            <div class="empty-icon-circle">↺</div>
+            <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">No return requests</h3>
+            <p style="font-size: 14px; color: #6B7280;">Eligible delivered orders can be returned or exchanged for another UK size within 14 days.</p>
+          </div>
+        </div>
+
+        <!-- TAB 5: SAVED ADDRESSES -->
         <div id="tab-addresses" class="tab-pane" style="display: none;">
           <div class="panel-header-bar">
             <div>
@@ -259,7 +464,78 @@
           <% } %>
         </div>
 
-        <!-- TAB 3: CHANGE PASSWORD -->
+        <!-- TAB 6: STORE CREDIT -->
+        <div id="tab-credit" class="tab-pane" style="display: none;">
+          <div class="panel-header-bar">
+            <div>
+              <h1 class="panel-title">Store Credit</h1>
+              <p class="panel-subtitle">Your StrideX wallet &amp; instant refund balance</p>
+            </div>
+          </div>
+          <div style="background: #111111; color: #FFFFFF; border-radius: 16px; padding: 28px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+            <div>
+              <div style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #9CA3AF; text-transform: uppercase;">AVAILABLE BALANCE</div>
+              <div style="font-size: 36px; font-weight: 800; color: #FFCC00; margin-top: 4px;">₹<%= typeof user.walletBalance !== 'undefined' ? user.walletBalance.toLocaleString('en-IN') : '0' %></div>
+            </div>
+            <a href="/shop" style="padding: 10px 20px; background: #FFFFFF; color: #111111; border-radius: 9999px; font-size: 12px; font-weight: 700; text-decoration: none;">Use at Checkout →</a>
+          </div>
+          <p style="font-size: 13px; color: #6B7280;">Store credits from cancelled orders, returns, or referral bonuses are automatically available at checkout.</p>
+        </div>
+
+        <!-- TAB 7: COUPONS & OFFERS -->
+        <div id="tab-coupons" class="tab-pane" style="display: none;">
+          <div class="panel-header-bar">
+            <div>
+              <h1 class="panel-title">Coupons &amp; Offers</h1>
+              <p class="panel-subtitle">Exclusive member promo codes and seasonal drops</p>
+            </div>
+          </div>
+          <div class="empty-state-card">
+            <div class="empty-icon-circle">🏷️</div>
+            <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">No active personal coupons right now</h3>
+            <p style="font-size: 14px; color: #6B7280;">Check back during seasonal launches or invite friends via your Referral code to unlock ₹300 off!</p>
+            <button type="button" class="btn-pill-white" onclick="switchTab('referral')">Go to Referral Program</button>
+          </div>
+        </div>
+
+        <!-- TAB 8: REFERRAL -->
+        <div id="tab-referral" class="tab-pane" style="display: none;">
+          <div class="panel-header-bar">
+            <div>
+              <h1 class="panel-title">Refer &amp; Earn</h1>
+              <p class="panel-subtitle">Invite friends to StrideX and earn ₹300 Store Credit on their first order</p>
+            </div>
+          </div>
+
+          <% const refCode = user.referralCode || ('STRIDE-' + user.name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() + String(user._id).slice(-4).toUpperCase()); %>
+
+          <div class="referral-box" style="margin-bottom: 24px;">
+            <div>
+              <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.8px; color: #6B7280; text-transform: uppercase; margin-bottom: 4px;">
+                YOUR PERSONAL REFERRAL CODE
+              </div>
+              <div class="referral-code-text" id="myReferralCode"><%= refCode %></div>
+            </div>
+            <button type="button" class="btn-copy-ref" id="copyRefBtn" onclick="copyReferralCode()">Copy Code</button>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+            <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 14px; padding: 18px;">
+              <div style="font-size: 12px; font-weight: 700; color: #111827; margin-bottom: 4px;">1. Share Your Code</div>
+              <p style="font-size: 13px; color: #6B7280; line-height: 19px;">Send your referral code to friends who love performance sneakers.</p>
+            </div>
+            <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 14px; padding: 18px;">
+              <div style="font-size: 12px; font-weight: 700; color: #111827; margin-bottom: 4px;">2. Friend Gets ₹200 Off</div>
+              <p style="font-size: 13px; color: #6B7280; line-height: 19px;">They enter your code when signing up or on their first StrideX order.</p>
+            </div>
+            <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 14px; padding: 18px;">
+              <div style="font-size: 12px; font-weight: 700; color: #111827; margin-bottom: 4px;">3. You Earn ₹300 Credit</div>
+              <p style="font-size: 13px; color: #6B7280; line-height: 19px;">Once their order is delivered, ₹300 is added straight to your Store Credit.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 9: CHANGE PASSWORD -->
         <div id="tab-security" class="tab-pane" style="display: none;">
           <div class="panel-header-bar">
             <div>
@@ -294,22 +570,6 @@
           </form>
         </div>
 
-        <!-- TAB 4: ORDERS -->
-        <div id="tab-orders" class="tab-pane" style="display: none;">
-          <div class="panel-header-bar">
-            <div>
-              <h1 class="panel-title">Orders</h1>
-              <p class="panel-subtitle">Track and manage your purchases</p>
-            </div>
-          </div>
-          <div class="empty-state-card">
-            <div class="empty-icon-circle">🛍</div>
-            <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">No orders placed yet.</h3>
-            <p style="font-size: 14px; color: #6B7280;">Explore the store to grab your first pair of StrideX sneakers.</p>
-            <a href="/" class="btn-pill-white">Shop Sneakers</a>
-          </div>
-        </div>
-
         <!-- Security Protected Footer Note -->
         <div class="security-footer-note">
           <span>🛡 StrideX Security Protected</span>
@@ -336,6 +596,7 @@
               name="fullName"
               class="form-input"
               placeholder="e.g. Ajithesh KS"
+              value="<%= typeof oldInput !== 'undefined' && oldInput && oldInput.fullName ? oldInput.fullName : '' %>"
               minlength="2"
               maxlength="50"
               pattern="^[a-zA-Z]{2,}(\s[a-zA-Z]+)*$"
@@ -351,6 +612,7 @@
               name="phone"
               class="form-input"
               placeholder="10-digit mobile number"
+              value="<%= typeof oldInput !== 'undefined' && oldInput && oldInput.phone ? oldInput.phone : '' %>"
               maxlength="10"
               inputmode="numeric"
               pattern="^[6-9]\d{9}$"
@@ -368,6 +630,7 @@
             name="street"
             class="form-input"
             placeholder="House No., Street, Landmark"
+            value="<%= typeof oldInput !== 'undefined' && oldInput && oldInput.street ? oldInput.street : '' %>"
             minlength="5"
             maxlength="120"
             pattern="^(?=.*[a-zA-Z0-9])[a-zA-Z0-9\s,./#-]{5,120}$"
@@ -385,6 +648,7 @@
               name="city"
               class="form-input"
               placeholder="e.g. Kochi"
+              value="<%= typeof oldInput !== 'undefined' && oldInput && oldInput.city ? oldInput.city : '' %>"
               minlength="2"
               maxlength="50"
               pattern="^[a-zA-Z]{2,}(\s[a-zA-Z]+)*$"
@@ -400,6 +664,7 @@
               name="state"
               class="form-input"
               placeholder="e.g. Kerala"
+              value="<%= typeof oldInput !== 'undefined' && oldInput && oldInput.state ? oldInput.state : '' %>"
               minlength="2"
               maxlength="50"
               pattern="^[a-zA-Z]{2,}(\s[a-zA-Z]+)*$"
@@ -417,6 +682,7 @@
             name="pincode"
             class="form-input"
             placeholder="6-digit PIN code (e.g. 682304)"
+            value="<%= typeof oldInput !== 'undefined' && oldInput && oldInput.pincode ? oldInput.pincode : '' %>"
             maxlength="6"
             inputmode="numeric"
             pattern="^[1-9]\d{5}$"
@@ -426,7 +692,7 @@
         </div>
 
         <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 20px; cursor: pointer;">
-          <input type="checkbox" name="isDefault" /> Set as default delivery address
+          <input type="checkbox" name="isDefault" <%= (typeof oldInput !== 'undefined' && oldInput && oldInput.isDefault === 'on') ? 'checked' : '' %> /> Set as default delivery address
         </label>
         <button type="submit" class="btn-verify-pill">SAVE ADDRESS →</button>
       </form>
@@ -545,12 +811,18 @@
 
     const tabNames = {
       overview: 'ACCOUNT OVERVIEW',
+      orders: 'MY ORDERS',
+      track: 'TRACK ORDER',
+      returns: 'RETURNS & EXCHANGES',
       addresses: 'SAVED ADDRESSES',
-      security: 'CHANGE PASSWORD',
-      orders: 'MY ORDERS'
+      credit: 'STORE CREDIT',
+      coupons: 'COUPONS & OFFERS',
+      referral: 'REFERRAL PROGRAM',
+      security: 'CHANGE PASSWORD'
     };
 
     function switchTab(tabKey) {
+      if (!document.getElementById('tab-' + tabKey)) tabKey = 'overview';
       navButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabKey));
       tabPanes.forEach(pane => pane.style.display = pane.id === 'tab-' + tabKey ? 'block' : 'none');
       breadcrumbLabel.textContent = tabNames[tabKey] || 'ACCOUNT';
@@ -559,6 +831,15 @@
     navButtons.forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
+
+    function copyReferralCode() {
+      const code = document.getElementById('myReferralCode').textContent.trim();
+      navigator.clipboard.writeText(code).then(() => {
+        const btn = document.getElementById('copyRefBtn');
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy Code'; }, 2000);
+      });
+    }
 
     document.querySelectorAll('.edit-address-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -572,7 +853,17 @@
         document.getElementById('editAddrModal').classList.add('open');
       });
     });
-  </script>
 
+    // Support direct tab opening via ?tab=... (e.g., from Wishlist sidebar)
+    const initialTab = new URLSearchParams(window.location.search).get('tab');
+    if (initialTab) {
+      switchTab(initialTab);
+    }
+
+    if (document.body.dataset.hasOldInput === 'true') {
+      switchTab('addresses');
+      document.getElementById('addAddrModal').classList.add('open');
+    }
+  </script>
 </body>
 </html>

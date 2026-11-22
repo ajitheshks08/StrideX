@@ -1,5 +1,7 @@
 import bcrypt from 'bcrypt';
 import User from '../models/User.js';
+import Product from '../models/Product.js';
+import Category from '../models/Category.js';
 import sendEmail from '../utils/mailer.js';
 import {
   isValidName,
@@ -13,34 +15,97 @@ const generateOTP = () => {
   return Math.floor(100000 + Math.random() * 900000).toString();
 };
 
-// Render Home Page
-export const getHome = (req, res) => {
-  res.render('user/home', { user: req.session.user || null });
+// Render Home Page with live published products
+export const getHome = async (req, res) => {
+  try {
+    const [rawProducts, activeCategories] = await Promise.all([
+      Product.find({ isDeleted: false, isListed: true }).sort({ createdAt: -1 }),
+      Category.find({ isDeleted: false, isListed: true })
+    ]);
+
+    const activeCatSet = new Set(
+      activeCategories.map(
+        (c) => `${c.department.toLowerCase()}|${c.category.toLowerCase()}|${c.subCategory.toLowerCase()}`
+      )
+    );
+
+    const storefrontProducts = rawProducts
+      .map((doc) => {
+        const p = doc.toObject();
+        const liveVariants = (p.variants || []).filter(
+          (v) => !v.isDeleted && !v.isDraft && v.isListed && Array.isArray(v.images) && v.images.length > 0
+        );
+        if (liveVariants.length === 0) return null;
+
+        const key = `${p.department.toLowerCase()}|${p.category.toLowerCase()}|${p.subCategory.toLowerCase()}`;
+        if (activeCatSet.size > 0 && !activeCatSet.has(key)) return null;
+
+        const primary = liveVariants[0];
+        const thumb = primary.images.find((im) => im.isThumbnail) || primary.images[0];
+        const regPrice = primary.regularPrice || p.regularPrice;
+        const salePrice = primary.salePrice || p.salePrice || regPrice;
+
+        return {
+          ...p,
+          thumbnailUrl: thumb?.url || '/images/default-category.png',
+          displayRegularPrice: regPrice,
+          displaySalePrice: salePrice,
+          discountPercent: regPrice > salePrice ? Math.round(((regPrice - salePrice) / regPrice) * 100) : 0
+        };
+      })
+      .filter(Boolean);
+
+    const featuredProducts = storefrontProducts.filter((p) => p.isFeatured).slice(0, 4);
+    const latestProducts = storefrontProducts.slice(0, 8);
+
+    res.render('user/home', {
+      user: req.session.user || null,
+      featuredProducts: featuredProducts.length > 0 ? featuredProducts : latestProducts.slice(0, 4),
+      latestProducts
+    });
+  } catch (error) {
+    console.error('Get Home Error:', error);
+    res.render('user/home', {
+      user: req.session.user || null,
+      featuredProducts: [],
+      latestProducts: []
+    });
+  }
 };
 
 // Render Register Page
 export const getRegister = (req, res) => {
-  res.render('user/register', { error: null });
+  res.render('user/register', { error: null, oldInput: {} });
 };
 
-// Handle Register Form -> Send OTP (Do NOT save to DB yet)
+// Register Form
 export const postRegister = async (req, res) => {
   try {
     const { name, email, password, confirmPassword } = req.body;
 
     if (!isValidName(name)) {
-      return res.render('user/register', { error: 'Enter a valid name (2–50 letters only).' });
+      return res.status(400).render('user/register', {
+        error: 'Enter a valid name (2–50 letters only).',
+        oldInput: req.body
+      });
     }
     if (!isValidEmail(email)) {
-      return res.render('user/register', { error: 'Please enter a valid email address.' });
+      return res.status(400).render('user/register', {
+        error: 'Please enter a valid email address.',
+        oldInput: req.body
+      });
     }
     if (!isStrongPassword(password)) {
-      return res.render('user/register', {
-        error: 'Password must be at least 8 characters with uppercase, lowercase, number, and special character.'
+      return res.status(400).render('user/register', {
+        error: 'Password must be at least 8 characters with uppercase, lowercase, number, and special character.',
+        oldInput: req.body
       });
     }
     if (password !== confirmPassword) {
-      return res.render('user/register', { error: 'Passwords do not match.' });
+      return res.status(400).render('user/register', {
+        error: 'Passwords do not match.',
+        oldInput: req.body
+      });
     }
 
     const cleanEmail = email.trim().toLowerCase();
@@ -48,13 +113,16 @@ export const postRegister = async (req, res) => {
 
     const existingUser = await User.findOne({ email: cleanEmail });
     if (existingUser) {
-      return res.render('user/register', { error: 'Email is already registered.' });
+      return res.status(409).render('user/register', {
+        error: 'Email is already registered.',
+        oldInput: req.body
+      });
     }
 
     // Hash password & generate 6-digit OTP
     const hashedPassword = await bcrypt.hash(password, 10);
     const otp = generateOTP();
-    const otpExpiry = Date.now() + 60 * 1000; // Expires in 60 seconds
+    const otpExpiry = Date.now() + 60 * 1000;
 
     // Store temporarily in session until OTP is verified
     req.session.tempUser = {
@@ -77,7 +145,10 @@ export const postRegister = async (req, res) => {
     res.redirect('/verify-otp');
   } catch (error) {
     console.error('Register OTP Error:', error);
-    res.render('user/register', { error: 'Failed to send OTP. Check email settings.' });
+    res.status(500).render('user/register', {
+      error: 'Failed to send OTP. Check email settings.',
+      oldInput: req.body
+    });
   }
 };
 
@@ -94,7 +165,7 @@ export const getVerifyOtp = (req, res) => {
     email: req.session.tempUser.email,
     remainingSeconds,
     error: null,
-    message: null
+    message: res.locals.successMessage
   });
 };
 
@@ -109,7 +180,7 @@ export const postVerifyOtp = async (req, res) => {
     }
 
     if (Date.now() > tempUser.otpExpiry) {
-      return res.render('user/verifyOtp', {
+      return res.status(400).render('user/verifyOtp', {
         email: tempUser.email,
         remainingSeconds: 0,
         error: 'OTP has expired. Please click Resend OTP.',
@@ -119,7 +190,7 @@ export const postVerifyOtp = async (req, res) => {
 
     if (!isValidOtp(otp) || otp !== tempUser.otp) {
       const remainingSeconds = Math.max(0, Math.floor((tempUser.otpExpiry - Date.now()) / 1000));
-      return res.render('user/verifyOtp', {
+      return res.status(400).render('user/verifyOtp', {
         email: tempUser.email,
         remainingSeconds,
         error: 'Invalid 6-digit OTP. Please try again.',
@@ -131,7 +202,8 @@ export const postVerifyOtp = async (req, res) => {
     const alreadyExists = await User.findOne({ email: tempUser.email });
     if (alreadyExists) {
       req.session.tempUser = null;
-      return res.render('user/login', { error: 'Account already exists. Please log in.', message: null });
+      req.session.errorMessage = 'Account already exists. Please log in.';
+      return res.redirect('/login');
     }
 
     // OTP is valid! Save user permanently to MongoDB
@@ -142,7 +214,8 @@ export const postVerifyOtp = async (req, res) => {
     });
 
     req.session.tempUser = null;
-    res.render('user/login', { error: null, message: 'Account verified! Please sign in.' });
+    req.session.successMessage = 'Account verified! Please sign in.';
+    res.redirect('/login');
   } catch (error) {
     console.error('Verify OTP Error:', error);
     res.redirect('/register');
@@ -168,12 +241,8 @@ export const resendOtp = async (req, res) => {
        <p>This code expires in 60 seconds.</p>`
     );
 
-    res.render('user/verifyOtp', {
-      email: tempUser.email,
-      remainingSeconds: 60,
-      error: null,
-      message: 'A new OTP has been sent to your email!'
-    });
+    req.session.successMessage = 'A new OTP has been sent to your email!';
+    res.redirect('/verify-otp');
   } catch (error) {
     console.error('Resend OTP Error:', error);
     res.redirect('/verify-otp');
@@ -182,7 +251,11 @@ export const resendOtp = async (req, res) => {
 
 // Render Login Page
 export const getLogin = (req, res) => {
-  res.render('user/login', { error: null, message: null });
+  res.render('user/login', {
+    error: res.locals.errorMessage,
+    message: res.locals.successMessage,
+    oldInput: {}
+  });
 };
 
 // Handle Login
@@ -191,30 +264,44 @@ export const postLogin = async (req, res) => {
     const { email, password } = req.body;
 
     if (!isValidEmail(email) || !password || typeof password !== 'string') {
-      return res.render('user/login', { error: 'Please enter a valid email and password.', message: null });
+      return res.status(400).render('user/login', {
+        error: 'Please enter a valid email and password.',
+        message: null,
+        oldInput: req.body
+      });
     }
 
     const user = await User.findOne({ email: email.trim().toLowerCase() });
 
     if (!user || user.role !== 'user') {
-      return res.render('user/login', { error: 'Invalid email or password.', message: null });
+      return res.status(401).render('user/login', {
+        error: 'Invalid email or password.',
+        message: null,
+        oldInput: req.body
+      });
     }
     if (user.isBlocked) {
-      return res.render('user/login', {
+      return res.status(403).render('user/login', {
         error: 'Your account has been blocked by the administrator.',
-        message: null
+        message: null,
+        oldInput: req.body
       });
     }
     if (!user.password) {
-      return res.render('user/login', {
+      return res.status(400).render('user/login', {
         error: 'This account uses Google Sign-In. Please click "Sign in with Google".',
-        message: null
+        message: null,
+        oldInput: req.body
       });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return res.render('user/login', { error: 'Invalid email or password.', message: null });
+      return res.status(401).render('user/login', {
+        error: 'Invalid email or password.',
+        message: null,
+        oldInput: req.body
+      });
     }
 
     req.session.user = {
@@ -227,13 +314,17 @@ export const postLogin = async (req, res) => {
     res.redirect('/');
   } catch (error) {
     console.error('Login Error:', error);
-    res.render('user/login', { error: 'Login failed.', message: null });
+    res.status(500).render('user/login', {
+      error: 'Login failed.',
+      message: null,
+      oldInput: req.body
+    });
   }
 };
 
 // Render Forgot Password Page
 export const getForgotPassword = (req, res) => {
-  res.render('user/forgotPassword', { error: null });
+  res.render('user/forgotPassword', { error: null, oldInput: {} });
 };
 
 // Handle Forgot Password -> Send 6-Digit OTP
@@ -242,14 +333,18 @@ export const postForgotPassword = async (req, res) => {
     const { email } = req.body;
 
     if (!isValidEmail(email)) {
-      return res.render('user/forgotPassword', { error: 'Please enter a valid email address.' });
+      return res.status(400).render('user/forgotPassword', {
+        error: 'Please enter a valid email address.',
+        oldInput: req.body
+      });
     }
 
     const user = await User.findOne({ email: email.trim().toLowerCase(), role: 'user' });
 
     if (!user) {
-      return res.render('user/forgotPassword', {
-        error: 'No customer account found with that email address.'
+      return res.status(404).render('user/forgotPassword', {
+        error: 'No customer account found with that email address.',
+        oldInput: req.body
       });
     }
 
@@ -272,7 +367,10 @@ export const postForgotPassword = async (req, res) => {
     res.redirect('/reset-password');
   } catch (error) {
     console.error('Forgot Password Error:', error);
-    res.render('user/forgotPassword', { error: 'Failed to send OTP. Try again.' });
+    res.status(500).render('user/forgotPassword', {
+      error: 'Failed to send OTP. Try again.',
+      oldInput: req.body
+    });
   }
 };
 
@@ -293,7 +391,7 @@ export const getResetPassword = (req, res) => {
     isOtpVerified: resetSession.isOtpVerified,
     remainingSeconds,
     error: null,
-    message: null
+    message: res.locals.successMessage
   });
 };
 
@@ -307,7 +405,7 @@ export const postVerifyResetOtp = (req, res) => {
   }
 
   if (Date.now() > resetSession.otpExpiry) {
-    return res.render('user/resetPassword', {
+    return res.status(400).render('user/resetPassword', {
       email: resetSession.email,
       isOtpVerified: false,
       remainingSeconds: 0,
@@ -318,7 +416,7 @@ export const postVerifyResetOtp = (req, res) => {
 
   if (!isValidOtp(otp) || otp !== resetSession.otp) {
     const remainingSeconds = Math.max(0, Math.floor((resetSession.otpExpiry - Date.now()) / 1000));
-    return res.render('user/resetPassword', {
+    return res.status(400).render('user/resetPassword', {
       email: resetSession.email,
       isOtpVerified: false,
       remainingSeconds,
@@ -357,13 +455,8 @@ export const resendResetOtp = async (req, res) => {
        <p>This code expires in 60 seconds.</p>`
     );
 
-    res.render('user/resetPassword', {
-      email: resetSession.email,
-      isOtpVerified: false,
-      remainingSeconds: 60,
-      error: null,
-      message: 'A new OTP has been sent to your email!'
-    });
+    req.session.successMessage = 'A new OTP has been sent to your email!';
+    res.redirect('/reset-password');
   } catch (error) {
     console.error('Resend Reset OTP Error:', error);
     res.redirect('/reset-password');
@@ -381,7 +474,7 @@ export const postResetPassword = async (req, res) => {
     }
 
     if (!isStrongPassword(password)) {
-      return res.render('user/resetPassword', {
+      return res.status(400).render('user/resetPassword', {
         email: resetSession.email,
         isOtpVerified: true,
         remainingSeconds: 0,
@@ -391,7 +484,7 @@ export const postResetPassword = async (req, res) => {
     }
 
     if (password !== confirmPassword) {
-      return res.render('user/resetPassword', {
+      return res.status(400).render('user/resetPassword', {
         email: resetSession.email,
         isOtpVerified: true,
         remainingSeconds: 0,
@@ -407,11 +500,8 @@ export const postResetPassword = async (req, res) => {
     );
 
     req.session.resetSession = null;
-
-    res.render('user/login', {
-      error: null,
-      message: 'Password changed successfully! Please log in with your new password.'
-    });
+    req.session.successMessage = 'Password changed successfully! Please log in with your new password.';
+    res.redirect('/login');
   } catch (error) {
     console.error('Save New Password Error:', error);
     res.redirect('/forgot-password');

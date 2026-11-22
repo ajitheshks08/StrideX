@@ -28,12 +28,15 @@ export const getProfile = async (req, res) => {
     if (!user) return res.redirect('/login');
 
     const addresses = await Address.find({ userId: user._id }).sort({ isDefault: -1, createdAt: -1 });
+    const oldAddressInput = req.session.oldAddressInput || null;
+    delete req.session.oldAddressInput;
 
     res.render('user/profile', {
       user,
       addresses,
-      message: req.query.message || null,
-      error: req.query.error || null
+      oldInput: oldAddressInput,
+      message: res.locals.successMessage,
+      error: res.locals.errorMessage
     });
   } catch (error) {
     console.error('Get Profile Error:', error);
@@ -52,8 +55,9 @@ export const getEditProfile = async (req, res) => {
 
     res.render('user/editProfile', {
       user,
-      error: null,
-      message: req.query.msg || null
+      oldInput: null,
+      error: res.locals.errorMessage,
+      message: res.locals.successMessage
     });
   } catch (error) {
     console.error('Get Edit Profile Error:', error);
@@ -73,8 +77,9 @@ export const postEditProfile = async (req, res) => {
 
     if (!isValidName(name)) {
       removeUploadedFile(req.file);
-      return res.render('user/editProfile', {
+      return res.status(400).render('user/editProfile', {
         user,
+        oldInput: req.body,
         error: 'Enter a valid name (2–50 letters only).',
         message: null
       });
@@ -82,8 +87,9 @@ export const postEditProfile = async (req, res) => {
 
     if (!isValidEmail(email)) {
       removeUploadedFile(req.file);
-      return res.render('user/editProfile', {
+      return res.status(400).render('user/editProfile', {
         user,
+        oldInput: req.body,
         error: 'Please enter a valid email address.',
         message: null
       });
@@ -91,11 +97,26 @@ export const postEditProfile = async (req, res) => {
 
     if (phone && phone.trim() !== '' && !isValidPhone(phone)) {
       removeUploadedFile(req.file);
-      return res.render('user/editProfile', {
+      return res.status(400).render('user/editProfile', {
         user,
+        oldInput: req.body,
         error: 'Please enter a valid 10-digit mobile number.',
         message: null
       });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    if (normalizedEmail !== user.email) {
+      const emailExists = await User.findOne({ email: normalizedEmail });
+      if (emailExists) {
+        removeUploadedFile(req.file);
+        return res.status(400).render('user/editProfile', {
+          user,
+          oldInput: req.body,
+          error: 'That email is already used by another account.',
+          message: null
+        });
+      }
     }
 
     // Update name, phone, and profile image (if a new file was uploaded)
@@ -106,21 +127,9 @@ export const postEditProfile = async (req, res) => {
     }
     await user.save();
 
-    // Update session display name
     req.session.user.name = user.name;
 
-    // Check if user typed a NEW email address
-    const normalizedEmail = email.toLowerCase().trim();
     if (normalizedEmail !== user.email) {
-      const emailExists = await User.findOne({ email: normalizedEmail });
-      if (emailExists) {
-        return res.render('user/editProfile', {
-          user,
-          error: 'That email is already used by another account.',
-          message: null
-        });
-      }
-
       const otp = generateOTP();
       req.session.emailChange = {
         newEmail: normalizedEmail,
@@ -138,11 +147,13 @@ export const postEditProfile = async (req, res) => {
       return res.redirect('/profile/verify-email');
     }
 
-    res.redirect('/profile?message=Profile updated successfully!');
+    req.session.successMessage = 'Profile updated successfully!';
+    res.redirect('/profile');
   } catch (error) {
     removeUploadedFile(req.file);
     console.error('Edit Profile Error:', error);
-    res.redirect('/profile?error=Failed to update profile.');
+    req.session.errorMessage = 'Failed to update profile.';
+    res.redirect('/profile');
   }
 };
 
@@ -171,7 +182,7 @@ export const postVerifyEmailChange = async (req, res) => {
     if (!emailChange) return res.redirect('/profile');
 
     if (Date.now() > emailChange.otpExpiry) {
-      return res.render('user/verifyEmailChange', {
+      return res.status(400).render('user/verifyEmailChange', {
         newEmail: emailChange.newEmail,
         remainingSeconds: 0,
         error: 'OTP expired. Please edit your profile again to request a new code.'
@@ -180,7 +191,7 @@ export const postVerifyEmailChange = async (req, res) => {
 
     if (!isValidOtp(otp) || otp !== emailChange.otp) {
       const remainingSeconds = Math.max(0, Math.floor((emailChange.otpExpiry - Date.now()) / 1000));
-      return res.render('user/verifyEmailChange', {
+      return res.status(400).render('user/verifyEmailChange', {
         newEmail: emailChange.newEmail,
         remainingSeconds,
         error: 'Invalid 6-digit OTP. Please try again.'
@@ -191,10 +202,12 @@ export const postVerifyEmailChange = async (req, res) => {
     req.session.user.email = emailChange.newEmail;
     req.session.emailChange = null;
 
-    res.redirect('/profile?message=Email updated and verified!');
+    req.session.successMessage = 'Email updated and verified!';
+    res.redirect('/profile');
   } catch (error) {
     console.error('Verify Email Change Error:', error);
-    res.redirect('/profile?error=Email verification failed.');
+    req.session.errorMessage = 'Email verification failed.';
+    res.redirect('/profile');
   }
 };
 
@@ -206,68 +219,69 @@ export const postChangePassword = async (req, res) => {
     if (!user) return res.redirect('/login');
 
     if (!user.password) {
-      return res.render('user/editProfile', {
+      return res.status(400).render('user/editProfile', {
         user,
+        oldInput: null,
         error: 'Google-linked accounts do not have a local password to change.',
         message: null
       });
     }
 
     if (!currentPassword || !newPassword || !confirmPassword) {
-      return res.render('user/editProfile', {
+      return res.status(400).render('user/editProfile', {
         user,
+        oldInput: null,
         error: 'All password fields are required.',
         message: null
       });
     }
 
-    // 1. Check current password
     const isMatch = await bcrypt.compare(currentPassword, user.password);
     if (!isMatch) {
-      return res.render('user/editProfile', {
+      return res.status(400).render('user/editProfile', {
         user,
+        oldInput: null,
         error: 'Current password is incorrect.',
         message: null
       });
     }
 
-    // 2. Validate new password strength & confirmation
     if (!isStrongPassword(newPassword)) {
-      return res.render('user/editProfile', {
+      return res.status(400).render('user/editProfile', {
         user,
+        oldInput: null,
         error: 'New password must be at least 8 characters with uppercase, lowercase, number, and special character.',
         message: null
       });
     }
 
     if (newPassword !== confirmPassword) {
-      return res.render('user/editProfile', {
+      return res.status(400).render('user/editProfile', {
         user,
+        oldInput: null,
         error: 'New passwords do not match.',
         message: null
       });
     }
 
     if (currentPassword === newPassword) {
-      return res.render('user/editProfile', {
+      return res.status(400).render('user/editProfile', {
         user,
+        oldInput: null,
         error: 'New password must be different from your current password.',
         message: null
       });
     }
 
-    // 3. Hash and save
     user.password = await bcrypt.hash(newPassword, 10);
     await user.save();
 
-    res.render('user/editProfile', {
-      user,
-      error: null,
-      message: 'Password changed successfully!'
-    });
+    req.session.successMessage = 'Password changed successfully!';
+    res.redirect('/profile/edit');
   } catch (error) {
     console.error('Change Password Error:', error);
-    res.redirect('/profile/edit?error=Failed to change password.');
+    req.session.errorMessage = 'Failed to change password.';
+    res.redirect('/profile/edit');
   }
 };
 
@@ -277,18 +291,18 @@ export const postAddAddress = async (req, res) => {
     const { fullName, phone, street, city, state, pincode, isDefault } = req.body;
     const userId = req.session.user.id;
 
-    if (!isValidName(fullName)) {
-      return res.redirect('/profile?error=Enter a valid recipient name (2–50 letters).');
-    }
-    if (!isValidPhone(phone)) {
-      return res.redirect('/profile?error=Enter a valid 10-digit phone number.');
-    }
+    const failValidation = (msg) => {
+      req.session.errorMessage = msg;
+      req.session.oldAddressInput = req.body;
+      return res.redirect('/profile');
+    };
+
+    if (!isValidName(fullName)) return failValidation('Enter a valid recipient name (2–50 letters).');
+    if (!isValidPhone(phone)) return failValidation('Enter a valid 10-digit phone number.');
     if (!street?.trim() || !city?.trim() || !state?.trim()) {
-      return res.redirect('/profile?error=Street, city, and state are required.');
+      return failValidation('Street, city, and state are required.');
     }
-    if (!isValidPincode(pincode)) {
-      return res.redirect('/profile?error=Enter a valid 6-digit PIN code.');
-    }
+    if (!isValidPincode(pincode)) return failValidation('Enter a valid 6-digit PIN code.');
 
     const existingCount = await Address.countDocuments({ userId });
     const makeDefault = isDefault === 'on' || existingCount === 0;
@@ -308,10 +322,12 @@ export const postAddAddress = async (req, res) => {
       isDefault: makeDefault
     });
 
-    res.redirect('/profile?message=Address added!');
+    req.session.successMessage = 'Address added!';
+    res.redirect('/profile');
   } catch (error) {
     console.error('Add Address Error:', error);
-    res.redirect('/profile?error=Failed to add address.');
+    req.session.errorMessage = 'Failed to add address.';
+    res.redirect('/profile');
   }
 };
 
@@ -320,22 +336,27 @@ export const postEditAddress = async (req, res) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.redirect('/profile?error=Invalid address ID.');
+      req.session.errorMessage = 'Invalid address ID.';
+      return res.redirect('/profile');
     }
 
     const { fullName, phone, street, city, state, pincode } = req.body;
 
     if (!isValidName(fullName)) {
-      return res.redirect('/profile?error=Enter a valid recipient name (2–50 letters).');
+      req.session.errorMessage = 'Enter a valid recipient name (2–50 letters).';
+      return res.redirect('/profile');
     }
     if (!isValidPhone(phone)) {
-      return res.redirect('/profile?error=Enter a valid 10-digit phone number.');
+      req.session.errorMessage = 'Enter a valid 10-digit phone number.';
+      return res.redirect('/profile');
     }
     if (!street?.trim() || !city?.trim() || !state?.trim()) {
-      return res.redirect('/profile?error=Street, city, and state are required.');
+      req.session.errorMessage = 'Street, city, and state are required.';
+      return res.redirect('/profile');
     }
     if (!isValidPincode(pincode)) {
-      return res.redirect('/profile?error=Enter a valid 6-digit PIN code.');
+      req.session.errorMessage = 'Enter a valid 6-digit PIN code.';
+      return res.redirect('/profile');
     }
 
     await Address.findOneAndUpdate(
@@ -350,42 +371,44 @@ export const postEditAddress = async (req, res) => {
       }
     );
 
-    res.redirect('/profile?message=Address updated!');
+    req.session.successMessage = 'Address updated!';
+    res.redirect('/profile');
   } catch (error) {
     console.error('Edit Address Error:', error);
-    res.redirect('/profile?error=Failed to update address.');
+    req.session.errorMessage = 'Failed to update address.';
+    res.redirect('/profile');
   }
 };
 
-// Delete Address
-export const postDeleteAddress = async (req, res) => {
+// Delete Address (DELETE /addresses/:id)
+export const deleteAddress = async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.redirect('/profile?error=Invalid address ID.');
+      return res.status(400).json({ success: false, message: 'Invalid address ID.' });
     }
 
     await Address.findOneAndDelete({ _id: req.params.id, userId: req.session.user.id });
-    res.redirect('/profile?message=Address deleted.');
+    res.status(200).json({ success: true, message: 'Address deleted.' });
   } catch (error) {
     console.error('Delete Address Error:', error);
-    res.redirect('/profile?error=Failed to delete address.');
+    res.status(500).json({ success: false, message: 'Failed to delete address.' });
   }
 };
 
-// Set Default Address
-export const postSetDefaultAddress = async (req, res) => {
+// Set Default Address (PATCH /addresses/:id/default)
+export const setDefaultAddress = async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.redirect('/profile?error=Invalid address ID.');
+      return res.status(400).json({ success: false, message: 'Invalid address ID.' });
     }
 
     const userId = req.session.user.id;
     await Address.updateMany({ userId }, { $set: { isDefault: false } });
     await Address.findOneAndUpdate({ _id: req.params.id, userId }, { $set: { isDefault: true } });
 
-    res.redirect('/profile?message=Default address updated!');
+    res.status(200).json({ success: true, message: 'Default address updated!' });
   } catch (error) {
     console.error('Default Address Error:', error);
-    res.redirect('/profile?error=Failed to set default address.');
+    res.status(500).json({ success: false, message: 'Failed to set default address.' });
   }
 };

@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX Admin | Categories</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .discover-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .count-pill {
+      background: #EDEEEF;
+      color: #4F4632;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      text-transform: uppercase;
+    }
+    .btn-add-category {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      background: #2E3132;
+      color: #F8F9FA;
+      border: none;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+    }
+    .btn-add-category .plus-gold { color: #FFC700; font-size: 16px; font-weight: 800; }
+
+    .dept-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .dept-card {
+      background: #FFFFFF;
+      border-radius: 28px;
+      padding: 16px;
+      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-decoration: none;
+      color: inherit;
+      border: 2px solid transparent;
+    }
+    .dept-card.selected { border-color: #2E3132; }
+    .dept-img-box {
+      position: relative;
+      height: 136px;
+      background: #F3F4F5;
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .dept-img-box img { width: 100%; height: 100%; object-fit: cover; }
+    .dept-num-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #5F5E5E;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 9999px;
+    }
+    .dept-card-footer { display: flex; justify-content: space-between; align-items: flex-end; }
+    .dept-title { font-weight: 800; font-size: 16px; color: #191C1D; }
+    .dept-sub { font-size: 12px; color: #5F5E5E; margin-top: 2px; }
+    .dept-arrow-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      background: #EDEEEF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #191C1D;
+    }
+
+    .filter-pills-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+    .filter-pill {
+      padding: 8px 18px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      text-decoration: none;
+      background: #EDEEEF;
+      color: #4F4632;
+    }
+    .filter-pill.active { background: #2E3132; color: #F8F9FA; }
+
+    .cat-cell-flex { display: flex; align-items: center; gap: 12px; }
+    .cat-thumb { width: 36px; height: 36px; border-radius: 9999px; object-fit: cover; background: #EDEEEF; }
+    .row-actions { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+    .row-action-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: #5F5E5E;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .row-action-btn:hover { background: #F3F4F5; color: #191C1D; }
+    .row-action-btn.delete:hover { background: #FFDAD6; color: #BA1A1A; }
+
+    /* Modal Styles */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .modal-overlay.open { display: flex; }
+    .figma-modal {
+      background: #FFFFFF;
+      border: 1px solid #E1E3E4;
+      box-shadow: 0px 25px 50px -12px rgba(0, 0, 0, 0.25);
+      border-radius: 24px;
+      padding: 28px 32px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 92vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .modal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .modal-title { font-weight: 900; font-size: 18px; text-transform: uppercase; color: #111111; }
+    .modal-subtitle { font-size: 12px; color: #5F5E5E; margin-top: 4px; }
+    .modal-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      background: #EDEEEF;
+      border: none;
+      color: #5F5E5E;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .label-with-edit {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .field-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.55px;
+      text-transform: uppercase;
+      color: #4F4632;
+    }
+    .btn-edit-options {
+      background: #F3F4F5;
+      border: 1px solid #E1E3E4;
+      color: #191C1D;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      cursor: pointer;
+    }
+    .btn-edit-options:hover { background: #2E3132; color: #FFC700; border-color: #2E3132; }
+
+    .inline-add-option-box {
+      display: none;
+      gap: 8px;
+      margin-top: 8px;
+      background: #F8F9FA;
+      padding: 8px;
+      border-radius: 14px;
+      border: 1px dashed #D4D4D8;
+    }
+    .inline-add-option-box.open { display: flex; }
+
+    .parent-pills-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .parent-pill {
+      padding: 8px 16px;
+      border-radius: 9999px;
+      border: 1px solid #E1E3E4;
+      background: #FFFFFF;
+      color: #191C1D;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .parent-pill.selected { background: #2E3132; border-color: #2E3132; color: #FFC700; font-weight: 700; }
+
+    .info-callout {
+      background: rgba(255, 199, 0, 0.2);
+      border: 1px solid rgba(255, 199, 0, 0.25);
+      border-radius: 14px;
+      padding: 9px 14px;
+      font-size: 11px;
+      line-height: 16px;
+      color: #4F4632;
+      margin-top: 8px;
+    }
+    .pill-input, .pill-select {
+      width: 100%;
+      height: 40px;
+      background: #FFFFFF;
+      border: 1px solid #E1E3E4;
+      border-radius: 9999px;
+      padding: 0 16px;
+      font-size: 13px;
+      color: #191C1D;
+      outline: none;
+    }
+    .pill-textarea {
+      width: 100%;
+      min-height: 60px;
+      background: #FFFFFF;
+      border: 1px solid #E1E3E4;
+      border-radius: 18px;
+      padding: 10px 16px;
+      font-size: 13px;
+      color: #191C1D;
+      resize: vertical;
+      outline: none;
+    }
+    .banner-dropzone {
+      background: rgba(243, 244, 245, 0.6);
+      border: 2px dashed #E1E3E4;
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .dropzone-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      background: rgba(255, 199, 0, 0.2);
+      color: #765B00;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2px;
+    }
+    .publish-box {
+      background: #F3F4F5;
+      border: 1px solid #EDEEEF;
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .toggle-switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #D4D4D8;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 2px;
+      top: 2px;
+      background: #FFFFFF;
+      border-radius: 9999px;
+      transition: 0.2s;
+    }
+    .toggle-switch input:checked + .toggle-slider { background: #2E3132; }
+    .toggle-switch input:checked + .toggle-slider::before { transform: translateX(20px); background: #FFC700; }
+    .modal-footer {
+      border-top: 1px solid #EDEEEF;
+      padding-top: 14px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .btn-cancel {
+      padding: 10px 22px;
+      border-radius: 9999px;
+      border: 1px solid #E1E3E4;
+      background: #FFFFFF;
+      color: #5F5E5E;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-publish {
+      padding: 10px 24px;
+      border-radius: 9999px;
+      border: none;
+      background: #2E3132;
+      color: #FFC700;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body
+  class="admin-dash-body"
+  data-has-old-input="<%= (typeof oldInput !== 'undefined' && oldInput && Object.keys(oldInput).length > 0) ? 'true' : 'false' %>"
+  data-taxonomy="<%= JSON.stringify(taxonomyMap) %>"
+>
+
+  <!-- SHARED FIXED LEFT SIDEBAR -->
+  <%- include('../partials/adminSidebar', { activePage: 'categories', adminEmail }) %>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="admin-main-wrap">
+
+    <!-- SHARED TOP HEADER WITH NOTIFICATION BELL -->
+    <%- include('../partials/adminHeader', { pageTitle: 'Categories' }) %>
+
+    <% if (message) { %><div class="alert-success" style="margin-bottom: 16px;"><%= message %></div><% } %>
+    <% if (error) { %><div class="alert-error" style="margin-bottom: 16px;"><%= error %></div><% } %>
+
+    <!-- DISCOVER HEADER -->
+    <div class="discover-header">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span class="count-pill">4 DEPARTMENTS • <%= totalAllCount %> SUB-CATEGORIES</span>
+        <% if (deptFilter) { %>
+          <a href="/admin/categories" class="count-pill" style="text-decoration: none; background: #2E3132; color: #FFC700;">DEPARTMENT: <%= deptFilter.toUpperCase() %> ✕</a>
+        <% } %>
+      </div>
+
+      <button type="button" class="btn-add-category" onclick="document.getElementById('addCategoryModal').classList.add('open')">
+        <span class="plus-gold">+</span>
+        <span>Add Category / Sub-Category</span>
+      </button>
+    </div>
+
+    <!-- 4 DEPARTMENT HERO CARDS (Click to view all Products & Variants in that Department) -->
+    <div class="dept-grid">
+      <% const depts = [
+        { key: 'Men', num: '#01', img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&q=80' },
+        { key: 'Women', num: '#02', img: 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=500&q=80' },
+        { key: 'Unisex', num: '#03', img: 'https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?w=500&q=80' },
+        { key: 'Kids', num: '#04', img: 'https://images.unsplash.com/photo-1514989940723-e8e51635b782?w=500&q=80' }
+      ]; %>
+
+      <% depts.forEach(d => { %>
+        <a href="/admin/products?department=<%= encodeURIComponent(d.key) %>&expandAll=true" class="dept-card" title="View all <%= d.key %> products & variants">
+          <div class="dept-img-box">
+            <img src="<%= d.img %>" alt="<%= d.key %>" />
+            <span class="dept-num-badge"><%= d.num %></span>
+          </div>
+          <div class="dept-card-footer">
+            <div>
+              <div class="dept-title"><%= d.key.toUpperCase() %></div>
+              <div class="dept-sub">
+                <%= deptCategoryCounts[d.key] || 0 %> Categories • <strong><%= (typeof deptProductCounts !== 'undefined' && deptProductCounts[d.key]) || 0 %> Products</strong>
+              </div>
+            </div>
+            <div class="dept-arrow-circle">→</div>
+          </div>
+        </a>
+      <% }) %>
+    </div>
+    
+    <!-- DATA TABLE CARD -->
+    <div class="admin-card-container">
+
+      <!-- Status Filter Pills -->
+      <div class="filter-pills-row">
+        <a href="/admin/categories?status=all<%= search ? '&search=' + encodeURIComponent(search) : '' %><%= deptFilter ? '&department=' + encodeURIComponent(deptFilter) : '' %>" class="filter-pill <%= status === 'all' ? 'active' : '' %>">
+          ALL (<%= totalAllCount %>)
+        </a>
+        <a href="/admin/categories?status=active<%= search ? '&search=' + encodeURIComponent(search) : '' %><%= deptFilter ? '&department=' + encodeURIComponent(deptFilter) : '' %>" class="filter-pill <%= status === 'active' ? 'active' : '' %>">
+          ACTIVE
+        </a>
+        <a href="/admin/categories?status=unlisted<%= search ? '&search=' + encodeURIComponent(search) : '' %><%= deptFilter ? '&department=' + encodeURIComponent(deptFilter) : '' %>" class="filter-pill <%= status === 'unlisted' ? 'active' : '' %>">
+          UNLISTED / INACTIVE
+        </a>
+      </div>
+
+      <!-- Search Bar -->
+      <form action="/admin/categories" method="GET" class="customers-toolbar">
+        <input type="hidden" name="status" value="<%= status %>" />
+        <% if (deptFilter) { %><input type="hidden" name="department" value="<%= deptFilter %>" /><% } %>
+        <div class="customer-search-wrap">
+          <span class="customer-search-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </span>
+          <input
+            type="text"
+            name="search"
+            class="customer-search-input"
+            placeholder="Search department, category, or sub-category..."
+            value="<%= search %>"
+          />
+        </div>
+
+        <button type="submit" class="btn-toolbar-search">
+          <span>Search</span>
+        </button>
+
+        <% if (search || status !== 'all' || deptFilter) { %>
+          <a href="/admin/categories" class="toolbar-pill-btn">✕ Clear</a>
+        <% } %>
+      </form>
+
+      <!-- Standardized Table: Department | Category | Sub-Category | Created Date | Status | Action -->
+      <div class="customers-table-scroll">
+        <table class="customers-table">
+          <thead>
+            <tr>
+              <th>NO.</th>
+              <th>SUB-CATEGORY</th>
+              <th>CATEGORY</th>
+              <th>DEPARTMENT</th>
+              <th>CREATED DATE</th>
+              <th>STATUS</th>
+              <th style="text-align: right;">ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (records.length === 0) { %>
+              <tr>
+                <td colspan="7" style="text-align: center; padding: 48px 16px; color: #5F5E5E;">
+                  No sub-categories found. Click <strong>+ Add Category / Sub-Category</strong> to create one.
+                </td>
+              </tr>
+            <% } else { %>
+              <% records.forEach((item, idx) => { %>
+                <% const rowNum = String((currentPage - 1) * 6 + idx + 1).padStart(2, '0'); %>
+                <% const createdStr = new Date(item.createdAt).toLocaleDateString('en-GB').replace(/\//g, '-'); %>
+                <tr id="cat-row-<%= item._id %>">
+                  <td><span class="cust-id-text"><%= rowNum %></span></td>
+                  <td>
+                    <div class="cat-cell-flex">
+                      <img src="<%= item.bannerImage %>" alt="<%= item.subCategory %>" class="cat-thumb" onerror="this.src='https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=100&q=60'" />
+                      <div>
+                        <div class="cust-name-main"><%= item.subCategory %></div>
+                        <% if (item.description) { %>
+                          <div class="cust-name-sub"><%= item.description %></div>
+                        <% } %>
+                      </div>
+                    </div>
+                  </td>
+                  <td><span class="cust-contact-text"><strong><%= item.category.toUpperCase() %></strong></span></td>
+                  <td><span class="cust-contact-text"><%= item.department %></span></td>
+                  <td><span class="cust-contact-text"><%= createdStr %></span></td>
+                  <td id="cat-status-<%= item._id %>">
+                    <% if (item.isListed) { %>
+                      <span class="status-pill status-active">
+                        <span class="status-pill-dot"></span>
+                        <span>Active</span>
+                      </span>
+                    <% } else { %>
+                      <span class="status-pill status-inactive">
+                        <span class="status-pill-dot"></span>
+                        <span>Unlisted</span>
+                      </span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <div class="row-actions">
+                      <!-- Edit Row -->
+                      <button
+                        type="button"
+                        class="row-action-btn edit-cat-btn"
+                        title="Edit"
+                        data-id="<%= item._id %>"
+                        data-department="<%= item.department %>"
+                        data-category="<%= item.category %>"
+                        data-subcategory="<%= item.subCategory %>"
+                        data-description="<%= item.description || '' %>"
+                        data-listed="<%= item.isListed ? 'true' : 'false' %>"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                      </button>
+
+                      <!-- Toggle Status via PATCH AJAX -->
+                      <button
+                        type="button"
+                        class="row-action-btn"
+                        title="<%= item.isListed ? 'Unlist' : 'Activate' %>"
+                        data-id="<%= item._id %>"
+                        data-listed="<%= item.isListed ? 'true' : 'false' %>"
+                        onclick="toggleCategoryStatus(this)"
+                      >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                      </button>
+
+                      <!-- Soft Delete via DELETE AJAX -->
+                      <button
+                        type="button"
+                        class="row-action-btn delete"
+                        title="Delete"
+                        data-id="<%= item._id %>"
+                        data-name="<%= item.subCategory %>"
+                        onclick="deleteCategoryRow(this)"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="customers-pagination">
+        <a
+          href="/admin/categories?page=<%= currentPage - 1 %>&status=<%= status %><%= search ? '&search=' + encodeURIComponent(search) : '' %><%= deptFilter ? '&department=' + encodeURIComponent(deptFilter) : '' %>"
+          class="page-nav-link <%= currentPage <= 1 ? 'disabled' : '' %>"
+        >
+          <span>←</span>
+          <span>Previous</span>
+        </a>
+
+        <div class="page-numbers-row">
+          <% for (let p = 1; p <= totalPages; p++) { %>
+            <a
+              href="/admin/categories?page=<%= p %>&status=<%= status %><%= search ? '&search=' + encodeURIComponent(search) : '' %><%= deptFilter ? '&department=' + encodeURIComponent(deptFilter) : '' %>"
+              class="page-num-btn <%= p === currentPage ? 'active' : '' %>"
+            ><%= p %></a>
+          <% } %>
+        </div>
+
+        <a
+          href="/admin/categories?page=<%= currentPage + 1 %>&status=<%= status %><%= search ? '&search=' + encodeURIComponent(search) : '' %><%= deptFilter ? '&department=' + encodeURIComponent(deptFilter) : '' %>"
+          class="page-nav-link <%= currentPage >= totalPages ? 'disabled' : '' %>"
+        >
+          <span>Next</span>
+          <span>→</span>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <!-- ADD NEW CATEGORY / SUB-CATEGORY MODAL -->
+  <div id="addCategoryModal" class="modal-overlay">
+    <div class="figma-modal">
+      <div class="modal-top">
+        <div>
+          <h2 class="modal-title">ADD CATEGORY / SUB-CATEGORY</h2>
+          <p class="modal-subtitle">Select Department &amp; Category from options (or click Edit to add new options), then type Sub-Category.</p>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="document.getElementById('addCategoryModal').classList.remove('open')">✕</button>
+      </div>
+
+      <form action="/admin/categories/add" method="POST" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 15px;">
+
+        <!-- 1. DEPARTMENT (Select Option + Edit Button to Add Option) -->
+        <div>
+          <div class="label-with-edit">
+            <label class="field-label">1. DEPARTMENT *</label>
+            <button type="button" class="btn-edit-options" onclick="document.getElementById('newDeptBox').classList.toggle('open')">✎ Edit / Add Option</button>
+          </div>
+
+          <input type="hidden" name="department" id="addDeptInput" value="<%= oldInput?.department || 'Men' %>" />
+          <div class="parent-pills-row" id="addDeptPills">
+            <% Object.keys(taxonomyMap).forEach(dept => { %>
+              <% const isSel = (oldInput?.department || 'Men') === dept; %>
+              <button type="button" class="parent-pill <%= isSel ? 'selected' : '' %>" data-dept="<%= dept %>">
+                <%= isSel ? '✓ ' + dept : dept %>
+              </button>
+            <% }) %>
+          </div>
+
+          <!-- Inline Add Department Option Box -->
+          <div id="newDeptBox" class="inline-add-option-box">
+            <input type="text" id="newDeptNameInput" class="pill-input" style="height: 34px;" placeholder="Type new department (e.g. Athletes)" />
+            <button type="button" class="btn-publish" style="padding: 6px 14px;" onclick="addNewDepartmentOption()">+ Add</button>
+          </div>
+        </div>
+
+        <!-- 2. CATEGORY (Select Option based on Department + Edit Button to Add Option) -->
+        <div>
+          <div class="label-with-edit">
+            <label for="addCategorySelect" class="field-label">2. CATEGORY *</label>
+            <button type="button" class="btn-edit-options" onclick="document.getElementById('newCatOptionBox').classList.toggle('open')">✎ Edit / Add Option</button>
+          </div>
+
+          <select id="addCategorySelect" name="category" class="pill-select" required></select>
+
+          <!-- Inline Add Category Option Box -->
+          <div id="newCatOptionBox" class="inline-add-option-box">
+            <input type="text" id="newCatOptionInput" class="pill-input" style="height: 34px;" placeholder="Type new category (e.g. Formal Shoes)" />
+            <button type="button" class="btn-publish" style="padding: 6px 14px;" onclick="addNewCategoryOption()">+ Add</button>
+          </div>
+
+          <div class="info-callout" id="subCategoryHintBox">
+            ⓘ Examples for <strong>Sports Shoes</strong>: Running Shoes, Walking Shoes, Gym &amp; Training, Trekking &amp; Outdoor.
+          </div>
+        </div>
+
+        <!-- 3. SUB-CATEGORY (Typed by Admin) -->
+        <div>
+          <label for="addSubCategoryInput" class="field-label">3. SUB-CATEGORY NAME (TYPE BELOW) *</label>
+          <input
+            type="text"
+            id="addSubCategoryInput"
+            name="subCategory"
+            class="pill-input"
+            placeholder="Type sub-category (e.g. Running Shoes, Sneakers, Sports Sandals, Sliders, Black, White)"
+            value="<%= oldInput?.subCategory || '' %>"
+            minlength="2"
+            maxlength="50"
+            required
+          />
+        </div>
+
+        <!-- 4. BANNER IMAGE -->
+        <div>
+          <label class="field-label">4. DISPLAY BANNER</label>
+          <label for="addBannerInput" class="banner-dropzone">
+            <div class="dropzone-icon">☁</div>
+            <strong style="font-size: 13px; color: #191C1D;" id="addBannerLabel">Drag &amp; drop footwear banner, or browse</strong>
+            <span style="font-size: 10px; color: #5F5E5E;">Supports PNG, JPG, WEBP (Recommended 800×600px)</span>
+            <input type="file" id="addBannerInput" name="bannerImage" accept="image/png,image/jpeg,image/webp" style="display: none;" />
+          </label>
+        </div>
+
+        <!-- 5. DESCRIPTION -->
+        <div>
+          <label for="addCatDesc" class="field-label">5. DESCRIPTION (OPTIONAL)</label>
+          <textarea
+            id="addCatDesc"
+            name="description"
+            class="pill-textarea"
+            placeholder="Short description for storefront filters..."
+            maxlength="200"
+          ><%= oldInput?.description || '' %></textarea>
+        </div>
+
+        <!-- PUBLISH SWITCH -->
+        <div class="publish-box">
+          <div>
+            <div style="font-size: 12px; font-weight: 700; color: #191C1D;">Publish Immediately</div>
+            <div style="font-size: 10px; color: #5F5E5E; margin-top: 2px;">Make active in storefront navigation and filter drawers.</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" name="isListed" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="document.getElementById('addCategoryModal').classList.remove('open')">Cancel</button>
+          <button type="submit" class="btn-publish">Save &amp; Publish →</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT MODAL -->
+  <div id="editCategoryModal" class="modal-overlay">
+    <div class="figma-modal">
+      <div class="modal-top">
+        <div>
+          <h2 class="modal-title">EDIT SUB-CATEGORY</h2>
+          <p class="modal-subtitle">Update Department, Category, Sub-Category name, or visibility.</p>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="document.getElementById('editCategoryModal').classList.remove('open')">✕</button>
+      </div>
+
+      <form id="editCategoryForm" method="POST" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 15px;">
+        <div>
+          <label for="editDeptSelect" class="field-label">DEPARTMENT *</label>
+          <select id="editDeptSelect" name="department" class="pill-select">
+            <% Object.keys(taxonomyMap).forEach(dept => { %>
+              <option value="<%= dept %>"><%= dept %></option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div>
+          <label for="editCategorySelect" class="field-label">CATEGORY *</label>
+          <select id="editCategorySelect" name="category" class="pill-select"></select>
+        </div>
+
+        <div>
+          <label for="editSubCategoryInput" class="field-label">SUB-CATEGORY NAME *</label>
+          <input type="text" id="editSubCategoryInput" name="subCategory" class="pill-input" minlength="2" maxlength="50" required />
+        </div>
+
+        <div>
+          <label class="field-label">REPLACE BANNER IMAGE (OPTIONAL)</label>
+          <input type="file" name="bannerImage" accept="image/png,image/jpeg,image/webp" class="pill-input" style="padding-top: 8px;" />
+        </div>
+
+        <div>
+          <label for="editCatDesc" class="field-label">DESCRIPTION</label>
+          <textarea id="editCatDesc" name="description" class="pill-textarea" maxlength="200"></textarea>
+        </div>
+
+        <div class="publish-box">
+          <div>
+            <div style="font-size: 12px; font-weight: 700; color: #191C1D;">Active in Storefront</div>
+            <div style="font-size: 10px; color: #5F5E5E; margin-top: 2px;">Toggle visibility for customers.</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="editIsListed" name="isListed" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="document.getElementById('editCategoryModal').classList.remove('open')">Cancel</button>
+          <button type="submit" class="btn-publish">Save Changes →</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const taxonomyMap = JSON.parse(document.body.dataset.taxonomy || '{}');
+
+    const subCategoryHints = {
+      'Sports Shoes': 'Running Shoes, Walking Shoes, Gym & Training, Trekking & Outdoor',
+      'Casual Shoes': 'Sneakers',
+      'Sandals': 'Sports Sandals, Clogs',
+      'Slippers': 'Sliders, Flip-Flops',
+      'Kids Shoes': 'Sneakers, Canvas',
+      'School Shoes': 'Black, White'
+    };
+
+    const addDeptInput = document.getElementById('addDeptInput');
+    const addDeptPillsContainer = document.getElementById('addDeptPills');
+    const addCategorySelect = document.getElementById('addCategorySelect');
+    const subCategoryHintBox = document.getElementById('subCategoryHintBox');
+
+    function updateHintBox(categoryName) {
+      const examples = subCategoryHints[categoryName] || 'Enter specific footwear sub-category';
+      subCategoryHintBox.innerHTML = `ⓘ Examples for <strong>${categoryName}</strong>: ${examples}`;
+    }
+
+    function populateCategoryDropdown(selectEl, deptName, selectedCat = '') {
+      const cats = taxonomyMap[deptName] || ['Sports Shoes', 'Casual Shoes', 'Sandals', 'Slippers'];
+      selectEl.innerHTML = cats
+        .map(c => `<option value="${c}" ${c === selectedCat ? 'selected' : ''}>${c.toUpperCase()}</option>`)
+        .join('');
+      if (selectEl === addCategorySelect) {
+        updateHintBox(selectEl.value);
+      }
+    }
+
+    function selectDepartmentPill(deptName) {
+      addDeptInput.value = deptName;
+      addDeptPillsContainer.querySelectorAll('.parent-pill').forEach(p => {
+        const isMatch = p.dataset.dept === deptName;
+        p.classList.toggle('selected', isMatch);
+        p.textContent = isMatch ? '✓ ' + p.dataset.dept : p.dataset.dept;
+      });
+      populateCategoryDropdown(addCategorySelect, deptName);
+    }
+
+    addDeptPillsContainer.addEventListener('click', (e) => {
+      const pill = e.target.closest('.parent-pill');
+      if (pill) selectDepartmentPill(pill.dataset.dept);
+    });
+
+    addCategorySelect.addEventListener('change', () => {
+      updateHintBox(addCategorySelect.value);
+    });
+
+    // + Edit / Add Option for Department
+    function addNewDepartmentOption() {
+      const input = document.getElementById('newDeptNameInput');
+      const val = input.value.trim();
+      if (!val) return;
+      if (!taxonomyMap[val]) {
+        taxonomyMap[val] = ['Sports Shoes', 'Casual Shoes', 'Sandals', 'Slippers'];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'parent-pill';
+        btn.dataset.dept = val;
+        btn.textContent = val;
+        addDeptPillsContainer.appendChild(btn);
+
+        const editOpt = document.createElement('option');
+        editOpt.value = val;
+        editOpt.textContent = val;
+        document.getElementById('editDeptSelect').appendChild(editOpt);
+      }
+      selectDepartmentPill(val);
+      input.value = '';
+      document.getElementById('newDeptBox').classList.remove('open');
+    }
+
+    // + Edit / Add Option for Category
+    function addNewCategoryOption() {
+      const input = document.getElementById('newCatOptionInput');
+      const val = input.value.trim();
+      const currentDept = addDeptInput.value;
+      if (!val) return;
+      if (!taxonomyMap[currentDept]) taxonomyMap[currentDept] = [];
+      if (!taxonomyMap[currentDept].includes(val)) {
+        taxonomyMap[currentDept].push(val);
+      }
+      populateCategoryDropdown(addCategorySelect, currentDept, val);
+      input.value = '';
+      document.getElementById('newCatOptionBox').classList.remove('open');
+    }
+
+    // Initialize default dropdowns
+    populateCategoryDropdown(addCategorySelect, addDeptInput.value);
+
+    // Banner filename preview
+    document.getElementById('addBannerInput').addEventListener('change', (e) => {
+      if (e.target.files[0]) {
+        document.getElementById('addBannerLabel').textContent = 'Selected: ' + e.target.files[0].name;
+      }
+    });
+
+    // Edit Modal Population
+    const editDeptSelect = document.getElementById('editDeptSelect');
+    const editCategorySelect = document.getElementById('editCategorySelect');
+
+    editDeptSelect.addEventListener('change', () => {
+      populateCategoryDropdown(editCategorySelect, editDeptSelect.value);
+    });
+
+    document.querySelectorAll('.edit-cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('editCategoryForm').action = '/admin/categories/edit/' + btn.dataset.id;
+        editDeptSelect.value = btn.dataset.department;
+        populateCategoryDropdown(editCategorySelect, btn.dataset.department, btn.dataset.category);
+        document.getElementById('editSubCategoryInput').value = btn.dataset.subcategory;
+        document.getElementById('editCatDesc').value = btn.dataset.description;
+        document.getElementById('editIsListed').checked = btn.dataset.listed === 'true';
+        document.getElementById('editCategoryModal').classList.add('open');
+      });
+    });
+
+    // RESTful PATCH Toggle Status
+    async function toggleCategoryStatus(btn) {
+      const id = btn.dataset.id;
+      try {
+        const res = await fetch(`/admin/categories/${id}/toggle-status`, {
+          method: 'PATCH',
+          headers: { 'Accept': 'application/json' }
+        });
+        const data = await res.json();
+        if (data.success) {
+          const cell = document.getElementById(`cat-status-${id}`);
+          cell.innerHTML = data.isListed
+            ? '<span class="status-pill status-active"><span class="status-pill-dot"></span><span>Active</span></span>'
+            : '<span class="status-pill status-inactive"><span class="status-pill-dot"></span><span>Unlisted</span></span>';
+        } else {
+          alert(data.message || 'Failed to update status.');
+        }
+      } catch (err) {
+        alert('Network error.');
+      }
+    }
+
+    // RESTful DELETE Soft Delete
+    async function deleteCategoryRow(btn) {
+      const id = btn.dataset.id;
+      if (!confirm(`Delete "${btn.dataset.name}"?`)) return;
+      try {
+        const res = await fetch(`/admin/categories/${id}`, {
+          method: 'DELETE',
+          headers: { 'Accept': 'application/json' }
+        });
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById(`cat-row-${id}`).remove();
+        } else {
+          alert(data.message || 'Failed to delete.');
+        }
+      } catch (err) {
+        alert('Network error.');
+      }
+    }
+
+    // Auto-reopen Add Modal on validation error
+    if (document.body.dataset.hasOldInput === 'true') {
+      document.getElementById('addCategoryModal').classList.add('open');
+    }
+  </script>
+
+
+</body>
+</html>

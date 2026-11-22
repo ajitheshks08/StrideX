@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX | Shop Footwear Collection</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #F8F9FA;
+      color: #111827;
+    }
+
+    /* Breadcrumbs */
+    .breadcrumb-bar {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 24px 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #6B7280;
+    }
+    .breadcrumb-bar a { color: #6B7280; text-decoration: none; }
+    .breadcrumb-bar a:hover { color: #000000; }
+    .breadcrumb-bar span.current { color: #000000; font-weight: 700; }
+
+    /* Inline Notice Banner */
+    .inline-notice-banner {
+      max-width: 1312px;
+      margin: 10px auto 0;
+      padding: 12px 18px;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #991B1B;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Two-Column Shop Layout */
+    .shop-container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 24px 64px;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* Left Filters Sidebar */
+    .filters-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(229, 231, 235, 0.8);
+      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .filter-sec-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #F3F4F6;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #111111;
+    }
+    .pill-bar-black { width: 6px; height: 16px; background: #000000; border-radius: 9999px; }
+    .pill-bar-gold { width: 6px; height: 16px; background: #FFC700; border-radius: 9999px; }
+
+    .filter-option-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      font-size: 13px;
+      color: #374151;
+      padding: 4px 0;
+    }
+    .filter-option-link.active { font-weight: 700; color: #111827; }
+    .check-box-ui {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      border: 1px solid #767676;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 10px;
+      font-size: 11px;
+      color: #FFFFFF;
+    }
+    .filter-option-link.active .check-box-ui { background: #000000; border-color: #000000; }
+    .count-muted { font-size: 11px; color: #9CA3AF; font-weight: 500; }
+
+    /* Category Accordion */
+    .cat-accordion-box {
+      border-radius: 12px;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+    }
+    .cat-accordion-box.active {
+      background: #F8F9FA;
+      border-color: #F3F4F6;
+    }
+    .cat-accordion-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-decoration: none;
+      color: #1F2937;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .cat-accordion-box.active .cat-accordion-head { font-weight: 700; color: #111827; }
+    .subcat-list {
+      margin-top: 10px;
+      padding-left: 14px;
+      border-left: 2px solid #E5E7EB;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .subcat-list a {
+      font-size: 12px;
+      text-decoration: none;
+      color: #4B5563;
+    }
+    .subcat-list a.active { font-weight: 700; color: #000000; }
+
+    .btn-reset-filters {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 38px;
+      background: #F3F4F6;
+      color: #4B5563;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      text-decoration: none;
+    }
+    .btn-reset-filters:hover { background: #E5E7EB; color: #111827; }
+
+    /* Right Catalog Header */
+    .catalog-header-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(229, 231, 235, 0.8);
+      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
+      border-radius: 16px;
+      padding: 26px 28px;
+      margin-bottom: 24px;
+    }
+    .catalog-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #F3F4F6;
+    }
+    .catalog-title { font-weight: 800; font-size: 28px; letter-spacing: -0.75px; color: #111111; }
+    .catalog-sub { font-size: 14px; color: #6B7280; margin-top: 4px; max-width: 480px; }
+
+    .search-pill-form {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .search-pill-input {
+      width: 290px;
+      height: 46px;
+      background: #F8F9FA;
+      border: 1px solid #E5E7EB;
+      border-radius: 9999px;
+      padding: 0 48px 0 20px;
+      font-size: 14px;
+      outline: none;
+    }
+    .search-pill-input:focus { border-color: #000000; background: #FFFFFF; }
+    .btn-search-circle {
+      position: absolute;
+      right: 6px;
+      top: 5px;
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      border: none;
+      background: #000000;
+      color: #FFC700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .catalog-meta-bar {
+      padding-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+    }
+    .live-dot { width: 8px; height: 8px; border-radius: 9999px; background: #10B981; display: inline-block; margin-right: 6px; }
+    .sort-select {
+      height: 32px;
+      background: #F9FAFB;
+      border: 1px solid #E5E7EB;
+      border-radius: 8px;
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #1F2937;
+      cursor: pointer;
+    }
+
+    /* 3-Column Product Cards Grid */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    .prod-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(229, 231, 235, 0.8);
+      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .prod-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0px 10px 24px rgba(0, 0, 0, 0.08);
+    }
+    .prod-img-stage {
+      position: relative;
+      height: 240px;
+      background: #F3F4F6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .prod-img-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+    .prod-card:hover .prod-img-stage img { transform: scale(1.06); }
+    .discount-pill {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: #FFC700;
+      color: #000000;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 9999px;
+    }
+    .prod-card-body {
+      padding: 18px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-grow: 1;
+      gap: 12px;
+    }
+    .prod-cat-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #9CA3AF;
+    }
+    .prod-name-link {
+      display: block;
+      font-weight: 700;
+      font-size: 16px;
+      color: #111827;
+      text-decoration: none;
+      margin-top: 4px;
+    }
+    .prod-name-link:hover { color: #765B00; }
+    .price-wish-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid #F3F4F6;
+    }
+    .old-price { font-size: 12px; color: #9CA3AF; text-decoration: line-through; margin-right: 6px; }
+    .new-price { font-size: 16px; font-weight: 800; color: #000000; }
+    .wish-circle-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      border: 1px solid #E5E7EB;
+      background: #FFFFFF;
+      color: #6B7280;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .card-cta-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-card-outline {
+      height: 36px;
+      border: 1px solid #E5E7EB;
+      background: #FFFFFF;
+      color: #111827;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-card-solid {
+      height: 36px;
+      background: #000000;
+      color: #FFFFFF;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Load More Section */
+    .load-more-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 36px;
+      gap: 14px;
+    }
+    .progress-bar-bg {
+      width: 200px;
+      height: 4px;
+      background: #E5E7EB;
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: #FFC700;
+      border-radius: 9999px;
+    }
+    .btn-load-more {
+      padding: 13px 32px;
+      background: #000000;
+      color: #FFFFFF;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Dark Footer */
+    .store-footer {
+      background: #1B1B1B;
+      border-top: 1px solid #262626;
+      padding: 56px 24px 36px;
+      color: #9CA3AF;
+    }
+    .footer-inner { max-width: 1280px; margin: 0 auto; }
+    .footer-logo {
+      text-align: center;
+      font-family: 'Anybody', sans-serif;
+      font-weight: 900;
+      font-size: 30px;
+      color: #FFFFFF;
+      letter-spacing: -0.75px;
+      margin-bottom: 40px;
+    }
+    .footer-cols {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 28px;
+      padding-bottom: 40px;
+      border-bottom: 1px solid #262626;
+    }
+    .footer-col h4 { color: #FFC700; font-size: 11px; font-weight: 800; letter-spacing: 0.6px; margin-bottom: 14px; }
+    .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 12px; }
+    .footer-col a { color: #9CA3AF; text-decoration: none; }
+    .footer-copy { text-align: center; padding-top: 24px; font-size: 12px; color: #6B7280; }
+
+    @media (max-width: 1024px) {
+      .shop-container { grid-template-columns: 1fr; }
+      .products-grid { grid-template-columns: repeat(2, 1fr); }
+      .footer-cols { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .products-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="store-page">
+
+  <!-- Yellow Store Header -->
+  <header class="store-header">
+    <div class="store-header-inner">
+      <button type="button" class="header-icon-btn" aria-label="Menu" onclick="window.location.href='/shop'">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+
+      <a href="/" class="store-logo">STRIDEX</a>
+
+      <div class="header-actions">
+        <a href="/shop" class="header-icon-btn" title="Search Catalog">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/>
+          </svg>
+        </a>
+        <a href="/" class="header-icon-btn" title="Home">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="#000">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
+          </svg>
+        </a>
+        <!-- Account Icon -> Goes to /profile if logged in, /login if guest -->
+        <a href="<%= user ? '/profile' : '/login' %>" class="header-icon-btn" title="<%= user ? 'My Account (' + user.name + ')' : 'Sign In' %>">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+          </svg>
+        </a>
+        <a href="/wishlist" class="header-icon-btn" title="Wishlist">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.7-7.7 1.1-1.1a5.5 5.5 0 0 0 0-7.8z"/>
+          </svg>
+        </a>
+        <a href="/cart" class="header-icon-btn" title="Cart">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/>
+            <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 7H6"/>
+          </svg>
+          <span class="cart-badge"><%= typeof cartCount !== 'undefined' ? cartCount : 0 %></span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- BREADCRUMB NAVIGATION -->
+  <nav class="breadcrumb-bar">
+    <a href="/">HOME</a>
+    <span>/</span>
+    <a href="/shop">PRODUCTS</a>
+    <span>/</span>
+    <span class="current">
+      <%= subCategory || category || department || 'ALL FOOTWEAR' %>
+    </span>
+  </nav>
+
+  <!-- INLINE ERROR / NOTICE MESSAGE -->
+  <% if (inlineNotice) { %>
+    <div class="inline-notice-banner" id="inlineShopNotice">
+      <span>⚠️ <%= inlineNotice %></span>
+      <button type="button" onclick="document.getElementById('inlineShopNotice').remove()" style="background:none;border:none;font-weight:800;cursor:pointer;">✕</button>
+    </div>
+  <% } %>
+
+  <!-- MAIN TWO-COLUMN CATALOG -->
+  <div class="shop-container">
+
+    <!-- LEFT SIDEBAR: FILTERS -->
+    <aside class="filters-card">
+      <!-- 1. Department / Audience -->
+      <div>
+        <div class="filter-sec-head">
+          <span class="pill-bar-black"></span>
+          <span>Department / Audience</span>
+        </div>
+        <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 6px;">
+          <% ['Men', 'Women', 'Unisex', 'Kids'].forEach(dept => { %>
+            <% const isSel = department === dept; %>
+            <a
+              href="/shop?department=<%= isSel ? '' : encodeURIComponent(dept) %><%= priceRange ? '&priceRange=' + encodeURIComponent(priceRange) : '' %><%= sort ? '&sort=' + encodeURIComponent(sort) : '' %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+              class="filter-option-link <%= isSel ? 'active' : '' %>"
+            >
+              <span style="display: flex; align-items: center;">
+                <span class="check-box-ui"><%= isSel ? '✓' : '' %></span>
+                <span><%= dept %></span>
+              </span>
+              <span class="count-muted">(<%= deptCounts[dept] || 0 %>)</span>
+            </a>
+          <% }) %>
+        </div>
+      </div>
+
+      <!-- 2. Categories & Sub-Categories -->
+      <div>
+        <div class="filter-sec-head">
+          <span class="pill-bar-gold"></span>
+          <span>Categories</span>
+        </div>
+        <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px;">
+          <% Object.keys(categoryTree).forEach(catName => { %>
+            <% const isCatActive = category === catName; %>
+            <% const subs = categoryTree[catName] || []; %>
+            <div class="cat-accordion-box <%= isCatActive ? 'active' : '' %>">
+              <a
+                href="/shop?<%= department ? 'department=' + encodeURIComponent(department) + '&' : '' %>category=<%= isCatActive ? '' : encodeURIComponent(catName) %><%= priceRange ? '&priceRange=' + encodeURIComponent(priceRange) : '' %>&sort=<%= encodeURIComponent(sort) %>"
+                class="cat-accordion-head"
+              >
+                <span><%= isCatActive ? '● ' : '' %><%= catName %></span>
+                <span><%= isCatActive ? '⌃' : '›' %></span>
+              </a>
+
+              <% if (isCatActive && subs.length > 0) { %>
+                <div class="subcat-list">
+                  <% subs.forEach(subName => { %>
+                    <% const isSubActive = subCategory === subName; %>
+                    <a
+                      href="/shop?<%= department ? 'department=' + encodeURIComponent(department) + '&' : '' %>category=<%= encodeURIComponent(catName) %>&subCategory=<%= isSubActive ? '' : encodeURIComponent(subName) %><%= priceRange ? '&priceRange=' + encodeURIComponent(priceRange) : '' %>&sort=<%= encodeURIComponent(sort) %>"
+                      class="<%= isSubActive ? 'active' : '' %>"
+                    >
+                      <%= subName %> (<%= subCatCounts[`${catName}|${subName}`] || 0 %>)
+                    </a>
+                  <% }) %>
+                </div>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+
+      <!-- 3. Price Range -->
+      <div>
+        <div class="filter-sec-head">
+          <span class="pill-bar-gold"></span>
+          <span>Price Range</span>
+        </div>
+        <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 6px;">
+          <% const priceRanges = [
+            { key: 'under-1499', label: 'Under ₹1,499' },
+            { key: '1500-2999', label: '₹1,500 – ₹2,999' },
+            { key: '3000-4999', label: '₹3,000 – ₹4,999' },
+            { key: '5000-above', label: '₹5,000 & Above' }
+          ]; %>
+          <% priceRanges.forEach(pr => { %>
+            <% const isPrActive = priceRange === pr.key; %>
+            <a
+              href="/shop?<%= department ? 'department=' + encodeURIComponent(department) + '&' : '' %><%= category ? 'category=' + encodeURIComponent(category) + '&' : '' %><%= subCategory ? 'subCategory=' + encodeURIComponent(subCategory) + '&' : '' %>priceRange=<%= isPrActive ? '' : pr.key %>&sort=<%= encodeURIComponent(sort) %>"
+              class="filter-option-link <%= isPrActive ? 'active' : '' %>"
+            >
+              <span style="display: flex; align-items: center;">
+                <span class="check-box-ui"><%= isPrActive ? '✓' : '' %></span>
+                <span><%= pr.label %></span>
+              </span>
+              <span class="count-muted">(<%= priceCounts[pr.key] || 0 %>)</span>
+            </a>
+          <% }) %>
+        </div>
+      </div>
+
+      <a href="/shop" class="btn-reset-filters">Reset Filters</a>
+    </aside>
+
+    <!-- RIGHT MAIN PRODUCT CATALOG -->
+    <section>
+      <div class="catalog-header-card">
+        <div class="catalog-top-row">
+          <div>
+            <h1 class="catalog-title">Our Collection Of Products</h1>
+            <p class="catalog-sub">High-performance engineering, responsive cushioning, and modern street aesthetics.</p>
+          </div>
+
+          <!-- Search Form with Clear Button -->
+          <form action="/shop" method="GET" class="search-pill-form">
+            <% if (department) { %><input type="hidden" name="department" value="<%= department %>" /><% } %>
+            <% if (category) { %><input type="hidden" name="category" value="<%= category %>" /><% } %>
+            <% if (subCategory) { %><input type="hidden" name="subCategory" value="<%= subCategory %>" /><% } %>
+            <% if (priceRange) { %><input type="hidden" name="priceRange" value="<%= priceRange %>" /><% } %>
+            <input type="hidden" name="sort" value="<%= sort %>" />
+
+            <div style="position: relative;">
+              <input
+                type="text"
+                name="search"
+                class="search-pill-input"
+                placeholder="Search footwear..."
+                value="<%= search %>"
+              />
+              <button type="submit" class="btn-search-circle" title="Search">🔍</button>
+            </div>
+
+            <% if (search) { %>
+              <a href="/shop?<%= department ? 'department=' + encodeURIComponent(department) + '&' : '' %><%= category ? 'category=' + encodeURIComponent(category) + '&' : '' %>sort=<%= encodeURIComponent(sort) %>" style="font-size: 12px; font-weight: 700; color: #374151; text-decoration: none; background: #F3F4F6; padding: 8px 12px; border-radius: 9999px;">✕ Clear</a>
+            <% } %>
+          </form>
+        </div>
+
+        <div class="catalog-meta-bar">
+          <div>
+            <span class="live-dot"></span>
+            <strong>Showing 1–<%= products.length %> of <%= totalMatchingCount %> results</strong>
+            <% if (department || category || subCategory || priceRange) { %>
+              <span style="color: #9CA3AF; margin: 0 6px;">|</span>
+              <span style="color: #6B7280;">
+                Filtered by:
+                <strong><%= [department, category, subCategory, priceRange].filter(Boolean).join(' • ') %></strong>
+              </span>
+            <% } %>
+          </div>
+
+          <form action="/shop" method="GET" id="sortForm" style="display: flex; align-items: center; gap: 8px;">
+            <% if (department) { %><input type="hidden" name="department" value="<%= department %>" /><% } %>
+            <% if (category) { %><input type="hidden" name="category" value="<%= category %>" /><% } %>
+            <% if (subCategory) { %><input type="hidden" name="subCategory" value="<%= subCategory %>" /><% } %>
+            <% if (priceRange) { %><input type="hidden" name="priceRange" value="<%= priceRange %>" /><% } %>
+            <% if (search) { %><input type="hidden" name="search" value="<%= search %>" /><% } %>
+
+            <label for="sortSelect" style="color: #6B7280; font-weight: 500;">Sort by:</label>
+            <select id="sortSelect" name="sort" class="sort-select" onchange="document.getElementById('sortForm').submit()">
+              <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Newest Arrivals</option>
+              <option value="price-asc" <%= sort === 'price-asc' ? 'selected' : '' %>>Price: Low to High</option>
+              <option value="price-desc" <%= sort === 'price-desc' ? 'selected' : '' %>>Price: High to Low</option>
+              <option value="name-asc" <%= sort === 'name-asc' ? 'selected' : '' %>>Name: A – Z</option>
+              <option value="name-desc" <%= sort === 'name-desc' ? 'selected' : '' %>>Name: Z – A</option>
+            </select>
+          </form>
+        </div>
+      </div>
+
+      <!-- Product Cards Grid -->
+      <% if (products.length === 0) { %>
+        <div style="background: #FFFFFF; border-radius: 16px; padding: 60px 24px; text-align: center; border: 1px solid #E5E7EB;">
+          <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 8px;">No Footwear Found</h3>
+          <p style="font-size: 14px; color: #6B7280; margin-bottom: 18px;">Try clearing your search or switching filters to explore our full catalog.</p>
+          <a href="/shop" class="btn-load-more">Reset All Filters</a>
+        </div>
+      <% } else { %>
+        <div class="products-grid">
+          <% products.forEach(item => { %>
+            <% const isSaved = typeof wishlistIds !== 'undefined' && wishlistIds.includes(item._id.toString()); %>
+            <article class="prod-card">
+              <a href="/product/<%= item._id %>" class="prod-img-stage">
+                <img src="<%= item.thumbnailUrl %>" alt="<%= item.name %>" />
+                <% if (item.discountPercent > 0) { %>
+                  <span class="discount-pill">-<%= item.discountPercent %>%</span>
+                <% } %>
+              </a>
+
+              <div class="prod-card-body">
+                <div>
+                  <div class="prod-cat-tag"><%= item.department %> • <%= item.subCategory %></div>
+                  <a href="/product/<%= item._id %>" class="prod-name-link"><%= item.name %></a>
+                </div>
+
+                <div>
+                  <div class="price-wish-row">
+                    <div>
+                      <% if (item.displayRegularPrice > item.displaySalePrice) { %>
+                        <span class="old-price">₹<%= item.displayRegularPrice.toLocaleString('en-IN') %></span>
+                      <% } %>
+                      <span class="new-price">₹<%= item.displaySalePrice.toLocaleString('en-IN') %></span>
+                    </div>
+                    <button
+                      type="button"
+                      class="wish-circle-btn"
+                      title="<%= isSaved ? 'Remove from Wishlist' : 'Save to Wishlist' %>"
+                      onclick="toggleShopWishlist('<%= item._id %>', this)"
+                      style="<%= isSaved ? 'color: #DC2626; border-color: #FECACA; background: #FEF2F2;' : '' %>"
+                    >
+                      <%= isSaved ? '♥' : '♡' %>
+                    </button>
+                  </div>
+
+                  <div class="card-cta-row" style="margin-top: 12px;">
+                    <a href="/product/<%= item._id %>" class="btn-card-outline">Select Size</a>
+                    <a href="/product/<%= item._id %>" class="btn-card-solid">Buy Now</a>
+                  </div>
+                </div>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+
+        <!-- Pagination / Load More Bar -->
+        <div class="load-more-wrap">
+          <div style="font-size: 12px; font-weight: 700; color: #6B7280; letter-spacing: 0.6px; text-transform: uppercase;">
+            SHOWING <%= products.length %> OF <%= totalMatchingCount %> RESULTS
+          </div>
+          <div class="progress-bar-bg">
+            <% const pct = totalMatchingCount > 0 ? Math.min(100, Math.round((products.length / totalMatchingCount) * 100)) : 100; %>
+            <div class="progress-bar-fill" style="width: <%= pct %>%;"></div>
+          </div>
+
+          <% if (products.length < totalMatchingCount) { %>
+            <a
+              href="/shop?limit=<%= limit + 12 %><%= department ? '&department=' + encodeURIComponent(department) : '' %><%= category ? '&category=' + encodeURIComponent(category) : '' %><%= subCategory ? '&subCategory=' + encodeURIComponent(subCategory) : '' %><%= priceRange ? '&priceRange=' + encodeURIComponent(priceRange) : '' %>&sort=<%= encodeURIComponent(sort) %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+              class="btn-load-more"
+            >
+              <span>LOAD MORE</span>
+              <span style="color: #FFC700;">+</span>
+            </a>
+          <% } %>
+        </div>
+      <% } %>
+    </section>
+  </div>
+
+  <!-- DARK 5-COLUMN FOOTER -->
+  <footer class="store-footer">
+    <div class="footer-inner">
+      <div class="footer-logo">STRIDEX</div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>PRODUCTS</h4>
+          <ul>
+            <li><a href="/shop?category=Sports%20Shoes">Sports Shoes</a></li>
+            <li><a href="/shop?category=Casual%20Shoes">Casual Shoes</a></li>
+            <li><a href="/shop?category=Sandals">Sandals</a></li>
+            <li><a href="/shop?category=Slippers">Slippers</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>CATEGORIES</h4>
+          <ul>
+            <li><a href="/shop?department=Men">Men's Collection</a></li>
+            <li><a href="/shop?department=Women">Women's Footwear</a></li>
+            <li><a href="/shop?department=Unisex">Unisex Styles</a></li>
+            <li><a href="/shop?department=Kids">Kids Athletic</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>LEGAL PAGES</h4>
+          <ul>
+            <li><a href="#">Terms of Service</a></li>
+            <li><a href="#">Privacy Policy</a></li>
+            <li><a href="#">Return &amp; Refund Policy</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>COLLECTIONS</h4>
+          <ul>
+            <li><a href="/shop">Aero Swift Series</a></li>
+            <li><a href="/shop">Velocity Prime Line</a></li>
+            <li><a href="/shop">Urban Glide Street</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>SUPPORT &amp; CONTACT</h4>
+          <ul>
+            <li><a href="#">Order Tracking &amp; Status</a></li>
+            <li><a href="#">Shoe Sizing Chart</a></li>
+            <li><a href="#">support@stridex.com</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-copy">Copyright © 2026 StrideX. All rights reserved.</div>
+    </div>
+  </footer>
+
+  <!-- Wishlist Toast Notification -->
+  <div id="shopToast" style="display: none; position: fixed; bottom: 24px; right: 24px; z-index: 99; background: #111111; color: #FFFFFF; padding: 12px 20px; border-radius: 9999px; font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,0.18);"></div>
+
+  <script>
+    function showShopToast(msg) {
+      const toast = document.getElementById('shopToast');
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      clearTimeout(window._shopToastTimer);
+      window._shopToastTimer = setTimeout(() => {
+        toast.style.display = 'none';
+      }, 2600);
+    }
+
+    async function toggleShopWishlist(productId, btn) {
+      try {
+        const res = await fetch('/wishlist/toggle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ productId })
+        });
+        const data = await res.json();
+
+        if (data.redirect) {
+          window.location.href = data.redirect;
+          return;
+        }
+        if (!data.success) {
+          showShopToast(data.message || 'Could not update wishlist.');
+          return;
+        }
+
+        if (data.saved) {
+          btn.textContent = '♥';
+          btn.style.color = '#DC2626';
+          btn.style.borderColor = '#FECACA';
+          btn.style.background = '#FEF2F2';
+          btn.title = 'Remove from Wishlist';
+        } else {
+          btn.textContent = '♡';
+          btn.style.color = '#6B7280';
+          btn.style.borderColor = '#E5E7EB';
+          btn.style.background = '#FFFFFF';
+          btn.title = 'Save to Wishlist';
+        }
+        showShopToast(data.message);
+      } catch (err) {
+        showShopToast('Network error. Please try again.');
+      }
+    }
+  </script>
+
+</body>
+</html>

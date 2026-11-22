@@ -4,7 +4,7 @@ const addressSchema = new mongoose.Schema(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User', // Links each address to the exact User who owns it
+      ref: 'User', 
       required: true
     },
     fullName: { type: String, required: true, trim: true },

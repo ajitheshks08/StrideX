@@ -11,7 +11,7 @@
   <!-- Yellow Store Header -->
   <header class="store-header">
     <div class="store-header-inner">
-      <button type="button" class="header-icon-btn" aria-label="Menu">
+      <button type="button" class="header-icon-btn" aria-label="Menu" onclick="window.location.href='/shop'">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round">
           <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
         </svg>
@@ -20,7 +20,7 @@
       <a href="/" class="store-logo">STRIDEX</a>
 
       <div class="header-actions">
-        <a href="#featured" class="header-icon-btn" title="Search Catalog">
+        <a href="/shop" class="header-icon-btn" title="Search Catalog">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
             <circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/>
           </svg>
@@ -41,12 +41,12 @@
             <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.7-7.7 1.1-1.1a5.5 5.5 0 0 0 0-7.8z"/>
           </svg>
         </a>
-        <a href="#featured" class="header-icon-btn" title="Cart">
+        <a href="/shop" class="header-icon-btn" title="Cart">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
             <circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/>
             <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 7H6"/>
           </svg>
-          <span class="cart-badge">2</span>
+          <span class="cart-badge">0</span>
         </a>
       </div>
     </div>
@@ -75,7 +75,7 @@
           </p>
 
           <div class="hero-cta-row">
-            <a href="#featured" class="btn-hero-yellow">
+            <a href="/shop" class="btn-hero-yellow">
               <span>SHOP NOW</span>
               <span>→</span>
             </a>
@@ -116,91 +116,61 @@
         </div>
 
         <div style="display: flex; gap: 12px;">
-          <button type="button" style="width: 40px; height: 40px; border-radius: 9999px; background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.25); color: #FFF; cursor: pointer;">‹</button>
-          <button type="button" style="width: 40px; height: 40px; border-radius: 9999px; background: #000000; border: none; color: #FFCC00; cursor: pointer;">›</button>
+          <a href="/shop" style="width: 40px; height: 40px; border-radius: 9999px; background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.25); color: #FFF; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">‹</a>
+          <a href="/shop" style="width: 40px; height: 40px; border-radius: 9999px; background: #000000; color: #FFCC00; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">›</a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Featured Products -->
+  <!-- Featured Products (Connected to Live MongoDB Products) -->
   <section class="home-section" id="featured">
     <div class="section-header-row">
-      <h2 class="section-title-mont">Featured Products</h2>
-      <p class="section-desc-muted">
-        Precision-engineered silhouettes built for responsive cushioning, breathable comfort, and all-day street traction.
-      </p>
+      <div>
+        <h2 class="section-title-mont">Featured Products</h2>
+        <p class="section-desc-muted" style="margin-top: 4px;">
+          Precision-engineered silhouettes built for responsive cushioning, breathable comfort, and all-day street traction.
+        </p>
+      </div>
+      <a href="/shop" style="padding: 10px 24px; background: #111111; color: #FFF; border-radius: 9999px; font-size: 12px; font-weight: 700; text-decoration: none;">View All Products →</a>
     </div>
 
-    <div class="products-grid-4">
-      <div class="product-card">
-        <div class="product-card-img-box">
-          <span class="product-pill-tag">-20%</span>
-          <img src="https://images.unsplash.com/photo-1600185365926-3a2ce3cdb9eb?auto=format&fit=crop&w=900&q=90" alt="Stride Velocity Air Knit" />
-        </div>
-        <div class="product-meta-row">
-          <div>
-            <h3 style="font-size: 14px; font-weight: 700;">Stride Velocity Air Knit</h3>
-            <div style="display: flex; gap: 8px; align-items: center; margin-top: 2px;">
-              <span style="font-size: 12px; color: #9CA3AF; text-decoration: line-through;">₹4,999</span>
-              <span style="font-size: 14px; font-weight: 700;">₹3,999</span>
+    <% if (typeof featuredProducts !== 'undefined' && featuredProducts.length > 0) { %>
+      <div class="products-grid-4">
+        <% featuredProducts.forEach(item => { %>
+          <div class="product-card">
+            <a href="/product/<%= item._id %>" class="product-card-img-box" style="display: block;">
+              <% if (item.discountPercent > 0) { %>
+                <span class="product-pill-tag">-<%= item.discountPercent %>%</span>
+              <% } %>
+              <img src="<%= item.thumbnailUrl %>" alt="<%= item.name %>" />
+            </a>
+            <div class="product-meta-row">
+              <div>
+                <div style="font-size: 10px; font-weight: 700; color: #9CA3AF; text-transform: uppercase; margin-bottom: 2px;">
+                  <%= item.department %> • <%= item.subCategory %>
+                </div>
+                <a href="/product/<%= item._id %>" style="text-decoration: none; color: inherit;">
+                  <h3 style="font-size: 14px; font-weight: 700;"><%= item.name %></h3>
+                </a>
+                <div style="display: flex; gap: 8px; align-items: center; margin-top: 2px;">
+                  <% if (item.displayRegularPrice > item.displaySalePrice) { %>
+                    <span style="font-size: 12px; color: #9CA3AF; text-decoration: line-through;">₹<%= item.displayRegularPrice.toLocaleString('en-IN') %></span>
+                  <% } %>
+                  <span style="font-size: 14px; font-weight: 700;">₹<%= item.displaySalePrice.toLocaleString('en-IN') %></span>
+                </div>
+              </div>
+              <a href="/product/<%= item._id %>" class="add-cart-circle" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;" title="Select Size">+</a>
             </div>
           </div>
-          <button type="button" class="add-cart-circle" title="Add to cart">+</button>
-        </div>
+        <% }) %>
       </div>
-
-      <div class="product-card">
-        <div class="product-card-img-box">
-          <span class="product-pill-tag">-25%</span>
-          <img src="https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=900&q=90" alt="Apex Aero Runner" />
-        </div>
-        <div class="product-meta-row">
-          <div>
-            <h3 style="font-size: 14px; font-weight: 700;">Apex Aero Runner</h3>
-            <div style="display: flex; gap: 8px; align-items: center; margin-top: 2px;">
-              <span style="font-size: 12px; color: #9CA3AF; text-decoration: line-through;">₹5,499</span>
-              <span style="font-size: 14px; font-weight: 700;">₹4,120</span>
-            </div>
-          </div>
-          <button type="button" class="add-cart-circle" title="Add to cart">+</button>
-        </div>
+    <% } else { %>
+      <div style="background: #F8F9FA; border-radius: 20px; padding: 40px 24px; text-align: center; border: 1px solid #E5E7EB;">
+        <p style="font-size: 14px; color: #6B7280; margin-bottom: 14px;">New footwear drops are arriving soon.</p>
+        <a href="/shop" class="btn-hero-yellow" style="display: inline-flex;">EXPLORE CATALOG →</a>
       </div>
-
-      <div class="product-card">
-        <div class="product-card-img-box">
-          <span class="product-pill-tag">-15%</span>
-          <img src="https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=900&q=90" alt="Urban Glide Oxford" />
-        </div>
-        <div class="product-meta-row">
-          <div>
-            <h3 style="font-size: 14px; font-weight: 700;">Urban Glide Oxford</h3>
-            <div style="display: flex; gap: 8px; align-items: center; margin-top: 2px;">
-              <span style="font-size: 12px; color: #9CA3AF; text-decoration: line-through;">₹3,999</span>
-              <span style="font-size: 14px; font-weight: 700;">₹3,399</span>
-            </div>
-          </div>
-          <button type="button" class="add-cart-circle" title="Add to cart">+</button>
-        </div>
-      </div>
-
-      <div class="product-card">
-        <div class="product-card-img-box">
-          <span class="product-pill-tag">-30%</span>
-          <img src="https://images.unsplash.com/photo-1551107696-a4b0c5a0d9a2?auto=format&fit=crop&w=900&q=90" alt="Vanguard Trail Flex" />
-        </div>
-        <div class="product-meta-row">
-          <div>
-            <h3 style="font-size: 14px; font-weight: 700;">Vanguard Trail Flex</h3>
-            <div style="display: flex; gap: 8px; align-items: center; margin-top: 2px;">
-              <span style="font-size: 12px; color: #9CA3AF; text-decoration: line-through;">₹6,299</span>
-              <span style="font-size: 14px; font-weight: 700;">₹4,409</span>
-            </div>
-          </div>
-          <button type="button" class="add-cart-circle" title="Add to cart">+</button>
-        </div>
-      </div>
-    </div>
+    <% } %>
   </section>
 
   <!-- View Our Range Of Categories -->
@@ -213,24 +183,24 @@
     </div>
 
     <div class="categories-mosaic">
-      <a href="#featured" class="cat-tile">
+      <a href="/shop?department=Men" class="cat-tile">
         <img src="https://images.unsplash.com/photo-1520975954732-35dd22299614?auto=format&fit=crop&w=900&q=90" alt="Men's Footwear" />
         <div class="cat-tile-overlay"><span class="cat-tile-label">Men</span></div>
       </a>
 
       <div class="cat-col-stack">
-        <a href="#featured" class="cat-tile">
+        <a href="/shop?department=Women" class="cat-tile">
           <img src="https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=900&q=90" alt="Women's Footwear" />
           <div class="cat-tile-overlay"><span class="cat-tile-label">Women</span></div>
         </a>
-        <a href="#featured" class="cat-tile">
+        <a href="/shop?department=Kids" class="cat-tile">
           <img src="https://images.unsplash.com/photo-1514989940723-e8e51635b782?auto=format&fit=crop&w=900&q=90" alt="Kids' Footwear" />
           <div class="cat-tile-overlay"><span class="cat-tile-label">Kids</span></div>
         </a>
       </div>
 
-      <a href="#featured" class="cat-tile">
-        <img src="https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=900&q=90" alt="Sneakers" />
+      <a href="/shop?department=Unisex" class="cat-tile">
+        <img src="https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=900&q=90" alt="Unisex Sneakers" />
         <div class="cat-tile-overlay"><span class="cat-tile-label">Unisex</span></div>
       </a>
     </div>
@@ -243,8 +213,8 @@
         <h2 style="font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 36px; line-height: 42px; margin-bottom: 24px;">
           Have a Look at Our Unique Selling Proportions
         </h2>
-        <a href="#featured" style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 28px; background: #FFF; color: #000; border-radius: 9999px; font-size: 12px; font-weight: 700; text-decoration: none;">
-          <span>Read More</span><span>→</span>
+        <a href="/shop" style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 28px; background: #FFF; color: #000; border-radius: 9999px; font-size: 12px; font-weight: 700; text-decoration: none;">
+          <span>Shop Collection</span><span>→</span>
         </a>
       </div>
 
@@ -273,7 +243,7 @@
         <h2 class="section-title-mont">Latest Ongoings</h2>
         <p class="section-desc-muted" style="margin-top: 4px;">Stories on sneaker care, trail endurance, and design engineering.</p>
       </div>
-      <a href="#featured" style="padding: 10px 24px; background: #111111; color: #FFF; border-radius: 9999px; font-size: 12px; font-weight: 700; text-decoration: none;">Read All Blogs →</a>
+      <a href="/shop" style="padding: 10px 24px; background: #111111; color: #FFF; border-radius: 9999px; font-size: 12px; font-weight: 700; text-decoration: none;">Explore Footwear →</a>
     </div>
 
     <div class="blog-grid-3">
@@ -348,10 +318,10 @@
       <div>
         <h4 class="footer-col-title">PRODUCTS</h4>
         <ul class="footer-col-list">
-          <li><a href="#featured">Running</a></li>
-          <li><a href="#featured">Walking</a></li>
-          <li><a href="#featured">Training</a></li>
-          <li><a href="#featured">Casual Sneakers</a></li>
+          <li><a href="/shop?category=Sports%20Shoes">Sports Shoes</a></li>
+          <li><a href="/shop?category=Casual%20Shoes">Casual Shoes</a></li>
+          <li><a href="/shop?category=Sandals">Sandals</a></li>
+          <li><a href="/shop?category=Slippers">Slippers</a></li>
         </ul>
       </div>
       <div>
@@ -365,18 +335,18 @@
       <div>
         <h4 class="footer-col-title">CATEGORIES</h4>
         <ul class="footer-col-list">
-          <li><a href="#categories">Men</a></li>
-          <li><a href="#categories">Women</a></li>
-          <li><a href="#categories">Kids</a></li>
-          <li><a href="#featured">Sale</a></li>
+          <li><a href="/shop?department=Men">Men</a></li>
+          <li><a href="/shop?department=Women">Women</a></li>
+          <li><a href="/shop?department=Unisex">Unisex</a></li>
+          <li><a href="/shop?department=Kids">Kids</a></li>
         </ul>
       </div>
       <div>
         <h4 class="footer-col-title">COLLECTIONS</h4>
         <ul class="footer-col-list">
-          <li><a href="#featured">New Launches</a></li>
-          <li><a href="#featured">Best Sellers</a></li>
-          <li><a href="#featured">Limited Editions</a></li>
+          <li><a href="/shop?sort=newest">New Launches</a></li>
+          <li><a href="/shop">Best Sellers</a></li>
+          <li><a href="/shop">Limited Editions</a></li>
         </ul>
       </div>
       <div>

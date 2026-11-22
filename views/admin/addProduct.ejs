@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX Admin | Add Product</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .btn-save-product {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 46px;
+      background: #2E3132;
+      color: #FFC700;
+      border: none;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+    }
+    .btn-save-product:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .add-prod-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .figma-card {
+      background: #FFFFFF;
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .card-head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-head-title {
+      font-weight: 800;
+      font-size: 18px;
+      color: #191C1D;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #5F5E5E;
+      background: #E7E8E9;
+      padding: 3px 10px;
+      border-radius: 9999px;
+    }
+    .field-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .field-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #5F5E5E;
+    }
+    .field-hint { font-size: 10px; font-weight: 700; color: #5F5E5E; }
+    .soft-input, .soft-select {
+      width: 100%;
+      height: 44px;
+      background: #F3F4F5;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 0 14px;
+      font-size: 14px;
+      color: #191C1D;
+      outline: none;
+    }
+    .soft-input:focus, .soft-select:focus, .soft-textarea:focus {
+      border-color: #2E3132;
+      background: #FFFFFF;
+    }
+    .soft-textarea {
+      width: 100%;
+      min-height: 110px;
+      background: #F3F4F5;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 20px;
+      color: #191C1D;
+      resize: vertical;
+      outline: none;
+    }
+    .price-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .price-input-wrap { position: relative; }
+    .price-input-wrap span {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-weight: 700;
+      color: #5F5E5E;
+    }
+    .price-input-wrap input { padding-left: 28px; font-weight: 700; }
+
+    .workflow-note {
+      background: rgba(255, 199, 0, 0.2);
+      border: 1px solid rgba(255, 199, 0, 0.35);
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 12px;
+      line-height: 18px;
+      color: #4F4632;
+    }
+    .empty-cat-warning {
+      background: #FFDAD6;
+      border: 1px solid #FCA5A5;
+      border-radius: 16px;
+      padding: 16px;
+      color: #93000A;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    @media (max-width: 1024px) {
+      .add-prod-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body
+  class="admin-dash-body"
+  data-db-taxonomy="<%= JSON.stringify(dbTaxonomy) %>"
+  data-old-dept="<%= oldInput?.department || '' %>"
+  data-old-cat="<%= oldInput?.category || '' %>"
+  data-old-subcat="<%= oldInput?.subCategory || '' %>"
+>
+
+  <!-- SHARED FIXED SIDEBAR -->
+  <%- include('../partials/adminSidebar', { activePage: 'addProduct', adminEmail }) %>
+
+  <main class="admin-main-wrap">
+    <!-- SHARED TOP HEADER -->
+    <%- include('../partials/adminHeader', { pageTitle: 'Add Product' }) %>
+
+    <% if (message) { %><div class="alert-success" style="margin-bottom: 16px;"><%= message %></div><% } %>
+    <% if (error) { %><div class="alert-error" style="margin-bottom: 16px;"><%= error %></div><% } %>
+
+    <div style="margin-bottom: 18px;">
+      <a href="/admin/products" class="toolbar-pill-btn" style="text-decoration: none;">← Back to Product List &amp; Variants</a>
+    </div>
+
+    <form action="/admin/products/add" method="POST">
+      <div class="add-prod-grid">
+        <!-- LEFT COLUMN -->
+        <div>
+          <div class="figma-card">
+            <div class="card-head-row">
+              <div class="card-head-title">📄 Basic Product Details</div>
+              <span class="card-tag">STAGE 1 • BASE MODEL</span>
+            </div>
+
+            <div>
+              <div class="field-top">
+                <label for="prodName" class="field-lbl">PRODUCT NAME *</label>
+                <span class="field-hint">Max 80 chars</span>
+              </div>
+              <input
+                type="text"
+                id="prodName"
+                name="name"
+                class="soft-input"
+                placeholder="StrideX Aero Swift Runner"
+                value="<%= oldInput?.name || '' %>"
+                maxlength="80"
+                required
+              />
+            </div>
+
+            <div>
+              <div class="field-top">
+                <label for="prodDesc" class="field-lbl">PRODUCT DESCRIPTION *</label>
+                <span class="field-hint">Common Overview</span>
+              </div>
+              <textarea
+                id="prodDesc"
+                name="description"
+                class="soft-textarea"
+                placeholder="Engineered lightweight mesh with high-rebound cushioning designed for performance running and daily wear..."
+                required
+              ><%= oldInput?.description || '' %></textarea>
+            </div>
+
+            <div>
+              <div class="field-top">
+                <label for="prodHighlights" class="field-lbl">PRODUCT HIGHLIGHTS</label>
+              </div>
+              <textarea
+                id="prodHighlights"
+                name="highlights"
+                class="soft-textarea"
+                style="min-height: 85px;"
+                placeholder="Breathable knit upper, responsive EVA midsole, high-traction rubber outsole..."
+              ><%= oldInput?.highlights || '' %></textarea>
+            </div>
+          </div>
+
+          <div class="figma-card">
+            <div class="card-head-row">
+              <div class="card-head-title">🏷 Base Pricing</div>
+              <span class="card-tag">INR (₹)</span>
+            </div>
+
+            <div class="price-grid-2">
+              <div>
+                <div class="field-top">
+                  <label for="regularPrice" class="field-lbl">BASE REGULAR PRICE (₹) *</label>
+                </div>
+                <div class="price-input-wrap">
+                  <span>₹</span>
+                  <input
+                    type="number"
+                    id="regularPrice"
+                    name="regularPrice"
+                    class="soft-input"
+                    placeholder="3499"
+                    value="<%= oldInput?.regularPrice || '' %>"
+                    min="1"
+                    step="1"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div class="field-top">
+                  <label for="salePrice" class="field-lbl">BASE SALE PRICE (₹)</label>
+                </div>
+                <div class="price-input-wrap">
+                  <span>₹</span>
+                  <input
+                    type="number"
+                    id="salePrice"
+                    name="salePrice"
+                    class="soft-input"
+                    placeholder="2499"
+                    value="<%= oldInput?.salePrice || '' %>"
+                    min="0"
+                    step="1"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN (Connected strictly to created Categories) -->
+        <div>
+          <div class="figma-card">
+            <div class="card-head-row">
+              <div class="card-head-title">❖ Categorization</div>
+              <a href="/admin/categories" style="font-size: 11px; font-weight: 700; color: #765B00; text-decoration: none;">+ Manage Categories</a>
+            </div>
+
+            <% if (!hasCategories) { %>
+              <div class="empty-cat-warning">
+                <strong>No Categories Created Yet!</strong>
+                <span>You haven't created any active Departments, Categories, or Sub-Categories yet. Create at least one in the Categories section before adding a product.</span>
+                <a href="/admin/categories" style="display: inline-block; align-self: flex-start; padding: 8px 16px; background: #2E3132; color: #FFC700; border-radius: 9999px; font-size: 12px; font-weight: 700; text-decoration: none;">
+                  + Go to Categories Page
+                </a>
+              </div>
+            <% } else { %>
+              <div>
+                <div class="field-top"><label for="prodDeptSelect" class="field-lbl">DEPARTMENT *</label></div>
+                <select id="prodDeptSelect" name="department" class="soft-select" required></select>
+              </div>
+
+              <div>
+                <div class="field-top"><label for="prodCatSelect" class="field-lbl">CATEGORY *</label></div>
+                <select id="prodCatSelect" name="category" class="soft-select" required></select>
+              </div>
+
+              <div>
+                <div class="field-top"><label for="prodSubCatSelect" class="field-lbl">SUB-CATEGORY *</label></div>
+                <select id="prodSubCatSelect" name="subCategory" class="soft-select" required></select>
+              </div>
+            <% } %>
+
+            <div class="workflow-note">
+              <strong>Next Step (Colorways &amp; Photos):</strong><br />
+              Clicking <strong>Save Product</strong> saves this base shoe as a <strong>Draft / Unpublished</strong> item and opens the <strong>Product List &amp; Variants</strong> studio where you add colorway photos, set thumbnails, configure UK size stocks, and publish.
+            </div>
+          </div>
+
+          <!-- SINGLE SAVE BUTTON -->
+          <div class="figma-card" style="padding: 16px;">
+            <button type="submit" class="btn-save-product" <%= !hasCategories ? 'disabled' : '' %>>
+              Save Product
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    const dbTaxonomy = JSON.parse(document.body.dataset.dbTaxonomy || '{}');
+    const oldDept = document.body.dataset.oldDept;
+    const oldCat = document.body.dataset.oldCat;
+    const oldSubCat = document.body.dataset.oldSubcat;
+
+    const deptSelect = document.getElementById('prodDeptSelect');
+    const catSelect = document.getElementById('prodCatSelect');
+    const subCatSelect = document.getElementById('prodSubCatSelect');
+
+    if (deptSelect && catSelect && subCatSelect) {
+      const departments = Object.keys(dbTaxonomy);
+      deptSelect.innerHTML = departments
+        .map(d => `<option value="${d}" ${d === oldDept ? 'selected' : ''}>${d}</option>`)
+        .join('');
+
+      function populateCategories() {
+        const selectedDept = deptSelect.value;
+        const cats = Object.keys(dbTaxonomy[selectedDept] || {});
+        catSelect.innerHTML = cats
+          .map(c => `<option value="${c}" ${c === oldCat ? 'selected' : ''}>${c}</option>`)
+          .join('');
+        populateSubCategories();
+      }
+
+      function populateSubCategories() {
+        const selectedDept = deptSelect.value;
+        const selectedCat = catSelect.value;
+        const subs = (dbTaxonomy[selectedDept] && dbTaxonomy[selectedDept][selectedCat]) || [];
+        subCatSelect.innerHTML = subs
+          .map(s => `<option value="${s}" ${s === oldSubCat ? 'selected' : ''}>${s}</option>`)
+          .join('');
+      }
+
+      deptSelect.addEventListener('change', populateCategories);
+      catSelect.addEventListener('change', populateSubCategories);
+      populateCategories();
+    }
+  </script>
+
+</body>
+</html>

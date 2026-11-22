@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX | Your Shopping Cart</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body.store-page {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #F8F9FA;
+      color: #0A0A0A;
+    }
+
+    .cart-main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px 32px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Top Breadcrumb & Title Row */
+    .cart-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .cart-breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #737373;
+      margin-bottom: 8px;
+    }
+    .cart-breadcrumb a { color: #737373; text-decoration: none; }
+    .cart-breadcrumb span.current { color: #171717; font-weight: 700; }
+
+    .cart-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .cart-page-title {
+      font-weight: 800;
+      font-size: 36px;
+      line-height: 40px;
+      letter-spacing: -0.9px;
+      color: #0A0A0A;
+    }
+    .items-count-pill {
+      padding: 4px 12px;
+      background: rgba(229, 229, 229, 0.8);
+      border-radius: 9999px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #404040;
+    }
+    .continue-shop-link {
+      font-size: 14px;
+      font-weight: 600;
+      color: #525252;
+      text-decoration: none;
+    }
+    .continue-shop-link:hover { color: #000000; }
+
+    /* Inline Error Banner */
+    .cart-inline-alert {
+      display: none;
+      padding: 12px 16px;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #991B1B;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .cart-inline-alert.show { display: block; }
+
+    /* 2-Column Cart Grid */
+    .cart-two-col {
+      display: grid;
+      grid-template-columns: 1fr 382px;
+      gap: 34px;
+      align-items: start;
+    }
+
+    /* Left Cart Table Card */
+    .cart-table-card {
+      background: #FFFFFF;
+      border: 1px solid #E5E5E5;
+      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .cart-table-head {
+      background: #2B2B2B;
+      height: 48px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 2.3fr 1fr 1fr 1fr;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #FFFFFF;
+    }
+    .cart-row {
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 2.3fr 1fr 1fr 1fr;
+      align-items: center;
+      border-top: 1px solid #F5F5F5;
+    }
+    .cart-row:first-child { border-top: none; }
+
+    .cart-prod-cell {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .btn-remove-row {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: #A3A3A3;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-remove-row:hover { background: #FEF2F2; color: #DC2626; }
+
+    .cart-thumb-box {
+      width: 80px;
+      height: 80px;
+      border-radius: 12px;
+      background: #F5F5F5;
+      border: 1px solid #E5E5E5;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+    .cart-thumb-box img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+
+    .cart-item-title {
+      font-weight: 700;
+      font-size: 17px;
+      color: #171717;
+      text-decoration: none;
+    }
+    .cart-item-meta { font-size: 12px; font-weight: 500; color: #737373; margin-top: 3px; }
+    .badge-in-stock {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 8px;
+      background: #ECFDF5;
+      color: #047857;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .badge-oos {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 8px;
+      background: #FEF2F2;
+      color: #DC2626;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 94px;
+      height: 34px;
+      padding: 4px 8px;
+      background: #FFFFFF;
+      border: 1px solid #D4D4D4;
+      border-radius: 9999px;
+    }
+    .qty-stepper button {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      font-weight: 700;
+      color: #737373;
+      cursor: pointer;
+    }
+    .qty-stepper button:hover { background: #F5F5F5; color: #000000; }
+
+    .cart-table-footer {
+      padding: 18px 24px;
+      background: #FAFAFA;
+      border-top: 1px solid #E5E5E5;
+      display: flex;
+      gap: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #737373;
+    }
+
+    /* Right Cart Total Card */
+    .cart-summary-card {
+      background: #FFFFFF;
+      border: 1px solid #E5E5E5;
+      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .summary-header-bar {
+      background: #2B2B2B;
+      padding: 16px 24px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #FFFFFF;
+    }
+    .summary-body {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #525252;
+    }
+    .summary-total-row {
+      padding-top: 16px;
+      border-top: 1px solid #E5E5E5;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .btn-proceed-checkout {
+      width: 100%;
+      height: 52px;
+      background: #111111;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .btn-proceed-checkout.disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .payment-pills {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      opacity: 0.7;
+    }
+    .pay-tag {
+      padding: 2px 8px;
+      background: #FAFAFA;
+      border: 1px solid #E5E7EB;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    /* You May Also Like Section */
+    .rec-section { padding-top: 32px; }
+    .rec-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      margin-top: 24px;
+    }
+    .rec-card {
+      background: #FFFFFF;
+      border: 1px solid #E5E5E5;
+      border-radius: 16px;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+    }
+    .rec-img-stage {
+      position: relative;
+      height: 240px;
+      background: #F5F5F5;
+    }
+    .rec-img-stage img { width: 100%; height: 100%; object-fit: cover; }
+    .rec-off-badge {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: #DC2626;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    /* Dark Footer */
+    .cart-footer {
+      background: #1B1B1B;
+      border-top: 1px solid #262626;
+      color: #A3A3A3;
+      margin-top: 48px;
+    }
+    .prefooter-bar {
+      background: #141414;
+      border-bottom: 1px solid #262626;
+      padding: 24px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .footer-cols-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 56px 48px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 32px;
+    }
+    .footer-cols-wrap h4 { color: #FFFFFF; font-size: 12px; font-weight: 800; letter-spacing: 1.2px; margin-bottom: 14px; }
+    .footer-cols-wrap ul { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 12px; }
+    .footer-cols-wrap a { color: #A3A3A3; text-decoration: none; }
+
+    @media (max-width: 1024px) {
+      .cart-two-col { grid-template-columns: 1fr; }
+      .rec-grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .footer-cols-wrap { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body class="store-page">
+
+  <!-- Yellow Store Header -->
+  <header class="store-header">
+    <div class="store-header-inner">
+      <button type="button" class="header-icon-btn" aria-label="Menu" onclick="window.location.href='/shop'">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+
+      <a href="/" class="store-logo">STRIDEX</a>
+
+      <div class="header-actions">
+        <a href="/shop" class="header-icon-btn" title="Search Catalog">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/>
+          </svg>
+        </a>
+        <a href="/" class="header-icon-btn" title="Home">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="#000">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
+          </svg>
+        </a>
+        <a href="/profile" class="header-icon-btn" title="My Account">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+          </svg>
+        </a>
+        <a href="/wishlist" class="header-icon-btn" title="Wishlist">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.7-7.7 1.1-1.1a5.5 5.5 0 0 0 0-7.8z"/>
+          </svg>
+        </a>
+        <a href="/cart" class="header-icon-btn" title="Cart">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+            <circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/>
+            <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 7H6"/>
+          </svg>
+          <span class="cart-badge"><%= typeof cartCount !== 'undefined' ? cartCount : items.length %></span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="cart-main">
+    <!-- Breadcrumb & Header Row -->
+    <div class="cart-header-row">
+      <div>
+        <nav class="cart-breadcrumb">
+          <a href="/">HOME</a>
+          <span>/</span>
+          <span class="current">SHOPPING CART</span>
+        </nav>
+        <div class="cart-title-group">
+          <h1 class="cart-page-title">Your Shopping Cart</h1>
+          <span class="items-count-pill"><%= items.length %> Items</span>
+        </div>
+      </div>
+      <a href="/shop" class="continue-shop-link">‹ Continue Shopping</a>
+    </div>
+
+    <div id="cartInlineAlert" class="cart-inline-alert"></div>
+
+    <% if (items.length > 0) { %>
+      <div class="cart-two-col">
+        <!-- Left Cart Table Card -->
+        <section class="cart-table-card">
+          <div class="cart-table-head">
+            <div style="padding-left: 44px;">PRODUCT</div>
+            <div style="text-align: center;">PRICE</div>
+            <div style="text-align: center;">QUANTITY</div>
+            <div style="text-align: right; padding-right: 8px;">TOTAL</div>
+          </div>
+
+          <div>
+            <% items.forEach(item => { %>
+              <div class="cart-row">
+                <div class="cart-prod-cell">
+                  <button type="button" class="btn-remove-row" title="Remove Item" onclick="removeCartItem('<%= item._id %>')">✕</button>
+                  <div class="cart-thumb-box">
+                    <img src="<%= item.thumbnailUrl || '/images/default-category.png' %>" alt="<%= item.name %>" />
+                  </div>
+                  <div>
+                    <a href="<%= item.productId ? '/product/' + item.productId : '/shop' %>" class="cart-item-title"><%= item.name %></a>
+                    <div class="cart-item-meta">Color: <%= item.colorName %> | Size: <%= item.size %></div>
+                    <% if (item.unavailable) { %>
+                      <span class="badge-oos"><%= item.reason %></span>
+                    <% } else { %>
+                      <span class="badge-in-stock">IN STOCK</span>
+                    <% } %>
+                  </div>
+                </div>
+
+                <div style="text-align: center; font-weight: 600; font-size: 16px; color: #404040;">
+                  ₹<%= (item.salePrice || 0).toLocaleString('en-IN') %>
+                </div>
+
+                <div style="display: flex; justify-content: center;">
+                  <div class="qty-stepper">
+                    <button type="button" onclick="updateCartQty('<%= item._id %>', 'dec')">-</button>
+                    <span style="font-weight: 700; font-size: 14px;"><%= item.quantity %></span>
+                    <button type="button" onclick="updateCartQty('<%= item._id %>', 'inc')">+</button>
+                  </div>
+                </div>
+
+                <div style="text-align: right; padding-right: 8px; font-weight: 800; font-size: 18px; color: #0A0A0A;">
+                  ₹<%= (item.lineTotal || 0).toLocaleString('en-IN') %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+
+          <div class="cart-table-footer">
+            <span><strong style="color: #059669;">✓</strong> Free Standard Delivery</span>
+            <span><strong style="color: #059669;">✓</strong> 14-Day Free Returns</span>
+          </div>
+        </section>
+
+        <!-- Right Cart Total Summary Card -->
+        <aside class="cart-summary-card">
+          <div class="summary-header-bar">CART TOTAL</div>
+          <div class="summary-body">
+            <div class="summary-row">
+              <span>SUBTOTAL</span>
+              <strong style="font-size: 14px; color: #171717;">₹<%= subtotal.toLocaleString('en-IN') %></strong>
+            </div>
+            <div class="summary-row">
+              <span>DISCOUNT</span>
+              <strong style="font-size: 14px; color: <%= totalDiscount > 0 ? '#059669' : '#A3A3A3' %>;">
+                <%= totalDiscount > 0 ? '-₹' + totalDiscount.toLocaleString('en-IN') : '—' %>
+              </strong>
+            </div>
+            <div class="summary-row">
+              <span>SHIPPING</span>
+              <strong style="color: #059669;">FREE</strong>
+            </div>
+
+            <div class="summary-total-row">
+              <strong style="font-size: 14px; font-weight: 800; letter-spacing: 0.7px;">TOTAL</strong>
+              <div style="text-align: right;">
+                <div style="font-size: 24px; font-weight: 800; letter-spacing: -0.6px;">₹<%= grandTotal.toLocaleString('en-IN') %></div>
+                <div style="font-size: 11px; color: #737373;">Inclusive of all taxes</div>
+              </div>
+            </div>
+
+            <% if (hasStockIssue) { %>
+              <div style="font-size: 12px; color: #DC2626; font-weight: 600;">
+                Please remove out-of-stock items or adjust quantities before checkout.
+              </div>
+            <% } %>
+
+            <a href="/checkout" class="btn-proceed-checkout <%= hasStockIssue ? 'disabled' : '' %>">
+              <span>PROCEED TO CHECKOUT</span>
+              <span>→</span>
+            </a>
+
+            <div style="border-top: 1px solid #F5F5F5; padding-top: 16px; display: flex; flex-direction: column; gap: 12px;">
+              <div style="text-align: center; font-size: 12px; font-weight: 600; color: #737373;">
+                <span style="color: #059669;">🔒</span> 100% Encrypted &amp; Secure Checkout
+              </div>
+              <div class="payment-pills">
+                <span class="pay-tag">UPI</span>
+                <span class="pay-tag">VISA</span>
+                <span class="pay-tag">MASTERCARD</span>
+                <span class="pay-tag">NET BANKING</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    <% } else { %>
+      <div style="background: #FFFFFF; border: 1px solid #E5E5E5; border-radius: 16px; padding: 64px 24px; text-align: center;">
+        <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 8px;">Your shopping cart is empty</h2>
+        <p style="font-size: 14px; color: #737373; margin-bottom: 24px;">Looks like you haven't added any sneakers to your bag yet.</p>
+        <a href="/shop" style="display: inline-block; padding: 14px 32px; background: #111111; color: #FFFFFF; border-radius: 9999px; font-size: 13px; font-weight: 700; text-decoration: none;">EXPLORE FOOTWEAR →</a>
+      </div>
+    <% } %>
+
+    <!-- You May Also Like Section -->
+    <% if (typeof recommendedProducts !== 'undefined' && recommendedProducts.length > 0) { %>
+      <section class="rec-section">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h2 style="font-size: 30px; font-weight: 800; letter-spacing: -0.75px;">You May Also Like</h2>
+            <p style="font-size: 14px; color: #737373; margin-top: 4px;">Handpicked footwear recommendations engineered for everyday comfort and athletic style.</p>
+          </div>
+          <a href="/shop" style="font-size: 12px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #262626; text-decoration: none;">VIEW ALL SHOES ›</a>
+        </div>
+
+        <div class="rec-grid-4">
+          <% recommendedProducts.forEach(rec => { %>
+            <a href="/product/<%= rec._id %>" class="rec-card">
+              <div class="rec-img-stage">
+                <% if (rec.discountPercent > 0) { %>
+                  <span class="rec-off-badge"><%= rec.discountPercent %>% OFF</span>
+                <% } %>
+                <img src="<%= rec.thumbnailUrl %>" alt="<%= rec.name %>" />
+              </div>
+              <div style="padding: 18px 20px;">
+                <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.55px; color: #A3A3A3; text-transform: uppercase;">
+                  <%= rec.department %> • <%= rec.subCategory %>
+                </div>
+                <div style="font-size: 16px; font-weight: 700; color: #171717; margin-top: 4px;"><%= rec.name %></div>
+                <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #F5F5F5; display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <strong style="font-size: 18px; font-weight: 800;">₹<%= rec.displaySalePrice.toLocaleString('en-IN') %></strong>
+                    <% if (rec.displayRegularPrice > rec.displaySalePrice) { %>
+                      <span style="font-size: 12px; color: #A3A3A3; text-decoration: line-through; margin-left: 6px;">₹<%= rec.displayRegularPrice.toLocaleString('en-IN') %></span>
+                    <% } %>
+                  </div>
+                  <span style="width: 34px; height: 34px; border-radius: 9999px; background: #F5F5F5; display: inline-flex; align-items: center; justify-content: center; font-weight: 700;">+</span>
+                </div>
+              </div>
+            </a>
+          <% }) %>
+        </div>
+      </section>
+    <% } %>
+  </main>
+
+  <!-- Dark Footer -->
+  <footer class="cart-footer">
+    <div class="prefooter-bar">
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <strong style="font-size: 24px; font-weight: 800; letter-spacing: 2.4px; color: #FFFFFF;">STRIDEX</strong>
+        <span style="color: #737373;">|</span>
+        <span style="font-size: 12px; color: #A3A3A3;">Performance Footwear &amp; Urban Streetwear</span>
+      </div>
+      <div style="display: flex; gap: 24px; font-size: 12px; font-weight: 600; color: #D4D4D4;">
+        <span><strong style="color: #FFC700;">●</strong> 100% AUTHENTIC PRODUCTS</span>
+        <span><strong style="color: #FFC700;">●</strong> EXPRESS PAN-INDIA DELIVERY</span>
+      </div>
+    </div>
+
+    <div class="footer-cols-wrap">
+      <div>
+        <h4>PRODUCTS</h4>
+        <ul>
+          <li><a href="/shop?category=Sports%20Shoes">Running Shoes</a></li>
+          <li><a href="/shop?category=Casual%20Shoes">Lifestyle Sneakers</a></li>
+          <li><a href="/shop?category=Sandals">Sandals</a></li>
+          <li><a href="/shop?category=Slippers">Slippers</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>LEGAL PAGES</h4>
+        <ul>
+          <li><a href="#">Terms &amp; Conditions</a></li>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Return &amp; Refund Policy</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>CATEGORIES</h4>
+        <ul>
+          <li><a href="/shop?department=Men">Men's Collection</a></li>
+          <li><a href="/shop?department=Women">Women's Footwear</a></li>
+          <li><a href="/shop?department=Unisex">Unisex Styles</a></li>
+          <li><a href="/shop?department=Kids">Kids Athletic</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>COLLECTIONS</h4>
+        <ul>
+          <li><a href="/shop">Aero Swift Series</a></li>
+          <li><a href="/shop">Velocity Prime Line</a></li>
+          <li><a href="/shop">Urban Glide Street</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>SUPPORT &amp; HELP</h4>
+        <ul>
+          <li><a href="/profile">Contact Customer Support</a></li>
+          <li><a href="/profile">Order Tracking &amp; Status</a></li>
+          <li><a href="/profile">Returns &amp; Exchanges</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="text-align: center; padding: 24px; border-top: 1px solid rgba(38,38,38,0.8); font-size: 12px; color: #737373;">
+      Copyright © 2026 StrideX. All rights reserved.
+    </div>
+  </footer>
+
+  <script>
+    function showCartAlert(msg) {
+      const el = document.getElementById('cartInlineAlert');
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+
+    async function updateCartQty(itemId, action) {
+      const res = await fetch('/cart/update/' + itemId, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+      });
+      const data = await res.json();
+      if (data.success) {
+        window.location.reload();
+      } else {
+        showCartAlert(data.message || 'Unable to update quantity.');
+      }
+    }
+
+    async function removeCartItem(itemId) {
+      const res = await fetch('/cart/remove/' + itemId, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.success) {
+        window.location.reload();
+      } else {
+        showCartAlert(data.message || 'Unable to remove item.');
+      }
+    }
+  </script>
+</body>
+</html>

@@ -7,8 +7,6 @@ import {
   isStrongPassword,
   isValidOtp
 } from '../utils/validator.js';
-
-// Escape special regex characters so search input cannot break MongoDB $regex
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Render Admin Login Page
@@ -16,7 +14,11 @@ export const getAdminLogin = (req, res) => {
   if (req.session.admin) {
     return res.redirect('/admin/users');
   }
-  res.render('admin/adminLogin', { error: null, message: null });
+  res.render('admin/adminLogin', {
+    error: res.locals.errorMessage,
+    message: res.locals.successMessage,
+    oldInput: {}
+  });
 };
 
 // Handle Admin Login Form
@@ -25,31 +27,31 @@ export const postAdminLogin = async (req, res) => {
     const { email, password } = req.body;
 
     if (!isValidEmail(email) || !password || typeof password !== 'string') {
-      return res.render('admin/adminLogin', {
+      return res.status(400).render('admin/adminLogin', {
         error: 'Please enter a valid admin email and password.',
-        message: null
+        message: null,
+        oldInput: req.body
       });
     }
 
-    // Find user AND make sure their role is 'admin'
     const admin = await User.findOne({ email: email.trim().toLowerCase(), role: 'admin' });
     if (!admin || !admin.password) {
-      return res.render('admin/adminLogin', {
+      return res.status(401).render('admin/adminLogin', {
         error: 'Invalid admin credentials.',
-        message: null
+        message: null,
+        oldInput: req.body
       });
     }
 
-    // Check password
     const isMatch = await bcrypt.compare(password, admin.password);
     if (!isMatch) {
-      return res.render('admin/adminLogin', {
+      return res.status(401).render('admin/adminLogin', {
         error: 'Invalid admin credentials.',
-        message: null
+        message: null,
+        oldInput: req.body
       });
     }
 
-    // Create Admin Session
     req.session.admin = {
       id: admin._id.toString(),
       name: admin.name,
@@ -61,7 +63,11 @@ export const postAdminLogin = async (req, res) => {
     res.redirect('/admin/users');
   } catch (error) {
     console.error('Admin Login Error:', error);
-    res.render('admin/adminLogin', { error: 'Something went wrong.', message: null });
+    res.status(500).render('admin/adminLogin', {
+      error: 'Something went wrong.',
+      message: null,
+      oldInput: req.body
+    });
   }
 };
 

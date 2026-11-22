@@ -3,10 +3,9 @@ import passport from 'passport';
 
 const router = express.Router();
 
-// Start Google OAuth
 router.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'], session: false }));
 
-// Google OAuth Callback
+//Google OAuth Callback
 router.get('/auth/google/callback', (req, res, next) => {
   passport.authenticate('google', { session: false }, (err, user, info) => {
     if (err || !user) {
