@@ -9,6 +9,7 @@ import {
 } from '../utils/validator.js';
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+
 // Render Admin Login Page
 export const getAdminLogin = (req, res) => {
   if (req.session.admin) {

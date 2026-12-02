@@ -36,17 +36,17 @@
             <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
           </svg>
         </a>
-        <a href="<%= user ? '/profile' : '/login' %>" class="header-icon-btn" title="Wishlist">
+        <a href="/wishlist" class="header-icon-btn" title="Wishlist">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
             <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.7-7.7 1.1-1.1a5.5 5.5 0 0 0 0-7.8z"/>
           </svg>
         </a>
-        <a href="/shop" class="header-icon-btn" title="Cart">
+        <a href="/cart" class="header-icon-btn" title="Cart">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
             <circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/>
             <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 7H6"/>
           </svg>
-          <span class="cart-badge">0</span>
+          <span class="cart-badge"><%= typeof cartCount !== 'undefined' ? cartCount : 0 %></span>
         </a>
       </div>
     </div>

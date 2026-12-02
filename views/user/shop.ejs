@@ -56,7 +56,7 @@
       margin: 0 auto;
       padding: 18px 24px 64px;
       display: grid;
-      grid-template-columns: 280px 1fr;
+      grid-template-columns: 290px 1fr;
       gap: 28px;
       align-items: start;
     }
@@ -108,6 +108,7 @@
       margin-right: 10px;
       font-size: 11px;
       color: #FFFFFF;
+      flex-shrink: 0;
     }
     .filter-option-link.active .check-box-ui { background: #000000; border-color: #000000; }
     .count-muted { font-size: 11px; color: #9CA3AF; font-weight: 500; }
@@ -115,12 +116,13 @@
     /* Category Accordion */
     .cat-accordion-box {
       border-radius: 12px;
-      padding: 10px 12px;
-      border: 1px solid transparent;
+      padding: 9px 11px;
+      border: 1px solid #F3F4F6;
+      background: #FAFAFA;
     }
     .cat-accordion-box.active {
-      background: #F8F9FA;
-      border-color: #F3F4F6;
+      background: #F3F4F6;
+      border-color: #E5E7EB;
     }
     .cat-accordion-head {
       display: flex;
@@ -133,12 +135,12 @@
     }
     .cat-accordion-box.active .cat-accordion-head { font-weight: 700; color: #111827; }
     .subcat-list {
-      margin-top: 10px;
-      padding-left: 14px;
-      border-left: 2px solid #E5E7EB;
+      margin-top: 8px;
+      padding-left: 12px;
+      border-left: 2px solid #D1D5DB;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
     .subcat-list a {
       font-size: 12px;
@@ -146,6 +148,85 @@
       color: #4B5563;
     }
     .subcat-list a.active { font-weight: 700; color: #000000; }
+
+    /* Color Swatch Pills Filter */
+    .color-pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .color-filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 9999px;
+      background: #F3F4F6;
+      border: 1px solid transparent;
+      color: #1F2937;
+      font-size: 12px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .color-filter-pill:hover {
+      background: #E5E7EB;
+    }
+    .color-filter-pill.active {
+      background: #111827;
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+    .color-dot-badge {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      border: 1px solid rgba(0, 0, 0, 0.16);
+      flex-shrink: 0;
+    }
+    .toggle-more-link {
+      background: none;
+      border: none;
+      color: #4B5563;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 0 0;
+      align-self: flex-end;
+    }
+    .toggle-more-link:hover { color: #111827; text-decoration: underline; }
+
+    /* Size Filter Chips */
+    .size-chips-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-top: 12px;
+    }
+    .size-filter-chip {
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid #E5E7EB;
+      background: #F9FAFB;
+      color: #1F2937;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .size-filter-chip:hover {
+      border-color: #111827;
+      background: #F3F4F6;
+    }
+    .size-filter-chip.active {
+      background: #000000;
+      color: #FFFFFF;
+      border-color: #000000;
+      font-weight: 700;
+    }
 
     .btn-reset-filters {
       display: flex;
@@ -191,31 +272,36 @@
       gap: 8px;
     }
     .search-pill-input {
-      width: 290px;
+      width: 310px;
       height: 46px;
       background: #F8F9FA;
       border: 1px solid #E5E7EB;
       border-radius: 9999px;
-      padding: 0 48px 0 20px;
+      padding: 0 96px 0 20px;
       font-size: 14px;
       outline: none;
     }
     .search-pill-input:focus { border-color: #000000; background: #FFFFFF; }
-    .btn-search-circle {
+    .btn-search-text {
       position: absolute;
-      right: 6px;
+      right: 5px;
       top: 5px;
-      width: 36px;
       height: 36px;
+      padding: 0 16px;
       border-radius: 9999px;
       border: none;
       background: #000000;
       color: #FFC700;
-      display: flex;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
     }
+    .btn-search-text:hover { background: #1F2937; }
 
     .catalog-meta-bar {
       padding-top: 16px;
@@ -366,7 +452,7 @@
       justify-content: center;
     }
 
-    /* Load More Section */
+    /* Pagination Section */
     .load-more-wrap {
       display: flex;
       flex-direction: column;
@@ -385,6 +471,64 @@
       height: 100%;
       background: #FFC700;
       border-radius: 9999px;
+    }
+    .pagination-bar-card {
+      width: 100%;
+      background: #FFFFFF;
+      border: 1px solid rgba(229, 231, 235, 0.85);
+      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
+      border-radius: 16px;
+      padding: 20px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .page-step-link {
+      font-size: 13px;
+      font-weight: 700;
+      color: #111827;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .page-step-link:hover:not(.is-disabled) {
+      color: #765B00;
+    }
+    .page-step-link.is-disabled {
+      color: #9CA3AF;
+      pointer-events: none;
+      cursor: default;
+    }
+    .page-numbers-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .page-circle-link {
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      background: transparent;
+      color: #111827;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .page-circle-link:hover:not(.is-active) {
+      background: #F3F4F6;
+    }
+    .page-circle-link.is-active {
+      background: #1F1F1F;
+      color: #FFC700;
+      font-weight: 800;
     }
     .btn-load-more {
       padding: 13px 32px;
@@ -437,10 +581,52 @@
     }
     @media (max-width: 600px) {
       .products-grid { grid-template-columns: 1fr; }
+      .pagination-bar-card { padding: 16px; gap: 10px; }
+      .page-circle-link { width: 34px; height: 34px; font-size: 12px; }
     }
   </style>
 </head>
 <body class="store-page">
+  <%
+    const activeDept = typeof department !== 'undefined' ? department : '';
+    const activeCat = typeof category !== 'undefined' ? category : '';
+    const activeSub = typeof subCategory !== 'undefined' ? subCategory : '';
+    const activePrice = typeof priceRange !== 'undefined' ? priceRange : '';
+    const activeColor = typeof color !== 'undefined' ? color : '';
+    const activeSize = typeof size !== 'undefined' ? size : '';
+    const activeSort = typeof sort !== 'undefined' ? sort : 'newest';
+    const activeSearch = typeof search !== 'undefined' ? search : '';
+
+    const buildShopQuery = (overrides = {}) => {
+      const params = {
+        department: overrides.department !== undefined ? overrides.department : activeDept,
+        category: overrides.category !== undefined ? overrides.category : activeCat,
+        subCategory: overrides.subCategory !== undefined ? overrides.subCategory : activeSub,
+        priceRange: overrides.priceRange !== undefined ? overrides.priceRange : activePrice,
+        color: overrides.color !== undefined ? overrides.color : activeColor,
+        size: overrides.size !== undefined ? overrides.size : activeSize,
+        sort: overrides.sort !== undefined ? overrides.sort : activeSort,
+        search: overrides.search !== undefined ? overrides.search : activeSearch
+      };
+      return Object.entries(params)
+        .filter(([, val]) => val !== '' && val !== null && val !== undefined)
+        .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+        .join('&');
+    };
+
+    const buildPageUrl = (pageNum) => {
+      const filterQuery = buildShopQuery();
+      return filterQuery ? `/shop?page=${pageNum}&limit=${limit}&${filterQuery}` : `/shop?page=${pageNum}&limit=${limit}`;
+    };
+
+    const availableColorsList = (typeof availableColors !== 'undefined' && Array.isArray(availableColors))
+      ? availableColors
+      : [];
+
+    const availableSizesList = (typeof availableSizes !== 'undefined' && Array.isArray(availableSizes))
+      ? availableSizes
+      : [];
+  %>
 
   <!-- Yellow Store Header -->
   <header class="store-header">
@@ -464,7 +650,6 @@
             <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
           </svg>
         </a>
-        <!-- Account Icon -> Goes to /profile if logged in, /login if guest -->
         <a href="<%= user ? '/profile' : '/login' %>" class="header-icon-btn" title="<%= user ? 'My Account (' + user.name + ')' : 'Sign In' %>">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
             <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
@@ -493,7 +678,7 @@
     <a href="/shop">PRODUCTS</a>
     <span>/</span>
     <span class="current">
-      <%= subCategory || category || department || 'ALL FOOTWEAR' %>
+      <%= activeSub || activeCat || activeDept || activeColor || activeSize || 'ALL FOOTWEAR' %>
     </span>
   </nav>
 
@@ -517,10 +702,10 @@
           <span>Department / Audience</span>
         </div>
         <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 6px;">
-          <% ['Men', 'Women', 'Unisex', 'Kids'].forEach(dept => { %>
-            <% const isSel = department === dept; %>
+          <% Object.keys(deptCounts).forEach(dept => { %>
+            <% const isSel = activeDept && activeDept.toLowerCase() === dept.toLowerCase(); %>
             <a
-              href="/shop?department=<%= isSel ? '' : encodeURIComponent(dept) %><%= priceRange ? '&priceRange=' + encodeURIComponent(priceRange) : '' %><%= sort ? '&sort=' + encodeURIComponent(sort) : '' %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+              href="/shop?<%= buildShopQuery({ department: isSel ? '' : dept, category: '', subCategory: '' }) %>"
               class="filter-option-link <%= isSel ? 'active' : '' %>"
             >
               <span style="display: flex; align-items: center;">
@@ -533,31 +718,32 @@
         </div>
       </div>
 
-      <!-- 2. Categories & Sub-Categories -->
+      <!-- 2. Categories List (Scoped to Selected Department or All) -->
       <div>
         <div class="filter-sec-head">
           <span class="pill-bar-gold"></span>
           <span>Categories</span>
         </div>
-        <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px;">
-          <% Object.keys(categoryTree).forEach(catName => { %>
-            <% const isCatActive = category === catName; %>
+        <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px;" id="allCategoriesList">
+          <% const allCatNames = Object.keys(categoryTree || {}); %>
+          <% allCatNames.forEach((catName, idx) => { %>
+            <% const isCatActive = activeCat && activeCat.toLowerCase() === catName.toLowerCase(); %>
             <% const subs = categoryTree[catName] || []; %>
-            <div class="cat-accordion-box <%= isCatActive ? 'active' : '' %>">
+            <div class="cat-accordion-box <%= isCatActive ? 'active' : '' %> <%= idx >= 6 ? 'extra-cat-item' : '' %>" style="<%= idx >= 6 ? 'display:none;' : '' %>">
               <a
-                href="/shop?<%= department ? 'department=' + encodeURIComponent(department) + '&' : '' %>category=<%= isCatActive ? '' : encodeURIComponent(catName) %><%= priceRange ? '&priceRange=' + encodeURIComponent(priceRange) : '' %>&sort=<%= encodeURIComponent(sort) %>"
+                href="/shop?<%= buildShopQuery({ category: isCatActive ? '' : catName, subCategory: '' }) %>"
                 class="cat-accordion-head"
               >
                 <span><%= isCatActive ? '● ' : '' %><%= catName %></span>
-                <span><%= isCatActive ? '⌃' : '›' %></span>
+                <span><%= subs.length > 0 ? (isCatActive ? '⌃' : '›') : '' %></span>
               </a>
 
-              <% if (isCatActive && subs.length > 0) { %>
-                <div class="subcat-list">
+              <% if (subs.length > 0) { %>
+                <div class="subcat-list" style="<%= isCatActive ? '' : 'display:none;' %>">
                   <% subs.forEach(subName => { %>
-                    <% const isSubActive = subCategory === subName; %>
+                    <% const isSubActive = activeSub && activeSub.toLowerCase() === subName.toLowerCase(); %>
                     <a
-                      href="/shop?<%= department ? 'department=' + encodeURIComponent(department) + '&' : '' %>category=<%= encodeURIComponent(catName) %>&subCategory=<%= isSubActive ? '' : encodeURIComponent(subName) %><%= priceRange ? '&priceRange=' + encodeURIComponent(priceRange) : '' %>&sort=<%= encodeURIComponent(sort) %>"
+                      href="/shop?<%= buildShopQuery({ category: catName, subCategory: isSubActive ? '' : subName }) %>"
                       class="<%= isSubActive ? 'active' : '' %>"
                     >
                       <%= subName %> (<%= subCatCounts[`${catName}|${subName}`] || 0 %>)
@@ -567,10 +753,65 @@
               <% } %>
             </div>
           <% }) %>
+
+          <% if (allCatNames.length > 6) { %>
+            <button type="button" class="toggle-more-link" id="toggleMoreCatsBtn" onclick="toggleExtraItems('extra-cat-item', 'toggleMoreCatsBtn')">
+              + More
+            </button>
+          <% } %>
         </div>
       </div>
 
-      <!-- 3. Price Range -->
+      <!-- 3. Colours Filter (Scoped to Selected Department or All) -->
+      <% if (availableColorsList.length > 0) { %>
+        <div>
+          <div class="filter-sec-head">
+            <span class="pill-bar-gold"></span>
+            <span>Colours</span>
+          </div>
+          <div class="color-pills-wrap" id="colorPillsWrap">
+            <% availableColorsList.forEach((clr, cIdx) => { %>
+              <% const clrName = typeof clr === 'string' ? clr : clr.name; %>
+              <% const clrHex = typeof clr === 'string' ? '#111827' : (clr.hex || '#111827'); %>
+              <% const isClrActive = activeColor && activeColor.toLowerCase() === clrName.toLowerCase(); %>
+              <a
+                href="/shop?<%= buildShopQuery({ color: isClrActive ? '' : clrName }) %>"
+                class="color-filter-pill <%= isClrActive ? 'active' : '' %> <%= cIdx >= 6 ? 'extra-color-item' : '' %>"
+                style="<%= cIdx >= 6 ? 'display:none;' : '' %>"
+              >
+                <span class="color-dot-badge" style="background: <%= clrHex %>;"></span>
+                <span><%= clrName %></span>
+              </a>
+            <% }) %>
+          </div>
+          <% if (availableColorsList.length > 6) { %>
+            <button type="button" class="toggle-more-link" id="toggleMoreColorsBtn" onclick="toggleExtraItems('extra-color-item', 'toggleMoreColorsBtn')">
+              + More
+            </button>
+          <% } %>
+        </div>
+      <% } %>
+
+      <!-- 4. Size Filter (Scoped to Selected Department or All) -->
+      <% if (availableSizesList.length > 0) { %>
+        <div>
+          <div class="filter-sec-head">
+            <span class="pill-bar-black"></span>
+            <span>Size (UK)</span>
+          </div>
+          <div class="size-chips-grid">
+            <% availableSizesList.forEach(sz => { %>
+              <% const isSzActive = activeSize && activeSize.toLowerCase() === String(sz).toLowerCase(); %>
+              <a
+                href="/shop?<%= buildShopQuery({ size: isSzActive ? '' : sz }) %>"
+                class="size-filter-chip <%= isSzActive ? 'active' : '' %>"
+              ><%= sz %></a>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
+
+      <!-- 5. Price Range -->
       <div>
         <div class="filter-sec-head">
           <span class="pill-bar-gold"></span>
@@ -584,9 +825,9 @@
             { key: '5000-above', label: '₹5,000 & Above' }
           ]; %>
           <% priceRanges.forEach(pr => { %>
-            <% const isPrActive = priceRange === pr.key; %>
+            <% const isPrActive = activePrice === pr.key; %>
             <a
-              href="/shop?<%= department ? 'department=' + encodeURIComponent(department) + '&' : '' %><%= category ? 'category=' + encodeURIComponent(category) + '&' : '' %><%= subCategory ? 'subCategory=' + encodeURIComponent(subCategory) + '&' : '' %>priceRange=<%= isPrActive ? '' : pr.key %>&sort=<%= encodeURIComponent(sort) %>"
+              href="/shop?<%= buildShopQuery({ priceRange: isPrActive ? '' : pr.key }) %>"
               class="filter-option-link <%= isPrActive ? 'active' : '' %>"
             >
               <span style="display: flex; align-items: center;">
@@ -611,13 +852,14 @@
             <p class="catalog-sub">High-performance engineering, responsive cushioning, and modern street aesthetics.</p>
           </div>
 
-          <!-- Search Form with Clear Button -->
           <form action="/shop" method="GET" class="search-pill-form">
-            <% if (department) { %><input type="hidden" name="department" value="<%= department %>" /><% } %>
-            <% if (category) { %><input type="hidden" name="category" value="<%= category %>" /><% } %>
-            <% if (subCategory) { %><input type="hidden" name="subCategory" value="<%= subCategory %>" /><% } %>
-            <% if (priceRange) { %><input type="hidden" name="priceRange" value="<%= priceRange %>" /><% } %>
-            <input type="hidden" name="sort" value="<%= sort %>" />
+            <% if (activeDept) { %><input type="hidden" name="department" value="<%= activeDept %>" /><% } %>
+            <% if (activeCat) { %><input type="hidden" name="category" value="<%= activeCat %>" /><% } %>
+            <% if (activeSub) { %><input type="hidden" name="subCategory" value="<%= activeSub %>" /><% } %>
+            <% if (activePrice) { %><input type="hidden" name="priceRange" value="<%= activePrice %>" /><% } %>
+            <% if (activeColor) { %><input type="hidden" name="color" value="<%= activeColor %>" /><% } %>
+            <% if (activeSize) { %><input type="hidden" name="size" value="<%= activeSize %>" /><% } %>
+            <input type="hidden" name="sort" value="<%= activeSort %>" />
 
             <div style="position: relative;">
               <input
@@ -625,13 +867,13 @@
                 name="search"
                 class="search-pill-input"
                 placeholder="Search footwear..."
-                value="<%= search %>"
+                value="<%= activeSearch %>"
               />
-              <button type="submit" class="btn-search-circle" title="Search">🔍</button>
+              <button type="submit" class="btn-search-text">Search</button>
             </div>
 
-            <% if (search) { %>
-              <a href="/shop?<%= department ? 'department=' + encodeURIComponent(department) + '&' : '' %><%= category ? 'category=' + encodeURIComponent(category) + '&' : '' %>sort=<%= encodeURIComponent(sort) %>" style="font-size: 12px; font-weight: 700; color: #374151; text-decoration: none; background: #F3F4F6; padding: 8px 12px; border-radius: 9999px;">✕ Clear</a>
+            <% if (activeSearch) { %>
+              <a href="/shop?<%= buildShopQuery({ search: '' }) %>" style="font-size: 12px; font-weight: 700; color: #374151; text-decoration: none; background: #F3F4F6; padding: 8px 12px; border-radius: 9999px;">✕ Clear</a>
             <% } %>
           </form>
         </div>
@@ -639,30 +881,38 @@
         <div class="catalog-meta-bar">
           <div>
             <span class="live-dot"></span>
-            <strong>Showing 1–<%= products.length %> of <%= totalMatchingCount %> results</strong>
-            <% if (department || category || subCategory || priceRange) { %>
+            <strong>
+              <% if (totalMatchingCount > 0) { %>
+                Showing <%= skip + 1 %>–<%= Math.min(skip + products.length, totalMatchingCount) %> of <%= totalMatchingCount %> results
+              <% } else { %>
+                Showing 0 of 0 results
+              <% } %>
+            </strong>
+            <% if (activeDept || activeCat || activeSub || activePrice || activeColor || activeSize) { %>
               <span style="color: #9CA3AF; margin: 0 6px;">|</span>
               <span style="color: #6B7280;">
                 Filtered by:
-                <strong><%= [department, category, subCategory, priceRange].filter(Boolean).join(' • ') %></strong>
+                <strong><%= [activeDept, activeCat, activeSub, activeColor, activeSize, activePrice].filter(Boolean).join(' • ') %></strong>
               </span>
             <% } %>
           </div>
 
           <form action="/shop" method="GET" id="sortForm" style="display: flex; align-items: center; gap: 8px;">
-            <% if (department) { %><input type="hidden" name="department" value="<%= department %>" /><% } %>
-            <% if (category) { %><input type="hidden" name="category" value="<%= category %>" /><% } %>
-            <% if (subCategory) { %><input type="hidden" name="subCategory" value="<%= subCategory %>" /><% } %>
-            <% if (priceRange) { %><input type="hidden" name="priceRange" value="<%= priceRange %>" /><% } %>
-            <% if (search) { %><input type="hidden" name="search" value="<%= search %>" /><% } %>
+            <% if (activeDept) { %><input type="hidden" name="department" value="<%= activeDept %>" /><% } %>
+            <% if (activeCat) { %><input type="hidden" name="category" value="<%= activeCat %>" /><% } %>
+            <% if (activeSub) { %><input type="hidden" name="subCategory" value="<%= activeSub %>" /><% } %>
+            <% if (activePrice) { %><input type="hidden" name="priceRange" value="<%= activePrice %>" /><% } %>
+            <% if (activeColor) { %><input type="hidden" name="color" value="<%= activeColor %>" /><% } %>
+            <% if (activeSize) { %><input type="hidden" name="size" value="<%= activeSize %>" /><% } %>
+            <% if (activeSearch) { %><input type="hidden" name="search" value="<%= activeSearch %>" /><% } %>
 
             <label for="sortSelect" style="color: #6B7280; font-weight: 500;">Sort by:</label>
             <select id="sortSelect" name="sort" class="sort-select" onchange="document.getElementById('sortForm').submit()">
-              <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Newest Arrivals</option>
-              <option value="price-asc" <%= sort === 'price-asc' ? 'selected' : '' %>>Price: Low to High</option>
-              <option value="price-desc" <%= sort === 'price-desc' ? 'selected' : '' %>>Price: High to Low</option>
-              <option value="name-asc" <%= sort === 'name-asc' ? 'selected' : '' %>>Name: A – Z</option>
-              <option value="name-desc" <%= sort === 'name-desc' ? 'selected' : '' %>>Name: Z – A</option>
+              <option value="newest" <%= activeSort === 'newest' ? 'selected' : '' %>>Newest Arrivals</option>
+              <option value="price-asc" <%= activeSort === 'price-asc' ? 'selected' : '' %>>Price: Low to High</option>
+              <option value="price-desc" <%= activeSort === 'price-desc' ? 'selected' : '' %>>Price: High to Low</option>
+              <option value="name-asc" <%= activeSort === 'name-asc' ? 'selected' : '' %>>Name: A – Z</option>
+              <option value="name-desc" <%= activeSort === 'name-desc' ? 'selected' : '' %>>Name: Z – A</option>
             </select>
           </form>
         </div>
@@ -704,8 +954,8 @@
                     <button
                       type="button"
                       class="wish-circle-btn"
-                      title="<%= isSaved ? 'Remove from Wishlist' : 'Save to Wishlist' %>"
-                      onclick="toggleShopWishlist('<%= item._id %>', this)"
+                      title="Save to Wishlist"
+                      onclick="addShopItemToWishlist('<%= item._id %>', this)"
                       style="<%= isSaved ? 'color: #DC2626; border-color: #FECACA; background: #FEF2F2;' : '' %>"
                     >
                       <%= isSaved ? '♥' : '♡' %>
@@ -713,7 +963,7 @@
                   </div>
 
                   <div class="card-cta-row" style="margin-top: 12px;">
-                    <a href="/product/<%= item._id %>" class="btn-card-outline">Select Size</a>
+                    <a href="/product/<%= item._id %>" class="btn-card-outline">View Details</a>
                     <a href="/product/<%= item._id %>" class="btn-card-solid">Buy Now</a>
                   </div>
                 </div>
@@ -722,26 +972,44 @@
           <% }) %>
         </div>
 
-        <!-- Pagination / Load More Bar -->
-        <div class="load-more-wrap">
-          <div style="font-size: 12px; font-weight: 700; color: #6B7280; letter-spacing: 0.6px; text-transform: uppercase;">
-            SHOWING <%= products.length %> OF <%= totalMatchingCount %> RESULTS
-          </div>
-          <div class="progress-bar-bg">
-            <% const pct = totalMatchingCount > 0 ? Math.min(100, Math.round((products.length / totalMatchingCount) * 100)) : 100; %>
-            <div class="progress-bar-fill" style="width: <%= pct %>%;"></div>
-          </div>
+        <!-- Backend Pagination Bar -->
+        <% if (totalMatchingCount > 0) { %>
+          <div class="load-more-wrap">
+            <div style="font-size: 12px; font-weight: 700; color: #6B7280; letter-spacing: 0.6px; text-transform: uppercase;">
+              SHOWING <%= skip + 1 %>–<%= Math.min(skip + products.length, totalMatchingCount) %> OF <%= totalMatchingCount %> RESULTS (PAGE <%= currentPage %> OF <%= totalPages %>)
+            </div>
+            <div class="progress-bar-bg">
+              <% const pct = totalPages > 0 ? Math.min(100, Math.round((currentPage / totalPages) * 100)) : 100; %>
+              <div class="progress-bar-fill" style="width: <%= pct %>%;"></div>
+            </div>
 
-          <% if (products.length < totalMatchingCount) { %>
-            <a
-              href="/shop?limit=<%= limit + 12 %><%= department ? '&department=' + encodeURIComponent(department) : '' %><%= category ? '&category=' + encodeURIComponent(category) : '' %><%= subCategory ? '&subCategory=' + encodeURIComponent(subCategory) : '' %><%= priceRange ? '&priceRange=' + encodeURIComponent(priceRange) : '' %>&sort=<%= encodeURIComponent(sort) %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
-              class="btn-load-more"
-            >
-              <span>LOAD MORE</span>
-              <span style="color: #FFC700;">+</span>
-            </a>
-          <% } %>
-        </div>
+            <% if (totalPages > 1) { %>
+              <nav class="pagination-bar-card" aria-label="Catalog Pagination">
+                <% if (currentPage > 1) { %>
+                  <a href="<%= buildPageUrl(currentPage - 1) %>" class="page-step-link">← Previous</a>
+                <% } else { %>
+                  <span class="page-step-link is-disabled" aria-disabled="true">← Previous</span>
+                <% } %>
+
+                <div class="page-numbers-center">
+                  <% for (let p = 1; p <= totalPages; p++) { %>
+                    <a
+                      href="<%= buildPageUrl(p) %>"
+                      class="page-circle-link <%= p === currentPage ? 'is-active' : '' %>"
+                      aria-current="<%= p === currentPage ? 'page' : 'false' %>"
+                    ><%= p %></a>
+                  <% } %>
+                </div>
+
+                <% if (currentPage < totalPages) { %>
+                  <a href="<%= buildPageUrl(currentPage + 1) %>" class="page-step-link">Next →</a>
+                <% } else { %>
+                  <span class="page-step-link is-disabled" aria-disabled="true">Next →</span>
+                <% } %>
+              </nav>
+            <% } %>
+          </div>
+        <% } %>
       <% } %>
     </section>
   </div>
@@ -763,10 +1031,9 @@
         <div class="footer-col">
           <h4>CATEGORIES</h4>
           <ul>
-            <li><a href="/shop?department=Men">Men's Collection</a></li>
-            <li><a href="/shop?department=Women">Women's Footwear</a></li>
-            <li><a href="/shop?department=Unisex">Unisex Styles</a></li>
-            <li><a href="/shop?department=Kids">Kids Athletic</a></li>
+            <% Object.keys(deptCounts).forEach(dept => { %>
+              <li><a href="/shop?department=<%= encodeURIComponent(dept) %>"><%= dept %> Collection</a></li>
+            <% }) %>
           </ul>
         </div>
         <div class="footer-col">
@@ -802,21 +1069,35 @@
   <div id="shopToast" style="display: none; position: fixed; bottom: 24px; right: 24px; z-index: 99; background: #111111; color: #FFFFFF; padding: 12px 20px; border-radius: 9999px; font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,0.18);"></div>
 
   <script>
-    function showShopToast(msg) {
+    function toggleExtraItems(className, btnId) {
+      const btn = document.getElementById(btnId);
+      const items = document.querySelectorAll('.' + className);
+      if (!btn || items.length === 0) return;
+      const isExpanded = btn.dataset.expanded === 'true';
+      items.forEach(el => {
+        el.style.display = isExpanded ? 'none' : '';
+      });
+      btn.dataset.expanded = String(!isExpanded);
+      btn.textContent = isExpanded ? '+ More' : '- Less';
+    }
+
+    function showShopToast(msg, isError = false) {
       const toast = document.getElementById('shopToast');
       toast.textContent = msg;
+      toast.style.background = isError ? '#991B1B' : '#111111';
       toast.style.display = 'block';
       clearTimeout(window._shopToastTimer);
       window._shopToastTimer = setTimeout(() => {
         toast.style.display = 'none';
-      }, 2600);
+      }, 2800);
     }
 
-    async function toggleShopWishlist(productId, btn) {
+    async function addShopItemToWishlist(productId, btn) {
+      btn.disabled = true;
       try {
-        const res = await fetch('/wishlist/toggle', {
+        const res = await fetch('/wishlist/add', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           body: JSON.stringify({ productId })
         });
         const data = await res.json();
@@ -825,27 +1106,26 @@
           window.location.href = data.redirect;
           return;
         }
-        if (!data.success) {
-          showShopToast(data.message || 'Could not update wishlist.');
-          return;
-        }
 
-        if (data.saved) {
+        if (res.ok && data.success) {
           btn.textContent = '♥';
           btn.style.color = '#DC2626';
           btn.style.borderColor = '#FECACA';
           btn.style.background = '#FEF2F2';
-          btn.title = 'Remove from Wishlist';
+          showShopToast(data.message || 'Saved to your wishlist!', false);
         } else {
-          btn.textContent = '♡';
-          btn.style.color = '#6B7280';
-          btn.style.borderColor = '#E5E7EB';
-          btn.style.background = '#FFFFFF';
-          btn.title = 'Save to Wishlist';
+          if (data.alreadyExists) {
+            btn.textContent = '♥';
+            btn.style.color = '#DC2626';
+            btn.style.borderColor = '#FECACA';
+            btn.style.background = '#FEF2F2';
+          }
+          showShopToast(data.message || 'Could not update wishlist.', true);
         }
-        showShopToast(data.message);
       } catch (err) {
-        showShopToast('Network error. Please try again.');
+        showShopToast('Network error. Please try again.', true);
+      } finally {
+        btn.disabled = false;
       }
     }
   </script>

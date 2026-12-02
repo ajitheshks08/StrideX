@@ -1,6 +1,9 @@
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
+import User from '../models/User.js';
+
+const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Helper: Extract live, non-deleted variants & compute effective price/thumbnail
 const formatStorefrontProduct = (prodDoc) => {
@@ -33,7 +36,7 @@ const formatStorefrontProduct = (prodDoc) => {
   };
 };
 
-// GET /shop (Customer Product Catalog with Search, Filters, Sort & Pagination)
+// GET /shop (Customer Product Catalog with Search, Filters, Sort & Backend Pagination)
 export const getShopPage = async (req, res) => {
   try {
     const search = req.query.search ? req.query.search.trim() : '';
@@ -41,35 +44,82 @@ export const getShopPage = async (req, res) => {
     const category = req.query.category ? req.query.category.trim() : '';
     const subCategory = req.query.subCategory ? req.query.subCategory.trim() : '';
     const priceRange = req.query.priceRange ? req.query.priceRange.trim() : '';
+    const color = req.query.color ? req.query.color.trim() : '';
+    const size = req.query.size ? req.query.size.trim() : '';
     const sort = req.query.sort ? req.query.sort.trim() : 'newest';
-    const limit = Math.max(12, parseInt(req.query.limit, 10) || 12);
 
-    // Only fetch active, listed products & categories
-    const [allPublishedRaw, activeCategories] = await Promise.all([
+    const limit = Math.max(1, parseInt(req.query.limit, 10) || 12);
+    const requestedPage = Math.max(1, parseInt(req.query.page, 10) || 1);
+
+    const userId = req.session?.user?._id || req.session?.user?.id;
+
+    const [allPublishedRaw, activeCategories, userDoc] = await Promise.all([
       Product.find({ isDeleted: false, isListed: true }).sort({ createdAt: -1 }),
-      Category.find({ isDeleted: false, isListed: true }).sort({ department: 1, category: 1, subCategory: 1 })
+      Category.find({ isDeleted: false, isListed: true }).sort({ department: 1, category: 1, subCategory: 1 }),
+      userId ? User.findById(userId).select('wishlist').lean() : null
     ]);
 
-    // Filter out any product whose category was unlisted by Admin
+    const wishlistIds = (userDoc?.wishlist || []).map((id) => id.toString());
+
     const activeCatSet = new Set(
-      activeCategories.map((c) => `${c.department.toLowerCase()}|${c.category.toLowerCase()}|${c.subCategory.toLowerCase()}`)
+      activeCategories.map(
+        (c) =>
+          `${(c.department || '').trim().toLowerCase()}|${(c.category || '').trim().toLowerCase()}|${(c.subCategory || '').trim().toLowerCase()}`
+      )
     );
 
     const allValidStorefrontProducts = allPublishedRaw
       .map(formatStorefrontProduct)
       .filter((p) => {
         if (!p) return false;
-        const key = `${p.department.toLowerCase()}|${p.category.toLowerCase()}|${p.subCategory.toLowerCase()}`;
+        const key = `${(p.department || '').trim().toLowerCase()}|${(p.category || '').trim().toLowerCase()}|${(p.subCategory || '').trim().toLowerCase()}`;
         return activeCatSet.size === 0 || activeCatSet.has(key);
       });
 
-    // Compute counts for sidebar filters
-    const deptCounts = { Men: 0, Women: 0, Unisex: 0, Kids: 0 };
-    const subCatCounts = {};
-    const priceCounts = { 'under-1499': 0, '1500-2999': 0, '3000-4999': 0, '5000-above': 0 };
+    // Department counts across all valid products & active categories
+    const deptCounts = {};
+    const canonicalDeptMap = {};
+    ['Men', 'Women', 'Unisex', 'Kids'].forEach((d) => {
+      deptCounts[d] = 0;
+      canonicalDeptMap[d.toLowerCase()] = d;
+    });
+
+    activeCategories.forEach((c) => {
+      const rawDept = (c.department || '').trim();
+      if (!rawDept) return;
+      const lower = rawDept.toLowerCase();
+      if (!canonicalDeptMap[lower]) {
+        canonicalDeptMap[lower] = rawDept;
+        deptCounts[rawDept] = 0;
+      }
+    });
 
     allValidStorefrontProducts.forEach((p) => {
-      deptCounts[p.department] = (deptCounts[p.department] || 0) + 1;
+      const pDeptLower = (p.department || '').trim().toLowerCase();
+      const canonicalDept = canonicalDeptMap[pDeptLower] || (p.department || '').trim();
+      if (canonicalDept) {
+        deptCounts[canonicalDept] = (deptCounts[canonicalDept] || 0) + 1;
+      }
+    });
+
+    const deptScopedProducts = department
+      ? allValidStorefrontProducts.filter(
+          (p) => (p.department || '').trim().toLowerCase() === department.toLowerCase()
+        )
+      : allValidStorefrontProducts;
+
+    const deptScopedCategories = department
+      ? activeCategories.filter(
+          (c) => (c.department || '').trim().toLowerCase() === department.toLowerCase()
+        )
+      : activeCategories;
+
+    const subCatCounts = {};
+    const priceCounts = { 'under-1499': 0, '1500-2999': 0, '3000-4999': 0, '5000-above': 0 };
+    const colorMap = new Map();
+    const sizeSet = new Set();
+
+    deptScopedProducts.forEach((p) => {
       const subKey = `${p.category}|${p.subCategory}`;
       subCatCounts[subKey] = (subCatCounts[subKey] || 0) + 1;
 
@@ -78,23 +128,63 @@ export const getShopPage = async (req, res) => {
       else if (price <= 2999) priceCounts['1500-2999'] += 1;
       else if (price <= 4999) priceCounts['3000-4999'] += 1;
       else priceCounts['5000-above'] += 1;
+
+      (p.liveVariants || []).forEach((v) => {
+        if (v.colorName && v.colorName.trim()) {
+          const cName = v.colorName.trim();
+          const cKey = cName.toLowerCase();
+          if (!colorMap.has(cKey)) {
+            colorMap.set(cKey, { name: cName, hex: v.colorHex || '#111827' });
+          }
+        }
+        (v.sizes || []).forEach((s) => {
+          if (s.size && s.size.trim() && (s.stock || 0) > 0) {
+            sizeSet.add(s.size.trim());
+          }
+        });
+      });
     });
 
-    // Build Category -> SubCategories tree for sidebar
+    const availableColors = Array.from(colorMap.values());
+    const availableSizes = Array.from(sizeSet).sort((a, b) => {
+      const numA = parseFloat(String(a).replace(/[^0-9.]/g, ''));
+      const numB = parseFloat(String(b).replace(/[^0-9.]/g, ''));
+      if (!Number.isNaN(numA) && !Number.isNaN(numB)) return numA - numB;
+      return String(a).localeCompare(String(b));
+    });
+
     const categoryTree = {};
-    activeCategories.forEach((c) => {
-      if (department && c.department !== department) return;
+    deptScopedCategories.forEach((c) => {
+      if (!c.category) return;
       if (!categoryTree[c.category]) categoryTree[c.category] = [];
-      if (!categoryTree[c.category].includes(c.subCategory)) {
+      if (
+        c.subCategory &&
+        c.subCategory.toLowerCase() !== 'general' &&
+        !categoryTree[c.category].includes(c.subCategory)
+      ) {
         categoryTree[c.category].push(c.subCategory);
       }
     });
 
-    // Apply user filters
-    let filtered = allValidStorefrontProducts.filter((p) => {
-      if (department && p.department !== department) return false;
-      if (category && p.category !== category) return false;
-      if (subCategory && p.subCategory !== subCategory) return false;
+    let filtered = deptScopedProducts.filter((p) => {
+      if (category && (p.category || '').trim().toLowerCase() !== category.toLowerCase()) return false;
+      if (subCategory && (p.subCategory || '').trim().toLowerCase() !== subCategory.toLowerCase()) return false;
+
+      if (color) {
+        const qColor = color.toLowerCase();
+        const matchesColor = (p.liveVariants || []).some((v) =>
+          (v.colorName || '').toLowerCase().includes(qColor)
+        );
+        if (!matchesColor) return false;
+      }
+
+      if (size) {
+        const qSize = size.toLowerCase();
+        const matchesSize = (p.liveVariants || []).some((v) =>
+          (v.sizes || []).some((s) => (s.size || '').toLowerCase() === qSize && (s.stock || 0) > 0)
+        );
+        if (!matchesSize) return false;
+      }
 
       if (priceRange) {
         const price = p.displaySalePrice;
@@ -106,17 +196,16 @@ export const getShopPage = async (req, res) => {
 
       if (search) {
         const q = search.toLowerCase();
-        const matchName = p.name.toLowerCase().includes(q);
-        const matchCat = p.category.toLowerCase().includes(q);
-        const matchSub = p.subCategory.toLowerCase().includes(q);
-        const matchDept = p.department.toLowerCase().includes(q);
+        const matchName = (p.name || '').toLowerCase().includes(q);
+        const matchCat = (p.category || '').toLowerCase().includes(q);
+        const matchSub = (p.subCategory || '').toLowerCase().includes(q);
+        const matchDept = (p.department || '').toLowerCase().includes(q);
         if (!matchName && !matchCat && !matchSub && !matchDept) return false;
       }
 
       return true;
     });
 
-    // Apply Sorting
     if (sort === 'price-asc') {
       filtered.sort((a, b) => a.displaySalePrice - b.displaySalePrice);
     } else if (sort === 'price-desc') {
@@ -130,7 +219,10 @@ export const getShopPage = async (req, res) => {
     }
 
     const totalMatchingCount = filtered.length;
-    const displayedProducts = filtered.slice(0, limit);
+    const totalPages = Math.max(1, Math.ceil(totalMatchingCount / limit));
+    const currentPage = Math.min(requestedPage, totalPages);
+    const skip = (currentPage - 1) * limit;
+    const displayedProducts = filtered.slice(skip, skip + limit);
 
     const inlineNotice = req.session.shopNotice || '';
     delete req.session.shopNotice;
@@ -138,17 +230,25 @@ export const getShopPage = async (req, res) => {
     res.render('user/shop', {
       products: displayedProducts,
       totalMatchingCount,
+      currentPage,
+      totalPages,
+      skip,
       limit,
       search,
       department,
       category,
       subCategory,
       priceRange,
+      color,
+      size,
       sort,
       deptCounts,
       categoryTree,
       subCatCounts,
       priceCounts,
+      availableColors,
+      availableSizes,
+      wishlistIds,
       inlineNotice,
       user: req.session.user || null
     });
@@ -179,36 +279,57 @@ export const getProductDetail = async (req, res) => {
       return res.redirect('/shop');
     }
 
-    // Check if parent category is still active
-    const parentCategory = await Category.findOne({
-      department: product.department,
-      category: product.category,
-      subCategory: product.subCategory,
-      isDeleted: false,
-      isListed: true
-    });
+    const activeCategories = await Category.find({ isDeleted: false, isListed: true }).lean();
+    const activeCatSet = new Set(
+      activeCategories.map(
+        (c) =>
+          `${(c.department || '').trim().toLowerCase()}|${(c.category || '').trim().toLowerCase()}|${(c.subCategory || '').trim().toLowerCase()}`
+      )
+    );
 
-    if (!parentCategory) {
+    const currentCatKey = `${(product.department || '').trim().toLowerCase()}|${(product.category || '').trim().toLowerCase()}|${(product.subCategory || '').trim().toLowerCase()}`;
+    if (!activeCatSet.has(currentCatKey)) {
       req.session.shopNotice = 'This product category is currently unavailable.';
       return res.redirect('/shop');
     }
 
-    // Fetch 4 Similar Products from same Category or Department
-    const similarRaw = await Product.find({
+    let isWishlisted = false;
+    const userId = req.session?.user?._id || req.session?.user?.id;
+    if (userId) {
+      const userDoc = await User.findById(userId).select('wishlist').lean();
+      isWishlisted = (userDoc?.wishlist || []).some((wid) => wid.toString() === product._id.toString());
+    }
+
+    // Fetch products strictly in the same category first (case-insensitive)
+    const sameCategoryRaw = await Product.find({
       _id: { $ne: product._id },
       isDeleted: false,
       isListed: true,
-      $or: [{ category: product.category }, { department: product.department }]
+      category: { $regex: `^${escapeRegex((product.category || '').trim())}$`, $options: 'i' }
     })
       .sort({ createdAt: -1 })
-      .limit(8);
+      .limit(12);
 
-    const similarProducts = similarRaw
+    const isActiveStorefrontItem = (p) => {
+      if (!p) return false;
+      const key = `${(p.department || '').trim().toLowerCase()}|${(p.category || '').trim().toLowerCase()}|${(p.subCategory || '').trim().toLowerCase()}`;
+      return activeCatSet.has(key);
+    };
+
+    const sameCatFormatted = sameCategoryRaw
       .map(formatStorefrontProduct)
-      .filter(Boolean)
-      .slice(0, 4);
+      .filter(isActiveStorefrontItem);
 
-    // Parse highlights into bullet lines
+    // Prioritize same department + same category first, then other departments in the same category
+    const sameDeptAndCat = sameCatFormatted.filter(
+      (p) => (p.department || '').trim().toLowerCase() === (product.department || '').trim().toLowerCase()
+    );
+    const otherDeptSameCat = sameCatFormatted.filter(
+      (p) => (p.department || '').trim().toLowerCase() !== (product.department || '').trim().toLowerCase()
+    );
+
+    const similarProducts = [...sameDeptAndCat, ...otherDeptSameCat].slice(0, 4);
+
     const highlightBullets = product.highlights
       ? product.highlights
           .split(/\r?\n|,|•/)
@@ -224,6 +345,7 @@ export const getProductDetail = async (req, res) => {
       product,
       highlightBullets,
       similarProducts,
+      isWishlisted,
       user: req.session.user || null
     });
   } catch (error) {

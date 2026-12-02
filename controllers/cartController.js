@@ -6,7 +6,7 @@ import Category from '../models/Category.js';
 
 const MAX_QTY_PER_ITEM = 5;
 
-// Helper: Validate product, variant & size stock
+// Helper: Inline backend validation for product, variant & size stock
 const resolveProductVariantSize = async (productId, variantId, size) => {
   if (!mongoose.Types.ObjectId.isValid(productId)) {
     return { error: 'Invalid product selected.' };
@@ -36,7 +36,11 @@ const resolveProductVariantSize = async (productId, variantId, size) => {
     return { error: 'Selected colorway is no longer available.' };
   }
 
-  const sizeObj = (variant.sizes || []).find((s) => s.size === size);
+  if (!size || !String(size).trim()) {
+    return { error: 'Please select a valid UK size.' };
+  }
+
+  const sizeObj = (variant.sizes || []).find((s) => s.size === String(size).trim());
   if (!sizeObj) {
     return { error: 'Please select a valid UK size.' };
   }
@@ -129,7 +133,6 @@ export const getCartPage = async (req, res) => {
       }
     }
 
-    // "You May Also Like" 4-column recommendations
     const recRaw = await Product.find({
       _id: { $nin: cartProductIds },
       isDeleted: false,
@@ -161,7 +164,7 @@ export const getCartPage = async (req, res) => {
       .slice(0, 4);
 
     const totalDiscount = Math.max(0, totalMrp - subtotal);
-    const shippingFee = 0; // Free shipping matching Figma
+    const shippingFee = 0;
     const grandTotal = subtotal + shippingFee;
 
     res.render('user/cart', {
@@ -193,8 +196,15 @@ export const postAddToCart = async (req, res) => {
     }
 
     const userId = req.session.user.id;
-    const { productId, variantId, size } = req.body;
-    const requestedQty = Math.max(1, parseInt(req.body.quantity, 10) || 1);
+    const { productId, variantId, size, fromWishlist, wishlistItemId } = req.body;
+    const requestedQty = parseInt(req.body.quantity, 10) || 1;
+
+    if (requestedQty < 1 || requestedQty > MAX_QTY_PER_ITEM) {
+      return res.status(400).json({
+        success: false,
+        message: `Quantity must be between 1 and ${MAX_QTY_PER_ITEM}.`
+      });
+    }
 
     const { error, product, variant, sizeObj } = await resolveProductVariantSize(productId, variantId, size);
     if (error) {
@@ -210,7 +220,7 @@ export const postAddToCart = async (req, res) => {
       (i) =>
         i.productId.toString() === product._id.toString() &&
         i.variantId.toString() === variant._id.toString() &&
-        i.size === size
+        i.size === sizeObj.size
     );
 
     const currentInCart = existingItem ? existingItem.quantity : 0;
@@ -222,7 +232,7 @@ export const postAddToCart = async (req, res) => {
         success: false,
         message:
           sizeObj.stock < MAX_QTY_PER_ITEM
-            ? `Only ${sizeObj.stock} pair(s) available in stock for ${size}.`
+            ? `Only ${sizeObj.stock} pair(s) available in stock for ${sizeObj.size}.`
             : `Maximum ${MAX_QTY_PER_ITEM} pairs allowed per item.`
       });
     }
@@ -233,23 +243,32 @@ export const postAddToCart = async (req, res) => {
       cart.items.push({
         productId: product._id,
         variantId: variant._id,
-        size,
+        size: sizeObj.size,
         quantity: requestedQty
       });
     }
 
     await cart.save();
 
-    // Automatically remove from Wishlist when added to Cart
-    await Wishlist.updateOne(
-      { userId },
-      { $pull: { products: { productId: product._id } } }
-    );
+    // ONLY remove from Wishlist if user explicitly moved it to cart from the Wishlist page
+    if (fromWishlist === true || fromWishlist === 'true') {
+      if (wishlistItemId && mongoose.Types.ObjectId.isValid(wishlistItemId)) {
+        await Wishlist.updateOne(
+          { userId },
+          { $pull: { products: { _id: wishlistItemId } } }
+        );
+      } else {
+        await Wishlist.updateOne(
+          { userId },
+          { $pull: { products: { productId: product._id, variantId: variant._id } } }
+        );
+      }
+    }
 
     const cartCount = cart.items.reduce((sum, i) => sum + i.quantity, 0);
     return res.json({
       success: true,
-      message: `Added ${product.name} (${variant.colorName}, ${size}) to your cart!`,
+      message: `Added ${product.name} (${variant.colorName}, ${sizeObj.size}) to your cart!`,
       cartCount
     });
   } catch (error) {
@@ -263,7 +282,15 @@ export const patchCartItemQty = async (req, res) => {
   try {
     const userId = req.session.user.id;
     const { itemId } = req.params;
-    const action = req.body.action; // 'inc' or 'dec'
+    const action = req.body.action;
+
+    if (!mongoose.Types.ObjectId.isValid(itemId)) {
+      return res.status(400).json({ success: false, message: 'Invalid cart item.' });
+    }
+
+    if (!['inc', 'dec'].includes(action)) {
+      return res.status(400).json({ success: false, message: 'Invalid quantity action.' });
+    }
 
     const cart = await Cart.findOne({ userId });
     if (!cart) return res.status(404).json({ success: false, message: 'Cart not found.' });
@@ -307,104 +334,14 @@ export const deleteCartItem = async (req, res) => {
     const userId = req.session.user.id;
     const { itemId } = req.params;
 
+    if (!mongoose.Types.ObjectId.isValid(itemId)) {
+      return res.status(400).json({ success: false, message: 'Invalid cart item.' });
+    }
+
     await Cart.updateOne({ userId }, { $pull: { items: { _id: itemId } } });
     return res.json({ success: true });
   } catch (error) {
     console.error('Remove Cart Item Error:', error);
     return res.status(500).json({ success: false, message: 'Failed to remove item.' });
-  }
-};
-
-// GET /wishlist
-export const getWishlistPage = async (req, res) => {
-  try {
-    const userId = req.session.user.id;
-    const wishlist = await Wishlist.findOne({ userId }).lean();
-
-    const wishlistProducts = [];
-    if (wishlist && wishlist.products.length > 0) {
-      for (const entry of wishlist.products) {
-        const prod = await Product.findOne({ _id: entry.productId, isDeleted: false, isListed: true });
-        if (!prod) continue;
-
-        const liveVariants = (prod.variants || []).filter(
-          (v) => !v.isDeleted && !v.isDraft && v.isListed && Array.isArray(v.images) && v.images.length > 0
-        );
-        if (liveVariants.length === 0) continue;
-
-        const primary = liveVariants[0];
-        const thumbObj = primary.images.find((im) => im.isThumbnail) || primary.images[0];
-        const regPrice = primary.regularPrice || prod.regularPrice;
-        const salePrice = primary.salePrice || prod.salePrice || regPrice;
-
-        wishlistProducts.push({
-          _id: prod._id,
-          name: prod.name,
-          department: prod.department,
-          subCategory: prod.subCategory,
-          primaryVariantId: primary._id,
-          colorName: primary.colorName,
-          sizes: (primary.sizes || []).filter((s) => (s.stock || 0) > 0),
-          thumbnailUrl: thumbObj?.url || '/images/default-category.png',
-          displayRegularPrice: regPrice,
-          displaySalePrice: salePrice
-        });
-      }
-    }
-
-    res.render('user/wishlist', {
-      user: req.session.user,
-      wishlistProducts
-    });
-  } catch (error) {
-    console.error('Get Wishlist Error:', error);
-    res.status(500).send('Failed to load wishlist.');
-  }
-};
-
-// POST /wishlist/toggle (JSON API)
-export const postToggleWishlist = async (req, res) => {
-  try {
-    if (!req.session?.user?.id) {
-      return res.status(401).json({
-        success: false,
-        redirect: '/login',
-        message: 'Please sign in to save items to your wishlist.'
-      });
-    }
-
-    const userId = req.session.user.id;
-    const { productId } = req.body;
-
-    if (!mongoose.Types.ObjectId.isValid(productId)) {
-      return res.status(400).json({ success: false, message: 'Invalid product.' });
-    }
-
-    let wishlist = await Wishlist.findOne({ userId });
-    if (!wishlist) {
-      wishlist = new Wishlist({ userId, products: [] });
-    }
-
-    const idx = wishlist.products.findIndex((p) => p.productId.toString() === productId);
-    let saved = false;
-
-    if (idx > -1) {
-      wishlist.products.splice(idx, 1);
-      saved = false;
-    } else {
-      wishlist.products.unshift({ productId });
-      saved = true;
-    }
-
-    await wishlist.save();
-    return res.json({
-      success: true,
-      saved,
-      wishlistCount: wishlist.products.length,
-      message: saved ? 'Saved to your wishlist!' : 'Removed from your wishlist.'
-    });
-  } catch (error) {
-    console.error('Toggle Wishlist Error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to update wishlist.' });
   }
 };

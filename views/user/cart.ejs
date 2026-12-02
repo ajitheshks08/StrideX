@@ -410,7 +410,7 @@
             <circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/>
             <path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 7H6"/>
           </svg>
-          <span class="cart-badge"><%= typeof cartCount !== 'undefined' ? cartCount : items.length %></span>
+          <span class="cart-badge"><%= typeof cartCount !== 'undefined' ? cartCount : items.reduce((s, i) => s + (i.quantity || 1), 0) %></span>
         </a>
       </div>
     </div>
@@ -427,13 +427,15 @@
         </nav>
         <div class="cart-title-group">
           <h1 class="cart-page-title">Your Shopping Cart</h1>
-          <span class="items-count-pill"><%= items.length %> Items</span>
+          <span class="items-count-pill"><%= items.reduce((s, i) => s + (i.quantity || 1), 0) %> Items</span>
         </div>
       </div>
       <a href="/shop" class="continue-shop-link">‹ Continue Shopping</a>
     </div>
 
-    <div id="cartInlineAlert" class="cart-inline-alert"></div>
+    <div id="cartInlineAlert" class="cart-inline-alert <%= (typeof error !== 'undefined' && error) ? 'show' : '' %>">
+      <%= (typeof error !== 'undefined' && error) ? error : '' %>
+    </div>
 
     <% if (items.length > 0) { %>
       <div class="cart-two-col">
@@ -664,26 +666,37 @@
     }
 
     async function updateCartQty(itemId, action) {
-      const res = await fetch('/cart/update/' + itemId, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action })
-      });
-      const data = await res.json();
-      if (data.success) {
-        window.location.reload();
-      } else {
-        showCartAlert(data.message || 'Unable to update quantity.');
+      try {
+        const res = await fetch('/cart/update/' + itemId, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ action })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          window.location.reload();
+        } else {
+          showCartAlert(data.message || 'Unable to update quantity.');
+        }
+      } catch (err) {
+        showCartAlert('Network error while updating quantity.');
       }
     }
 
     async function removeCartItem(itemId) {
-      const res = await fetch('/cart/remove/' + itemId, { method: 'DELETE' });
-      const data = await res.json();
-      if (data.success) {
-        window.location.reload();
-      } else {
-        showCartAlert(data.message || 'Unable to remove item.');
+      try {
+        const res = await fetch('/cart/remove/' + itemId, {
+          method: 'DELETE',
+          headers: { 'Accept': 'application/json' }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          window.location.reload();
+        } else {
+          showCartAlert(data.message || 'Unable to remove item.');
+        }
+      } catch (err) {
+        showCartAlert('Network error while removing item.');
       }
     }
   </script>

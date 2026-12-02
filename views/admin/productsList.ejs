@@ -27,14 +27,6 @@
       color: #4F4632;
     }
     .status-tab-pill.active { background: #2E3132; color: #F8F9FA; }
-    .status-tab-pill .draft-badge {
-      background: #FFC700;
-      color: #251A00;
-      padding: 1px 7px;
-      border-radius: 9999px;
-      font-size: 10px;
-      margin-left: 4px;
-    }
 
     .btn-add-shoe {
       display: inline-flex;
@@ -49,6 +41,25 @@
       text-decoration: none;
     }
     .btn-add-shoe span.plus { color: #FFC700; font-size: 16px; }
+
+    .btn-featured-toggle {
+      padding: 8px 16px;
+      border-radius: 9999px;
+      border: 1px solid #E1E3E4;
+      background: #FFFFFF;
+      color: #4F4632;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-featured-toggle.active {
+      background: #FFC700;
+      border-color: #2E3132;
+      color: #191C1D;
+    }
 
     .expand-circle-btn {
       width: 32px;
@@ -123,6 +134,8 @@
       padding-bottom: 10px;
       border-bottom: 1px solid #EDEEEF;
       margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 10px;
     }
     .color-dot-swatch {
       width: 16px;
@@ -130,6 +143,19 @@
       border-radius: 9999px;
       border: 1px solid #D4D4D8;
       display: inline-block;
+    }
+    .variant-mini-gallery {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: 6px;
+    }
+    .variant-mini-gallery img {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid #E1E3E4;
     }
     .size-matrix-grid {
       display: grid;
@@ -181,6 +207,28 @@
     .row-action-btn:hover { background: #EDEEEF; color: #191C1D; }
     .row-action-btn.delete:hover { background: #FFDAD6; color: #BA1A1A; }
 
+    /* Inline Notice Box */
+    .inline-page-notice {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .inline-page-notice.error {
+      display: block;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #991B1B;
+    }
+    .inline-page-notice.success {
+      display: block;
+      background: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      color: #065F46;
+    }
+
     /* Modals */
     .modal-overlay {
       display: none;
@@ -200,12 +248,22 @@
       border-radius: 24px;
       padding: 26px 30px;
       width: 100%;
-      max-width: 640px;
+      max-width: 660px;
       max-height: 92vh;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 15px;
+    }
+    .modal-inline-err {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #991B1B;
+      font-size: 12px;
+      font-weight: 700;
     }
     .field-lbl {
       display: block;
@@ -271,7 +329,7 @@
     /* Size & Stock Input Rows */
     .size-inputs-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
       gap: 8px;
     }
     .size-entry-pill {
@@ -311,8 +369,9 @@
     <% if (error) { %><div class="alert-error" style="margin-bottom: 16px;"><%= error %></div><% } %>
 
     <div class="admin-card-container">
+      <div id="adminListNotice" class="inline-page-notice"></div>
 
-      <!-- Top Status Filter Pills (All, Published, Unpublished, Drafts, Low Stock) -->
+      <!-- Top Status Filter Pills -->
       <div class="top-filter-bar">
         <div class="status-pills-strip">
           <a href="/admin/products?status=all&department=<%= encodeURIComponent(departmentFilter) %>&sort=<%= sort %>" class="status-tab-pill <%= statusFilter === 'all' ? 'active' : '' %>">
@@ -324,21 +383,20 @@
           <a href="/admin/products?status=unpublished&department=<%= encodeURIComponent(departmentFilter) %>&sort=<%= sort %>" class="status-tab-pill <%= statusFilter === 'unpublished' ? 'active' : '' %>">
             Unpublished (<%= unpublishedCount %>)
           </a>
-          <a href="/admin/products?status=drafts&department=<%= encodeURIComponent(departmentFilter) %>&sort=<%= sort %>" class="status-tab-pill <%= statusFilter === 'drafts' ? 'active' : '' %>">
-            Drafts <span class="draft-badge"><%= draftsCount %></span>
-          </a>
-          <a href="/admin/products?status=low-stock&department=<%= encodeURIComponent(departmentFilter) %>&sort=<%= sort %>" class="status-tab-pill <%= statusFilter === 'low-stock' ? 'active' : '' %>">
-            Low Stock
-          </a>
         </div>
 
-        <a href="/admin/products/add" class="btn-add-shoe">
-          <span class="plus">+</span>
-          <span>Add New Product</span>
-        </a>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="toolbar-pill-btn" onclick="toggleAllVariantDrawers()" id="toggleAllDrawersBtn">
+            Expand All Variants
+          </button>
+          <a href="/admin/products/add" class="btn-add-shoe">
+            <span class="plus">+</span>
+            <span>Add New Product</span>
+          </a>
+        </div>
       </div>
 
-      <!-- Department / Category / Sub-Category & Sort Filter Bar -->
+      <!-- Department / Category & Sort Filter Bar -->
       <form action="/admin/products" method="GET" id="prodFilterForm" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px;">
         <input type="hidden" name="status" value="<%= statusFilter %>" />
 
@@ -361,23 +419,6 @@
           <% }) %>
         </select>
 
-        <select name="subCategory" class="toolbar-pill-select" style="height: 36px;" onchange="document.getElementById('prodFilterForm').submit()">
-          <option value="all" <%= subCategoryFilter === 'all' ? 'selected' : '' %>>Sub-Category: All</option>
-          <%
-            let availableSubs = [];
-            if (departmentFilter !== 'all' && categoryFilter !== 'all') {
-              availableSubs = (dbTaxonomy[departmentFilter] && dbTaxonomy[departmentFilter][categoryFilter]) || [];
-            } else if (departmentFilter !== 'all') {
-              availableSubs = [...new Set(Object.values(dbTaxonomy[departmentFilter] || {}).flat())];
-            } else {
-              availableSubs = [...new Set(Object.values(dbTaxonomy).flatMap(c => Object.values(c).flat()))];
-            }
-          %>
-          <% availableSubs.forEach(sub => { %>
-            <option value="<%= sub %>" <%= subCategoryFilter === sub ? 'selected' : '' %>>Sub-Category: <%= sub %></option>
-          <% }) %>
-        </select>
-
         <select name="sort" class="toolbar-pill-select" style="height: 36px;" onchange="document.getElementById('prodFilterForm').submit()">
           <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Recently Added</option>
           <option value="oldest" <%= sort === 'oldest' ? 'selected' : '' %>>Oldest First</option>
@@ -393,7 +434,7 @@
         />
         <button type="submit" class="btn-toolbar-search" style="height: 36px;">Search</button>
 
-        <% if (search || statusFilter !== 'all' || departmentFilter !== 'all' || categoryFilter !== 'all' || subCategoryFilter !== 'all' || sort !== 'newest') { %>
+        <% if (search || statusFilter !== 'all' || departmentFilter !== 'all' || categoryFilter !== 'all' || sort !== 'newest') { %>
           <a href="/admin/products" class="toolbar-pill-btn">✕ Clear</a>
         <% } %>
       </form>
@@ -416,25 +457,24 @@
             <% if (products.length === 0) { %>
               <tr>
                 <td colspan="7" style="text-align: center; padding: 48px 16px; color: #5F5E5E;">
-                  No products found. Click <strong>+ Add New Product</strong> to create a base shoe.
+                  No products found. Click <strong>+ Add New Product</strong> to create a product with variants.
                 </td>
               </tr>
-           <% } else { %>
-              <% products.forEach((prod, idx) => { %>
+            <% } else { %>
+              <% products.forEach((prod) => { %>
                 <%
                   const firstVariant = prod.variants[0];
                   const thumbObj = firstVariant?.images?.find(img => img.isThumbnail) || firstVariant?.images?.[0];
                   const totalPairs = prod.variants.reduce((sum, v) => sum + v.sizes.reduce((s, sz) => s + (sz.stock || 0), 0), 0);
-                  const isExpanded = expandAll || (openVariantFor && openVariantFor === String(prod._id)) || (!openVariantFor && idx === 0);
                 %>
                 <!-- MASTER PRODUCT ROW -->
                 <tr id="prod-row-<%= prod._id %>">
                   <td style="text-align: center;">
                     <button
                       type="button"
-                      class="expand-circle-btn <%= isExpanded ? 'open' : '' %>"
+                      class="expand-circle-btn"
                       onclick="toggleVariantDrawer('<%= prod._id %>', this)"
-                    ><%= isExpanded ? '⌄' : '›' %></button>
+                    >›</button>
                   </td>
 
                   <td>
@@ -478,7 +518,6 @@
 
                   <td>
                     <div class="row-actions">
-                      <!-- Add Colorway Variant Trigger -->
                       <button
                         type="button"
                         class="btn-add-variant-pill open-variant-modal-btn"
@@ -489,7 +528,6 @@
                         data-sale="<%= prod.salePrice || prod.regularPrice %>"
                       >+ Variant</button>
 
-                      <!-- Edit Base Product Details -->
                       <button
                         type="button"
                         class="row-action-btn edit-prod-btn"
@@ -507,7 +545,6 @@
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                       </button>
 
-                      <!-- Toggle Publish / Unlist Master Product -->
                       <button
                         type="button"
                         class="row-action-btn"
@@ -517,7 +554,6 @@
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                       </button>
 
-                      <!-- Soft Delete Product -->
                       <button
                         type="button"
                         class="row-action-btn delete"
@@ -530,8 +566,8 @@
                   </td>
                 </tr>
 
-                <!-- EXPANDED COLORWAY VARIANTS & PER-SIZE STOCK SUB-TABLE -->
-                <tr id="variant-drawer-<%= prod._id %>" class="variant-drawer-row <%= isExpanded ? 'open' : '' %>">
+                <!-- COLLAPSED COLORWAY VARIANTS & PER-SIZE STOCK SUB-TABLE -->
+                <tr id="variant-drawer-<%= prod._id %>" class="variant-drawer-row">
                   <td colspan="7" style="padding: 0;">
                     <div class="variant-drawer-inner">
                       <div class="variant-header-bar">
@@ -558,7 +594,7 @@
                             <div class="colorway-card-top">
                               <div style="display: flex; align-items: center; gap: 12px;">
                                 <% if (vThumb) { %>
-                                  <img src="<%= vThumb.url %>" alt="<%= v.colorName %>" style="width: 42px; height: 42px; border-radius: 10px; object-fit: cover;" />
+                                  <img src="<%= vThumb.url %>" alt="<%= v.colorName %>" style="width: 48px; height: 48px; border-radius: 10px; object-fit: cover;" />
                                 <% } %>
                                 <div>
                                   <div style="display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px;">
@@ -571,7 +607,12 @@
                                     <% if (v.regularPrice > v.salePrice) { %>
                                       <span style="text-decoration: line-through; margin-left: 4px;">₹<%= v.regularPrice.toLocaleString('en-IN') %></span>
                                     <% } %>
-                                    • <%= v.images.length %> photos
+                                    • <%= v.images.length %> photo(s)
+                                  </div>
+                                  <div class="variant-mini-gallery">
+                                    <% v.images.forEach(im => { %>
+                                      <img src="<%= im.url %>" alt="<%= v.colorName %>" style="<%= im.isThumbnail ? 'border: 2px solid #2E3132;' : '' %>" />
+                                    <% }) %>
                                   </div>
                                 </div>
                               </div>
@@ -583,20 +624,21 @@
                                   <span class="status-pill status-active"><span class="status-pill-dot"></span><span>LIVE</span></span>
                                 <% } %>
 
-                                <!-- Edit Variant Button -->
+                                <!-- Complete Variant Edit Button -->
                                 <button
                                   type="button"
-                                  class="row-action-btn edit-variant-btn"
-                                  title="Edit Colorway Variant"
+                                  class="btn-add-variant-pill edit-variant-btn"
+                                  style="background: #F3F4F5; color: #191C1D; border: 1px solid #E1E3E4;"
+                                  title="Edit Colorway Variant Completely"
                                   data-prodid="<%= prod._id %>"
                                   data-prodname="<%= prod.name %>"
                                   data-dept="<%= prod.department %>"
                                   data-variant='<%= JSON.stringify(v) %>'
                                 >
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                                  Edit Variant
                                 </button>
 
-                                <!-- Hide / Unhide Variant (PATCH) -->
+                                <!-- Hide / Unhide Variant -->
                                 <button
                                   type="button"
                                   class="row-action-btn"
@@ -606,7 +648,7 @@
                                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                                 </button>
 
-                                <!-- Soft Delete Variant (DELETE) -->
+                                <!-- Soft Delete Variant -->
                                 <button
                                   type="button"
                                   class="row-action-btn delete"
@@ -631,7 +673,6 @@
                                       type="number"
                                       class="quick-stock-input"
                                       value="<%= sz.stock %>"
-                                      min="0"
                                       onchange="quickUpdateStock('<%= prod._id %>', '<%= v._id %>', '<%= sz._id %>', this)"
                                       title="Edit stock & press Enter/Tab"
                                     />
@@ -676,23 +717,32 @@
     </div>
   </main>
 
-  <!-- ADD / EDIT COLORWAY VARIANT STUDIO MODAL -->
+  <!-- ADD / COMPLETE EDIT COLORWAY VARIANT STUDIO MODAL -->
   <div id="variantStudioModal" class="modal-overlay">
     <div class="studio-modal">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
         <div>
           <h3 style="font-weight: 900; font-size: 18px; color: #191C1D;" id="variantModalHeading">ADD COLORWAY VARIANT</h3>
-          <p style="font-size: 12px; color: #5F5E5E;" id="variantModalSub">Upload colorway photos, pick thumbnail, set prices &amp; UK size stocks.</p>
+          <p style="font-size: 12px; color: #5F5E5E;" id="variantModalSub">Crop photos one by one (min 3, max 6), pick thumbnail, set prices &amp; UK size stocks.</p>
         </div>
-        <button type="button" onclick="document.getElementById('variantStudioModal').classList.remove('open')" style="width: 32px; height: 32px; border-radius: 9999px; border: none; background: #EDEEEF; cursor: pointer;">✕</button>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button type="button" id="modalFeaturedBtn" class="btn-featured-toggle" onclick="toggleModalFeaturedBtn()">
+            ☆ Add to Featured Section
+          </button>
+          <button type="button" onclick="document.getElementById('variantStudioModal').classList.remove('open')" style="width: 32px; height: 32px; border-radius: 9999px; border: none; background: #EDEEEF; cursor: pointer;">✕</button>
+        </div>
       </div>
 
-      <form id="variantStudioForm" method="POST" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 14px;">
+      <div id="variantModalError" class="modal-inline-err"></div>
+
+      <form id="variantStudioForm" method="POST" enctype="multipart/form-data" novalidate style="display: flex; flex-direction: column; gap: 14px;">
         <input type="hidden" name="actionType" id="variantActionType" value="publish" />
         <input type="hidden" name="thumbnailIndex" id="thumbnailIndexInput" value="0" />
-        <input type="hidden" name="existingThumbnailIdx" id="existingThumbnailIdxInput" value="0" />
+        <input type="hidden" name="thumbnailTarget" id="thumbnailTargetInput" value="0" />
+        <input type="checkbox" id="variantFeaturedCheck" name="isFeatured" style="display: none;" />
+        <div id="keptImagesHiddenContainer"></div>
 
-        <!-- 1. Color Selection (Palette Presets + Custom Typing) -->
+        <!-- 1. Color Selection -->
         <div>
           <label class="field-lbl">1. COLORWAY PALETTE OR CUSTOM COLOR *</label>
           <div class="swatch-presets" id="presetSwatchesRow" style="margin-bottom: 8px;">
@@ -704,7 +754,7 @@
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 64px; gap: 8px;">
-            <input type="text" id="variantColorName" name="colorName" class="soft-input" value="Black / Volt Yellow" placeholder="Or type custom color name..." required />
+            <input type="text" id="variantColorName" name="colorName" class="soft-input" value="Black / Volt Yellow" placeholder="Or type custom color name..." />
             <input type="color" id="variantColorHex" name="colorHex" value="#2E3132" style="width: 100%; height: 40px; border: none; border-radius: 12px; cursor: pointer;" />
           </div>
         </div>
@@ -713,45 +763,46 @@
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
           <div>
             <label for="variantRegPrice" class="field-lbl">VARIANT REGULAR PRICE (₹) *</label>
-            <input type="number" id="variantRegPrice" name="regularPrice" class="soft-input" min="1" required />
+            <input type="number" id="variantRegPrice" name="regularPrice" class="soft-input" />
           </div>
           <div>
             <label for="variantSalePrice" class="field-lbl">VARIANT SALE PRICE (₹) *</label>
-            <input type="number" id="variantSalePrice" name="salePrice" class="soft-input" min="0" required />
+            <input type="number" id="variantSalePrice" name="salePrice" class="soft-input" />
           </div>
         </div>
 
-        <!-- 3. Colorway Photos (1:1 Cropper) + Select Thumbnail Tick Box -->
+        <!-- 3. Colorway Photos (One by One Cropping: Min 3, Max 6) -->
         <div>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <label class="field-lbl">3. COLORWAY PHOTOS (MIN 3 • 1:1 FIXED CROP) *</label>
-            <label for="variantImagesInput" style="background: #2E3132; color: #FFC700; padding: 5px 12px; border-radius: 9999px; font-size: 11px; font-weight: 700; cursor: pointer;">
-              + Select &amp; Crop Photos
-            </label>
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <label class="field-lbl" style="margin-bottom: 0;">3. COLORWAY PHOTOS (MIN 3 • MAX 6 • 1:1 CROP) *</label>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span id="variantPhotoCountBadge" style="font-size: 11px; font-weight: 700; color: #5F5E5E;">0 / 6 photos</span>
+              <button type="button" onclick="triggerVariantPhotoPick()" style="background: #2E3132; color: #FFC700; border: none; padding: 5px 12px; border-radius: 9999px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                + Add &amp; Crop Photo
+              </button>
+            </div>
           </div>
-          <input type="file" id="variantImagesInput" name="images" accept="image/png,image/jpeg,image/webp" multiple style="display: none;" />
+          <input type="file" id="rawVariantPicker" accept="image/png,image/jpeg,image/webp" multiple style="display: none;" />
+          <input type="file" id="variantImagesInput" name="images" multiple style="display: none;" />
           <div id="variantImgStatus" style="font-size: 11px; color: #5F5E5E; margin-top: 4px;">
-            Tick the checkbox below any photo to set it as the Primary Thumbnail.
+            Crop photos one by one (minimum 3, maximum 6). Select the radio button under any photo to set the Primary Thumbnail.
           </div>
           <div id="variantThumbGrid" class="thumb-cards-grid"></div>
         </div>
 
-        <!-- 4. Size & Stock Matrix (Adult vs Kids Dynamic Presets) -->
+        <!-- 4. Size & Stock Matrix -->
         <div>
-          <label class="field-lbl">4. AVAILABLE SIZES &amp; STOCK PER SIZE *</label>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label class="field-lbl" style="margin-bottom: 0;">4. AVAILABLE SIZES &amp; STOCK PER SIZE *</label>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <input type="text" id="customSizeInput" class="soft-input" style="width: 105px; height: 30px; font-size: 11px;" placeholder="e.g. UK 12" />
+              <button type="button" class="toolbar-pill-btn" style="height: 30px; padding: 0 10px; font-size: 11px;" onclick="addCustomSizeEntry()">+ Add Size</button>
+            </div>
+          </div>
           <div id="sizeInputsContainer" class="size-inputs-grid"></div>
         </div>
 
-        <!-- 5. Homepage Featured Highlight Checkbox -->
-        <label style="display: flex; align-items: center; gap: 10px; background: #F3F4F5; padding: 12px; border-radius: 14px; cursor: pointer;">
-          <input type="checkbox" id="variantFeaturedCheck" name="isFeatured" style="width: 18px; height: 18px; accent-color: #2E3132;" />
-          <div>
-            <div style="font-size: 12px; font-weight: 700; color: #191C1D;">Highlight this shoe in featured section on homepage</div>
-            <div style="font-size: 11px; color: #5F5E5E;">Surfaces shoe on top drop carousel and featured collection grids</div>
-          </div>
-        </label>
-
-        <!-- Dual Action Footer: Save as Draft vs Publish -->
+        <!-- Dual Action Footer -->
         <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #EDEEEF; padding-top: 14px;">
           <button
             type="submit"
@@ -763,7 +814,7 @@
             type="submit"
             onclick="document.getElementById('variantActionType').value='publish'"
             style="padding: 10px 24px; border-radius: 9999px; border: none; background: #2E3132; color: #FFC700; font-size: 12px; font-weight: 700; cursor: pointer;"
-          >⚡ Publish Variant</button>
+          >Save &amp; Publish Variant</button>
         </div>
       </form>
     </div>
@@ -771,15 +822,16 @@
 
   <!-- EDIT BASE PRODUCT MODAL -->
   <div id="editBaseProductModal" class="modal-overlay">
-    <div class="studio-modal" style="max-width: 500px;">
+    <div class="studio-modal" style="max-width: 540px;">
       <div style="display: flex; justify-content: space-between; align-items: center;">
         <h3 style="font-weight: 900; font-size: 17px;">EDIT BASE PRODUCT DETAILS</h3>
         <button type="button" onclick="document.getElementById('editBaseProductModal').classList.remove('open')" style="width: 32px; height: 32px; border-radius: 9999px; border: none; background: #EDEEEF; cursor: pointer;">✕</button>
       </div>
-      <form id="editBaseProductForm" method="POST" style="display: flex; flex-direction: column; gap: 12px;">
+      <div id="editBaseModalError" class="modal-inline-err"></div>
+      <form id="editBaseProductForm" method="POST" novalidate style="display: flex; flex-direction: column; gap: 12px;">
         <div>
           <label class="field-lbl">PRODUCT NAME *</label>
-          <input type="text" id="editBaseName" name="name" class="soft-input" required />
+          <input type="text" id="editBaseName" name="name" class="soft-input" />
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
           <div>
@@ -792,22 +844,23 @@
           </div>
           <div>
             <label class="field-lbl">SUB-CATEGORY</label>
-            <select id="editBaseSubCat" name="subCategory" class="soft-select"></select>
+            <input type="text" id="editBaseSubCat" name="subCategory" list="editSubCatDatalist" class="soft-input" />
+            <datalist id="editSubCatDatalist"></datalist>
           </div>
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
           <div>
             <label class="field-lbl">BASE REGULAR PRICE (₹)</label>
-            <input type="number" id="editBaseReg" name="regularPrice" class="soft-input" min="1" required />
+            <input type="number" id="editBaseReg" name="regularPrice" class="soft-input" />
           </div>
           <div>
             <label class="field-lbl">BASE SALE PRICE (₹)</label>
-            <input type="number" id="editBaseSale" name="salePrice" class="soft-input" min="0" required />
+            <input type="number" id="editBaseSale" name="salePrice" class="soft-input" />
           </div>
         </div>
         <div>
           <label class="field-lbl">DESCRIPTION</label>
-          <textarea id="editBaseDesc" name="description" class="soft-input" style="height: 75px; padding-top: 8px;" required></textarea>
+          <textarea id="editBaseDesc" name="description" class="soft-input" style="height: 75px; padding-top: 8px;"></textarea>
         </div>
         <div>
           <label class="field-lbl">HIGHLIGHTS</label>
@@ -823,7 +876,7 @@
     <div style="background: #FFFFFF; border-radius: 24px; padding: 24px; width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 14px;">
       <div style="display: flex; justify-content: space-between; align-items: center;">
         <div>
-          <h3 style="font-weight: 800; font-size: 15px;">CROP VARIANT PHOTO (1:1 FIXED RATIO)</h3>
+          <h3 style="font-weight: 800; font-size: 15px;">CROP PHOTO ONE BY ONE (1:1 • MAX 6)</h3>
           <p id="cropQueueCounter" style="font-size: 12px; color: #5F5E5E;">Frame the shoe inside the square</p>
         </div>
         <button type="button" onclick="cancelCropQueue()" style="width: 30px; height: 30px; border-radius: 9999px; border: none; background: #EDEEEF; cursor: pointer;">✕</button>
@@ -846,11 +899,58 @@
     const dbTaxonomy = JSON.parse(document.body.dataset.taxonomy || '{}');
     const openVariantFor = document.body.dataset.openVariantFor;
 
+    function showModalErr(elId, msg) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+    function clearModalErr(elId) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.textContent = '';
+      el.style.display = 'none';
+    }
+    function showPageNotice(msg, type = 'error') {
+      const box = document.getElementById('adminListNotice');
+      if (!box) return;
+      box.textContent = msg;
+      box.className = `inline-page-notice ${type}`;
+    }
+
     function toggleVariantDrawer(id, btn) {
       const drawer = document.getElementById('variant-drawer-' + id);
       const isOpen = drawer.classList.toggle('open');
       btn.classList.toggle('open', isOpen);
       btn.textContent = isOpen ? '⌄' : '›';
+    }
+
+    let allExpanded = false;
+    function toggleAllVariantDrawers() {
+      allExpanded = !allExpanded;
+      document.querySelectorAll('.variant-drawer-row').forEach(row => {
+        row.classList.toggle('open', allExpanded);
+      });
+      document.querySelectorAll('.expand-circle-btn').forEach(btn => {
+        btn.classList.toggle('open', allExpanded);
+        btn.textContent = allExpanded ? '⌄' : '›';
+      });
+      document.getElementById('toggleAllDrawersBtn').textContent = allExpanded
+        ? 'Collapse All Variants'
+        : 'Expand All Variants';
+    }
+
+    function syncModalFeaturedButton(isFeatured) {
+      const cb = document.getElementById('variantFeaturedCheck');
+      const btn = document.getElementById('modalFeaturedBtn');
+      cb.checked = Boolean(isFeatured);
+      btn.classList.toggle('active', cb.checked);
+      btn.textContent = cb.checked ? '★ Added to Featured Section' : '☆ Add to Featured Section';
+    }
+
+    function toggleModalFeaturedBtn() {
+      const cb = document.getElementById('variantFeaturedCheck');
+      syncModalFeaturedButton(!cb.checked);
     }
 
     // Color Presets in Variant Studio
@@ -863,56 +963,144 @@
       document.getElementById('variantColorHex').value = btn.dataset.hex;
     });
 
-    // Build Size & Stock Inputs (Kids vs Adult sizes)
+    // Build Size & Stock Inputs
     function renderSizeStockMatrix(dept, existingSizes = []) {
       const container = document.getElementById('sizeInputsContainer');
-      const presetSizes = dept === 'Kids'
+      const basePresets = dept === 'Kids'
         ? ['UK 1', 'UK 2', 'UK 3', 'UK 4', 'UK 5']
         : ['UK 6', 'UK 7', 'UK 8', 'UK 9', 'UK 10', 'UK 11'];
 
       const existingMap = {};
-      existingSizes.forEach(s => { existingMap[s.size] = s.stock; });
+      const allSizes = [...basePresets];
+      existingSizes.forEach(s => {
+        existingMap[s.size] = s.stock;
+        if (!allSizes.includes(s.size)) allSizes.push(s.size);
+      });
 
-      container.innerHTML = presetSizes.map(sz => {
+      container.innerHTML = allSizes.map(sz => {
+        const isChecked = existingSizes.length === 0 ? true : existingMap[sz] !== undefined;
         const stockVal = existingMap[sz] !== undefined ? existingMap[sz] : 15;
         return `
           <div class="size-entry-pill">
             <label style="display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; cursor: pointer;">
-              <input type="checkbox" checked onchange="this.closest('.size-entry-pill').querySelector('.sz-hidden').disabled = !this.checked; this.closest('.size-entry-pill').querySelector('.st-num').disabled = !this.checked;" />
+              <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSizeEntry(this)" />
               <span>${sz}</span>
             </label>
-            <input type="hidden" name="sizes" value="${sz}" class="sz-hidden" />
-            <input type="number" name="stocks" value="${stockVal}" min="0" class="st-num" />
+            <input type="hidden" name="sizes" value="${sz}" class="sz-hidden" ${isChecked ? '' : 'disabled'} />
+            <input type="number" name="stocks" value="${stockVal}" class="st-num" ${isChecked ? '' : 'disabled'} />
           </div>
         `;
       }).join('');
     }
 
-    // Cropper Queue + Thumbnail Radio Selection
+    function toggleSizeEntry(cb) {
+      const pill = cb.closest('.size-entry-pill');
+      pill.querySelector('.sz-hidden').disabled = !cb.checked;
+      pill.querySelector('.st-num').disabled = !cb.checked;
+    }
+
+    function addCustomSizeEntry() {
+      const input = document.getElementById('customSizeInput');
+      const sz = input.value.trim().toUpperCase();
+      if (!sz) return;
+      const container = document.getElementById('sizeInputsContainer');
+      const existing = Array.from(container.querySelectorAll('.sz-hidden')).some(el => el.value === sz);
+      if (existing) {
+        input.value = '';
+        return;
+      }
+      const div = document.createElement('div');
+      div.className = 'size-entry-pill';
+      div.innerHTML = `
+        <label style="display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; cursor: pointer;">
+          <input type="checkbox" checked onchange="toggleSizeEntry(this)" />
+          <span>${sz}</span>
+        </label>
+        <input type="hidden" name="sizes" value="${sz}" class="sz-hidden" />
+        <input type="number" name="stocks" value="10" class="st-num" />
+      `;
+      container.appendChild(div);
+      input.value = '';
+    }
+
+    // Unified Photo Gallery State (One-by-one cropping, min 3, max 6)
+    const rawVariantPicker = document.getElementById('rawVariantPicker');
     const variantImgInput = document.getElementById('variantImagesInput');
     const variantThumbGrid = document.getElementById('variantThumbGrid');
     const thumbIndexInput = document.getElementById('thumbnailIndexInput');
-    const existingThumbInput = document.getElementById('existingThumbnailIdxInput');
+    const thumbTargetInput = document.getElementById('thumbnailTargetInput');
+    const keptImagesContainer = document.getElementById('keptImagesHiddenContainer');
+    const photoCountBadge = document.getElementById('variantPhotoCountBadge');
     const cropperModal = document.getElementById('cropperModal');
     const cropperTargetImg = document.getElementById('cropperTargetImg');
 
     let cropperInstance = null;
     let pendingFiles = [];
+    let existingPhotoUrls = [];
     let croppedFiles = [];
     let selectedThumbIdx = 0;
 
-    function syncCroppedFiles() {
+    function triggerVariantPhotoPick() {
+      const total = existingPhotoUrls.length + croppedFiles.length;
+      if (total >= 6) {
+        showModalErr('variantModalError', 'Maximum 6 photos allowed per colorway variant.');
+        return;
+      }
+      rawVariantPicker.click();
+    }
+
+    function syncAllVariantPhotos() {
       const dt = new DataTransfer();
       croppedFiles.forEach(f => dt.items.add(f));
       variantImgInput.files = dt.files;
-      renderThumbCards();
+
+      keptImagesContainer.innerHTML = existingPhotoUrls
+        .map(url => `<input type="hidden" name="keepImageUrls" value="${url}" />`)
+        .join('');
+
+      const totalCount = existingPhotoUrls.length + croppedFiles.length;
+      if (selectedThumbIdx >= totalCount) selectedThumbIdx = 0;
+      thumbIndexInput.value = String(selectedThumbIdx);
+      thumbTargetInput.value = String(selectedThumbIdx);
+      photoCountBadge.textContent = `${totalCount} / 6 photos`;
+
+      renderUnifiedThumbCards();
     }
 
-    function renderThumbCards() {
+    function renderUnifiedThumbCards() {
       variantThumbGrid.innerHTML = '';
-      croppedFiles.forEach((file, idx) => {
+
+      existingPhotoUrls.forEach((url, idx) => {
         const card = document.createElement('div');
         card.className = 'thumb-select-card' + (idx === selectedThumbIdx ? ' is-thumb' : '');
+        card.innerHTML = `
+          <img src="${url}" />
+          <label class="thumb-tick-label">
+            <input type="radio" name="thumbPickerRadio" ${idx === selectedThumbIdx ? 'checked' : ''} />
+            <span>${idx === selectedThumbIdx ? '★ Thumbnail' : 'Set Thumbnail'}</span>
+          </label>
+        `;
+        card.querySelector('input[type="radio"]').onchange = () => {
+          selectedThumbIdx = idx;
+          syncAllVariantPhotos();
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '✕';
+        delBtn.style.cssText = 'position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:9999px;border:none;background:#BA1A1A;color:#fff;font-size:10px;cursor:pointer;';
+        delBtn.onclick = () => {
+          existingPhotoUrls.splice(idx, 1);
+          syncAllVariantPhotos();
+        };
+        card.appendChild(delBtn);
+        variantThumbGrid.appendChild(card);
+      });
+
+      croppedFiles.forEach((file, fileIdx) => {
+        const combinedIdx = existingPhotoUrls.length + fileIdx;
+        const card = document.createElement('div');
+        card.className = 'thumb-select-card' + (combinedIdx === selectedThumbIdx ? ' is-thumb' : '');
 
         const img = document.createElement('img');
         img.src = URL.createObjectURL(file);
@@ -922,25 +1110,22 @@
         const radio = document.createElement('input');
         radio.type = 'radio';
         radio.name = 'thumbPickerRadio';
-        radio.checked = idx === selectedThumbIdx;
+        radio.checked = combinedIdx === selectedThumbIdx;
         radio.onchange = () => {
-          selectedThumbIdx = idx;
-          thumbIndexInput.value = String(idx);
-          renderThumbCards();
+          selectedThumbIdx = combinedIdx;
+          syncAllVariantPhotos();
         };
 
         label.appendChild(radio);
-        label.appendChild(document.createTextNode(idx === selectedThumbIdx ? ' ★ Thumbnail' : ' Set Thumbnail'));
+        label.appendChild(document.createTextNode(combinedIdx === selectedThumbIdx ? ' ★ Thumbnail' : ' Set Thumbnail'));
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.textContent = '✕';
         delBtn.style.cssText = 'position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:9999px;border:none;background:#BA1A1A;color:#fff;font-size:10px;cursor:pointer;';
         delBtn.onclick = () => {
-          croppedFiles.splice(idx, 1);
-          if (selectedThumbIdx >= croppedFiles.length) selectedThumbIdx = 0;
-          thumbIndexInput.value = String(selectedThumbIdx);
-          syncCroppedFiles();
+          croppedFiles.splice(fileIdx, 1);
+          syncAllVariantPhotos();
         };
 
         card.appendChild(img);
@@ -951,15 +1136,18 @@
     }
 
     function openNextCrop() {
-      if (pendingFiles.length === 0) {
+      const currentTotal = existingPhotoUrls.length + croppedFiles.length;
+      if (pendingFiles.length === 0 || currentTotal >= 6) {
+        pendingFiles = [];
         cropperModal.style.display = 'none';
         if (cropperInstance) { cropperInstance.destroy(); cropperInstance = null; }
-        syncCroppedFiles();
+        syncAllVariantPhotos();
         return;
       }
 
       const file = pendingFiles[0];
-      document.getElementById('cropQueueCounter').textContent = `${pendingFiles.length} image(s) left to crop — Locked 1:1 Ratio`;
+      document.getElementById('cropQueueCounter').textContent =
+        `Cropping photo ${currentTotal + 1} of max 6 (${pendingFiles.length} in queue) — 1:1 Ratio`;
       if (cropperInstance) cropperInstance.destroy();
 
       cropperTargetImg.src = URL.createObjectURL(file);
@@ -986,28 +1174,59 @@
       pendingFiles = [];
       cropperModal.style.display = 'none';
       if (cropperInstance) { cropperInstance.destroy(); cropperInstance = null; }
-      syncCroppedFiles();
+      syncAllVariantPhotos();
     }
 
-    variantImgInput.addEventListener('change', () => {
-      const files = Array.from(variantImgInput.files || []);
+    rawVariantPicker.addEventListener('change', () => {
+      const currentTotal = existingPhotoUrls.length + croppedFiles.length;
+      const remaining = Math.max(0, 6 - currentTotal);
+      const files = Array.from(rawVariantPicker.files || []).slice(0, remaining);
+      rawVariantPicker.value = '';
       if (files.length === 0) return;
       pendingFiles.push(...files);
       openNextCrop();
     });
 
+    document.getElementById('variantStudioForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearModalErr('variantModalError');
+
+      const form = e.target;
+      const formData = new FormData(form);
+      formData.set('isFeatured', document.getElementById('variantFeaturedCheck').checked ? 'true' : 'false');
+
+      try {
+        const res = await fetch(form.action, {
+          method: form.method || 'POST',
+          headers: { 'Accept': 'application/json' },
+          body: formData
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.success !== false) {
+          window.location.reload();
+        } else {
+          // Preserve modal state & inputs on validation error
+          showModalErr('variantModalError', data.message || 'Validation failed. Please check variant fields.');
+        }
+      } catch (err) {
+        showModalErr('variantModalError', 'Network error while saving variant.');
+      }
+    });
+
     // Open Add Variant Modal
     function openAddVariantStudio(prodId, prodName, dept, regPrice, salePrice) {
+      clearModalErr('variantModalError');
+      existingPhotoUrls = [];
       croppedFiles = [];
       selectedThumbIdx = 0;
-      thumbIndexInput.value = '0';
-      variantThumbGrid.innerHTML = '';
+      syncAllVariantPhotos();
 
       document.getElementById('variantStudioForm').action = `/admin/products/${prodId}/variants/add`;
       document.getElementById('variantModalHeading').textContent = `ADD VARIANT — ${prodName.toUpperCase()}`;
       document.getElementById('variantRegPrice').value = regPrice;
       document.getElementById('variantSalePrice').value = salePrice;
-      document.getElementById('variantFeaturedCheck').checked = false;
+      syncModalFeaturedButton(false);
       renderSizeStockMatrix(dept);
       document.getElementById('variantStudioModal').classList.add('open');
     }
@@ -1018,40 +1237,30 @@
       });
     });
 
-    // Open Edit Variant Modal
+    // Open Complete Edit Variant Modal
     document.querySelectorAll('.edit-variant-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        clearModalErr('variantModalError');
         const v = JSON.parse(btn.dataset.variant);
         croppedFiles = [];
+        existingPhotoUrls = (v.images || []).map(im => im.url);
+        const foundThumb = (v.images || []).findIndex(im => im.isThumbnail);
+        selectedThumbIdx = foundThumb >= 0 ? foundThumb : 0;
+
         document.getElementById('variantStudioForm').action = `/admin/products/${btn.dataset.prodid}/variants/edit/${v._id}`;
         document.getElementById('variantModalHeading').textContent = `EDIT VARIANT — ${v.colorName.toUpperCase()}`;
         document.getElementById('variantColorName').value = v.colorName;
         document.getElementById('variantColorHex').value = v.colorHex || '#2E3132';
         document.getElementById('variantRegPrice').value = v.regularPrice;
         document.getElementById('variantSalePrice').value = v.salePrice;
-        document.getElementById('variantFeaturedCheck').checked = Boolean(v.isFeatured);
+        syncModalFeaturedButton(Boolean(v.isFeatured));
 
-        variantThumbGrid.innerHTML = '';
-        v.images.forEach((im, idx) => {
-          if (im.isThumbnail) existingThumbInput.value = String(idx);
-          const card = document.createElement('div');
-          card.className = 'thumb-select-card' + (im.isThumbnail ? ' is-thumb' : '');
-          card.innerHTML = `
-            <img src="${im.url}" />
-            <label class="thumb-tick-label">
-              <input type="radio" name="existingThumbRadio" ${im.isThumbnail ? 'checked' : ''} onchange="document.getElementById('existingThumbnailIdxInput').value='${idx}'" />
-              <span>${im.isThumbnail ? '★ Thumbnail' : 'Set Thumbnail'}</span>
-            </label>
-          `;
-          variantThumbGrid.appendChild(card);
-        });
-
+        syncAllVariantPhotos();
         renderSizeStockMatrix(btn.dataset.dept, v.sizes);
         document.getElementById('variantStudioModal').classList.add('open');
       });
     });
 
-    // Auto-open Add Variant Modal when redirected from Stage 1 (Save Product)
     if (openVariantFor) {
       const targetBtn = document.querySelector(`.open-variant-modal-btn[data-id="${openVariantFor}"]`);
       if (targetBtn) targetBtn.click();
@@ -1061,6 +1270,7 @@
     const editBaseDept = document.getElementById('editBaseDept');
     const editBaseCat = document.getElementById('editBaseCat');
     const editBaseSubCat = document.getElementById('editBaseSubCat');
+    const editSubCatDatalist = document.getElementById('editSubCatDatalist');
 
     function populateBaseEditDropdowns(dept, cat = '', subCat = '') {
       const departments = Object.keys(dbTaxonomy);
@@ -1076,10 +1286,14 @@
 
       const selectedCat = editBaseCat.value;
       const subs = (dbTaxonomy[selectedDept] && dbTaxonomy[selectedDept][selectedCat]) || [];
-      const list = subs.length > 0 ? subs : (subCat ? [subCat] : []);
-      editBaseSubCat.innerHTML = list
-        .map(s => `<option value="${s}" ${s === subCat ? 'selected' : ''}>${s}</option>`)
+      editSubCatDatalist.innerHTML = subs
+        .filter(s => s && s.toLowerCase() !== 'general')
+        .map(s => `<option value="${s}"></option>`)
         .join('');
+
+      if (subCat) {
+        editBaseSubCat.value = subCat;
+      }
     }
 
     editBaseDept.addEventListener('change', () => populateBaseEditDropdowns(editBaseDept.value));
@@ -1087,6 +1301,7 @@
 
     document.querySelectorAll('.edit-prod-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        clearModalErr('editBaseModalError');
         document.getElementById('editBaseProductForm').action = `/admin/products/edit/${btn.dataset.id}`;
         document.getElementById('editBaseName').value = btn.dataset.name;
         document.getElementById('editBaseReg').value = btn.dataset.reg;
@@ -1096,6 +1311,29 @@
         populateBaseEditDropdowns(btn.dataset.dept, btn.dataset.cat, btn.dataset.subcat);
         document.getElementById('editBaseProductModal').classList.add('open');
       });
+    });
+
+    document.getElementById('editBaseProductForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearModalErr('editBaseModalError');
+      const form = e.target;
+      const payload = Object.fromEntries(new FormData(form).entries());
+
+      try {
+        const res = await fetch(form.action, {
+          method: form.method || 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success !== false) {
+          window.location.reload();
+        } else {
+          showModalErr('editBaseModalError', data.message || 'Validation failed. Please check product details.');
+        }
+      } catch (err) {
+        showModalErr('editBaseModalError', 'Network error while saving product changes.');
+      }
     });
 
     // Per-Size Stock Quick-Edit (PATCH)
@@ -1109,8 +1347,12 @@
         });
         const data = await res.json();
         inputEl.style.borderColor = data.success ? '#10B981' : '#BA1A1A';
+        if (!data.success && data.message) {
+          showPageNotice(data.message, 'error');
+        }
       } catch (err) {
         inputEl.style.borderColor = '#BA1A1A';
+        showPageNotice('Network error while updating stock.', 'error');
       }
     }
 
@@ -1121,7 +1363,11 @@
         headers: { 'Accept': 'application/json' }
       });
       const data = await res.json();
-      if (data.success) location.reload();
+      if (data.success) {
+        location.reload();
+      } else {
+        showPageNotice(data.message || 'Could not update variant status.', 'error');
+      }
     }
 
     // Soft Delete Variant (DELETE)
@@ -1132,7 +1378,11 @@
         headers: { 'Accept': 'application/json' }
       });
       const data = await res.json();
-      if (data.success) location.reload();
+      if (data.success) {
+        location.reload();
+      } else {
+        showPageNotice(data.message || 'Could not delete variant.', 'error');
+      }
     }
 
     // Toggle Master Product Status (PATCH)
@@ -1145,7 +1395,7 @@
       if (data.success) {
         location.reload();
       } else {
-        alert(data.message || 'Cannot publish product.');
+        showPageNotice(data.message || 'Cannot publish product.', 'error');
       }
     }
 
@@ -1157,7 +1407,11 @@
         headers: { 'Accept': 'application/json' }
       });
       const data = await res.json();
-      if (data.success) location.reload();
+      if (data.success) {
+        location.reload();
+      } else {
+        showPageNotice(data.message || 'Could not delete product.', 'error');
+      }
     }
   </script>
 

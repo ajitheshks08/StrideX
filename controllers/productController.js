@@ -11,6 +11,24 @@ const removeFiles = (files = []) => {
   });
 };
 
+const wantsJson = (req) =>
+  req.xhr ||
+  (req.headers.accept && req.headers.accept.includes('application/json')) ||
+  req.headers['x-requested-with'] === 'XMLHttpRequest';
+
+const normalizeVariantEntries = (variants) => {
+  if (!variants) return [];
+  if (Array.isArray(variants)) {
+    return variants
+      .map((val, idx) => (val ? [String(idx), val] : null))
+      .filter(Boolean);
+  }
+  if (typeof variants === 'object') {
+    return Object.entries(variants);
+  }
+  return [];
+};
+
 const processUploadedImages = async (files = [], thumbnailIndex = 0) => {
   const processed = [];
   const safeThumbIdx = Math.max(0, Math.min(files.length - 1, parseInt(thumbnailIndex, 10) || 0));
@@ -34,21 +52,54 @@ const processUploadedImages = async (files = [], thumbnailIndex = 0) => {
   return processed;
 };
 
-// STAGE 1: GET /admin/products/add (Strictly connected to created Categories)
+const resolveOrCreateCategory = async (dept, cat, subCat) => {
+  const escapedDept = dept.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escapedCat = cat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escapedSub = subCat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  let categoryDoc = await Category.findOne({
+    department: { $regex: `^${escapedDept}$`, $options: 'i' },
+    category: { $regex: `^${escapedCat}$`, $options: 'i' },
+    subCategory: { $regex: `^${escapedSub}$`, $options: 'i' },
+    isDeleted: false
+  });
+
+  if (!categoryDoc) {
+    categoryDoc = await Category.create({
+      department: dept,
+      category: cat,
+      subCategory: subCat,
+      isListed: true
+    });
+  } else if (!categoryDoc.isListed) {
+    categoryDoc.isListed = true;
+    await categoryDoc.save();
+  }
+
+  return categoryDoc;
+};
+
+// GET /admin/products/add
 export const getAddProduct = async (req, res) => {
   try {
-    const activeCategories = await Category.find({ isDeleted: false, isListed: true }).sort({
-      department: 1,
-      category: 1,
-      subCategory: 1
-    });
+    const [activeCategories, draftProducts] = await Promise.all([
+      Category.find({ isDeleted: false, isListed: true }).sort({
+        department: 1,
+        category: 1,
+        subCategory: 1
+      }),
+      Product.find({ isDeleted: false, isListed: false }).sort({ createdAt: -1 }).lean()
+    ]);
 
-    // Build Department -> Category -> SubCategory tree strictly from created DB records
     const dbTaxonomy = {};
     activeCategories.forEach((item) => {
       if (!dbTaxonomy[item.department]) dbTaxonomy[item.department] = {};
       if (!dbTaxonomy[item.department][item.category]) dbTaxonomy[item.department][item.category] = [];
-      if (!dbTaxonomy[item.department][item.category].includes(item.subCategory)) {
+      if (
+        item.subCategory &&
+        item.subCategory.toLowerCase() !== 'general' &&
+        !dbTaxonomy[item.department][item.category].includes(item.subCategory)
+      ) {
         dbTaxonomy[item.department][item.category].push(item.subCategory);
       }
     });
@@ -59,6 +110,7 @@ export const getAddProduct = async (req, res) => {
     res.render('admin/addProduct', {
       dbTaxonomy,
       hasCategories: activeCategories.length > 0,
+      draftProducts,
       oldInput,
       adminEmail: req.session.adminEmail || 'admin@stridex.com',
       message: res.locals.successMessage,
@@ -70,8 +122,9 @@ export const getAddProduct = async (req, res) => {
   }
 };
 
-// STAGE 1: POST /admin/products/add
+// POST /admin/products/add
 export const postAddProduct = async (req, res) => {
+  const allFiles = Array.isArray(req.files) ? req.files : [];
   try {
     const {
       name,
@@ -81,10 +134,16 @@ export const postAddProduct = async (req, res) => {
       category,
       subCategory,
       regularPrice,
-      salePrice
+      salePrice,
+      publishAction,
+      variants
     } = req.body;
 
-    const fail = (msg) => {
+    const fail = (msg, status = 400) => {
+      removeFiles(allFiles);
+      if (wantsJson(req)) {
+        return res.status(status).json({ success: false, message: msg });
+      }
       req.session.errorMessage = msg;
       req.session.oldProductInput = req.body;
       return res.redirect('/admin/products/add');
@@ -96,35 +155,104 @@ export const postAddProduct = async (req, res) => {
     if (!description || description.trim().length < 10) {
       return fail('Product description must be at least 10 characters.');
     }
-    if (!department || !category || !subCategory) {
-      return fail('Please create and select a valid Department, Category, and Sub-Category first.');
-    }
-
-    const matchedCategoryDoc = await Category.findOne({
-      department: department.trim(),
-      category: category.trim(),
-      subCategory: subCategory.trim(),
-      isDeleted: false,
-      isListed: true
-    });
-
-    if (!matchedCategoryDoc) {
-      return fail('Selected Department / Category / Sub-Category does not exist or is unlisted.');
+    if (!department || !category || !subCategory || subCategory.trim().length < 2) {
+      return fail('Department, Category, and Sub-Category (min 2 chars) are required.');
     }
 
     const regPrice = parseFloat(regularPrice);
-    const sPrice = salePrice ? parseFloat(salePrice) : regPrice;
-
+    const sPrice = salePrice !== undefined && salePrice !== '' ? parseFloat(salePrice) : regPrice;
     if (isNaN(regPrice) || regPrice <= 0) {
-      return fail('Regular price must be greater than 0.');
+      return fail('Base regular price must be greater than 0.');
     }
     if (isNaN(sPrice) || sPrice < 0 || sPrice > regPrice) {
-      return fail('Sale price must be between 0 and Regular price.');
+      return fail('Base sale price must be between 0 and Regular price.');
     }
 
-    const catCode = category.slice(0, 3).toUpperCase();
+    const variantEntries = normalizeVariantEntries(variants);
+    if (variantEntries.length === 0) {
+      return fail('Please configure at least 1 colorway variant with photos and size stock.');
+    }
+
+    const catCode = category.trim().slice(0, 3).toUpperCase();
     const randCode = String(Math.floor(10 + Math.random() * 89));
     const baseSku = `STX-${catCode}-${randCode}`;
+
+    const builtVariants = [];
+    const saveAsDraft = publishAction === 'draft';
+
+    for (const [vKey, vData] of variantEntries) {
+      const cleanColor = (vData?.colorName || '').trim();
+      if (!cleanColor) {
+        return fail('Every variant must have a colorway name.');
+      }
+
+      const vReg = vData.regularPrice !== undefined && vData.regularPrice !== ''
+        ? parseFloat(vData.regularPrice)
+        : regPrice;
+      const vSale = vData.salePrice !== undefined && vData.salePrice !== ''
+        ? parseFloat(vData.salePrice)
+        : sPrice;
+
+      if (isNaN(vReg) || vReg <= 0) {
+        return fail(`Invalid regular price for variant "${cleanColor}".`);
+      }
+      if (isNaN(vSale) || vSale < 0 || vSale > vReg) {
+        return fail(`Sale price cannot exceed regular price for variant "${cleanColor}".`);
+      }
+
+      const variantFiles = allFiles.filter((f) => f.fieldname === `variantImages_${vKey}`);
+      if (variantFiles.length < 3 || variantFiles.length > 6) {
+        return fail(`Please add between 3 and 6 photos for colorway "${cleanColor}".`);
+      }
+
+      const sizeArr = Array.isArray(vData.sizes) ? vData.sizes : vData.sizes ? [vData.sizes] : [];
+      const stockArr = Array.isArray(vData.stocks) ? vData.stocks : vData.stocks ? [vData.stocks] : [];
+      const colorCode = cleanColor.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase() || 'CLR';
+
+      const sizeEntries = [];
+      for (let idx = 0; idx < sizeArr.length; idx++) {
+        const cleanSz = (sizeArr[idx] || '').trim().toUpperCase();
+        const qty = parseInt(stockArr[idx], 10);
+        if (cleanSz) {
+          if (isNaN(qty) || qty < 0) {
+            return fail(`Stock for size ${cleanSz} in "${cleanColor}" must be 0 or higher.`);
+          }
+          sizeEntries.push({
+            size: cleanSz,
+            sku: `${baseSku}-${colorCode}-${cleanSz.replace(/\s+/g, '')}`,
+            stock: qty
+          });
+        }
+      }
+
+      if (sizeEntries.length === 0) {
+        return fail(`Please select at least one UK size and enter its stock quantity for "${cleanColor}".`);
+      }
+
+      const processedImages = await processUploadedImages(variantFiles, vData.thumbnailIndex || 0);
+      const vFeatured = vData.isFeatured === 'on' || vData.isFeatured === 'true' || vData.isFeatured === true;
+
+      builtVariants.push({
+        colorName: cleanColor,
+        colorHex: vData.colorHex || '#2E3132',
+        regularPrice: vReg,
+        salePrice: vSale,
+        images: processedImages,
+        sizes: sizeEntries,
+        isFeatured: vFeatured,
+        isDraft: saveAsDraft,
+        isListed: !saveAsDraft
+      });
+    }
+
+    const matchedCategoryDoc = await resolveOrCreateCategory(
+      department.trim(),
+      category.trim(),
+      subCategory.trim()
+    );
+
+    const anyFeatured = builtVariants.some((v) => v.isFeatured);
+    const anyListed = builtVariants.some((v) => !v.isDraft && v.isListed);
 
     const newProduct = await Product.create({
       name: name.trim(),
@@ -137,23 +265,75 @@ export const postAddProduct = async (req, res) => {
       categoryId: matchedCategoryDoc._id,
       regularPrice: regPrice,
       salePrice: sPrice,
-      isListed: false
+      variants: builtVariants,
+      isFeatured: anyFeatured,
+      isListed: anyListed
     });
 
-    req.session.successMessage = `Base product "${newProduct.name}" saved! Now add colorway variants & photos below.`;
-    res.redirect(`/admin/products?openVariantFor=${newProduct._id}`);
+    const successMsg = saveAsDraft
+      ? `Product "${newProduct.name}" saved to Drafts! Click Drafts at the top to review or publish.`
+      : `Product "${newProduct.name}" with ${builtVariants.length} variant(s) published live!`;
+
+    if (wantsJson(req)) {
+      return res.status(201).json({
+        success: true,
+        message: successMsg,
+        redirect: saveAsDraft ? '/admin/products/add' : '/admin/products'
+      });
+    }
+
+    req.session.successMessage = successMsg;
+    return res.redirect(saveAsDraft ? '/admin/products/add' : '/admin/products');
   } catch (error) {
+    removeFiles(allFiles);
     console.error('Post Add Product Error:', error);
+    if (wantsJson(req)) {
+      return res.status(500).json({ success: false, message: 'Failed to save product.' });
+    }
     req.session.errorMessage = 'Failed to save product.';
-    res.redirect('/admin/products/add');
+    return res.redirect('/admin/products/add');
   }
 };
 
-// STAGE 2: GET /admin/products (With Department, Category, Sub-Category, Published, Unpublished & Drafts filters)
+// PATCH /admin/products/:id/publish-draft
+export const publishDraftProduct = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid draft ID.' });
+    }
+
+    const product = await Product.findById(id);
+    if (!product || product.isDeleted) {
+      return res.status(404).json({ success: false, message: 'Draft not found.' });
+    }
+
+    const activeVariants = (product.variants || []).filter((v) => !v.isDeleted);
+    if (activeVariants.length === 0) {
+      return res.status(400).json({ success: false, message: 'Cannot publish a draft without variants.' });
+    }
+
+    product.variants.forEach((v) => {
+      if (!v.isDeleted) {
+        v.isDraft = false;
+        v.isListed = true;
+      }
+    });
+    product.isListed = true;
+    await product.save();
+
+    return res.status(200).json({ success: true });
+  } catch (error) {
+    console.error('Publish Draft Error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to publish draft.' });
+  }
+};
+
+// GET /admin/products
 export const getProductsList = async (req, res) => {
   try {
     const search = req.query.search ? req.query.search.trim() : '';
-    const statusFilter = ['all', 'published', 'unpublished', 'drafts', 'low-stock'].includes(req.query.status)
+    const statusFilter = ['all', 'published', 'unpublished'].includes(req.query.status)
       ? req.query.status
       : 'all';
     const departmentFilter = req.query.department ? req.query.department.trim() : 'all';
@@ -164,7 +344,6 @@ export const getProductsList = async (req, res) => {
     const expandAll = req.query.expandAll === 'true';
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = 6;
-    const skip = (page - 1) * limit;
 
     const filter = { isDeleted: false };
 
@@ -176,9 +355,6 @@ export const getProductsList = async (req, res) => {
       filter.isListed = true;
     } else if (statusFilter === 'unpublished') {
       filter.isListed = false;
-    } else if (statusFilter === 'drafts') {
-      filter.isListed = false;
-      filter['variants.0'] = { $exists: false };
     }
 
     if (search) {
@@ -197,37 +373,27 @@ export const getProductsList = async (req, res) => {
     const baseScopeFilter = { isDeleted: false };
     if (departmentFilter !== 'all') baseScopeFilter.department = departmentFilter;
 
-    const [allMatching, totalAllCount, publishedCount, unpublishedCount, draftsCount, activeCategories] =
+    const [allMatching, totalAllCount, publishedCount, unpublishedCount, activeCategories] =
       await Promise.all([
         Product.find(filter).sort(sortOption),
         Product.countDocuments(baseScopeFilter),
         Product.countDocuments({ ...baseScopeFilter, isListed: true }),
         Product.countDocuments({ ...baseScopeFilter, isListed: false }),
-        Product.countDocuments({ ...baseScopeFilter, isListed: false, 'variants.0': { $exists: false } }),
         Category.find({ isDeleted: false, isListed: true }).sort({ department: 1, category: 1, subCategory: 1 })
       ]);
 
-    let processedProducts = allMatching.map((p) => {
+    const processedProducts = allMatching.map((p) => {
       const doc = p.toObject();
       doc.variants = (doc.variants || []).filter((v) => !v.isDeleted);
       return doc;
     });
 
-    if (statusFilter === 'low-stock') {
-      processedProducts = processedProducts.filter((p) => {
-        const totalPairs = p.variants.reduce(
-          (sum, v) => sum + v.sizes.reduce((s, sz) => s + (sz.stock || 0), 0),
-          0
-        );
-        return p.variants.length > 0 && totalPairs <= 10;
-      });
-    }
-
     const filteredCount = processedProducts.length;
     const totalPages = Math.max(1, Math.ceil(filteredCount / limit));
-    const paginatedProducts = processedProducts.slice(skip, skip + limit);
+    const safePage = Math.min(page, totalPages);
+    const safeSkip = (safePage - 1) * limit;
+    const paginatedProducts = processedProducts.slice(safeSkip, safeSkip + limit);
 
-    // Build DB Taxonomy for filter dropdowns & edit modals
     const dbTaxonomy = {};
     activeCategories.forEach((item) => {
       if (!dbTaxonomy[item.department]) dbTaxonomy[item.department] = {};
@@ -247,12 +413,11 @@ export const getProductsList = async (req, res) => {
       sort,
       openVariantFor,
       expandAll,
-      currentPage: page,
+      currentPage: safePage,
       totalPages,
       totalAllCount,
       publishedCount,
       unpublishedCount,
-      draftsCount,
       dbTaxonomy,
       adminEmail: req.session.adminEmail || 'admin@stridex.com',
       message: res.locals.successMessage,
@@ -266,8 +431,19 @@ export const getProductsList = async (req, res) => {
 
 // POST /admin/products/:id/variants/add
 export const postAddVariant = async (req, res) => {
+  const files = Array.isArray(req.files) ? req.files : [];
+  const { id } = req.params;
+
+  const fail = (msg, status = 400) => {
+    removeFiles(files);
+    if (wantsJson(req)) {
+      return res.status(status).json({ success: false, message: msg });
+    }
+    req.session.errorMessage = msg;
+    return res.redirect(`/admin/products?openVariantFor=${id}`);
+  };
+
   try {
-    const { id } = req.params;
     const {
       colorName,
       colorHex,
@@ -280,48 +456,51 @@ export const postAddVariant = async (req, res) => {
       stocks
     } = req.body;
 
-    const files = req.files || [];
-
-    const fail = (msg) => {
-      removeFiles(files);
-      req.session.errorMessage = msg;
-      return res.redirect(`/admin/products?openVariantFor=${id}`);
-    };
-
     if (!mongoose.Types.ObjectId.isValid(id)) return fail('Invalid product ID.');
     const product = await Product.findById(id);
-    if (!product || product.isDeleted) return fail('Product not found.');
+    if (!product || product.isDeleted) return fail('Product not found.', 404);
 
     const cleanColor = colorName ? colorName.trim() : '';
     if (!cleanColor) return fail('Please select or enter a colorway name.');
-    if (files.length < 3) return fail('Please upload and crop at least 3 photos for this colorway variant.');
+    if (files.length < 3 || files.length > 6) {
+      return fail('Please add between 3 and 6 cropped photos for this colorway variant.');
+    }
 
-    const regPrice = parseFloat(regularPrice) || product.regularPrice;
-    const sPrice = salePrice ? parseFloat(salePrice) : regPrice;
-    if (sPrice < 0 || sPrice > regPrice) return fail('Variant sale price cannot exceed regular price.');
+    const regPrice = parseFloat(regularPrice);
+    if (isNaN(regPrice) || regPrice <= 0) {
+      return fail('Variant regular price must be greater than 0.');
+    }
+
+    const sPrice = salePrice !== undefined && salePrice !== '' ? parseFloat(salePrice) : regPrice;
+    if (isNaN(sPrice) || sPrice < 0 || sPrice > regPrice) {
+      return fail('Variant sale price must be between 0 and regular price.');
+    }
 
     const sizeArr = Array.isArray(sizes) ? sizes : sizes ? [sizes] : [];
     const stockArr = Array.isArray(stocks) ? stocks : stocks ? [stocks] : [];
     const colorCode = cleanColor.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase() || 'CLR';
 
     const sizeEntries = [];
-    sizeArr.forEach((sz, idx) => {
-      const cleanSz = sz.trim().toUpperCase();
+    for (let idx = 0; idx < sizeArr.length; idx++) {
+      const cleanSz = (sizeArr[idx] || '').trim().toUpperCase();
       const qty = parseInt(stockArr[idx], 10);
-      if (cleanSz && !isNaN(qty) && qty >= 0) {
+      if (cleanSz) {
+        if (isNaN(qty) || qty < 0) {
+          return fail(`Stock for size ${cleanSz} must be 0 or higher.`);
+        }
         sizeEntries.push({
           size: cleanSz,
           sku: `${product.sku}-${colorCode}-${cleanSz.replace(/\s+/g, '')}`,
           stock: qty
         });
       }
-    });
+    }
 
-    if (sizeEntries.length === 0) return fail('Please enable at least one UK size and enter its stock quantity.');
+    if (sizeEntries.length === 0) return fail('Please select at least one UK size and enter its stock quantity.');
 
     const processedImages = await processUploadedImages(files, thumbnailIndex);
     const saveAsDraft = actionType === 'draft';
-    const featureProduct = isFeatured === 'on' || isFeatured === 'true';
+    const featureProduct = isFeatured === 'on' || isFeatured === 'true' || isFeatured === true;
 
     product.variants.push({
       colorName: cleanColor,
@@ -340,100 +519,138 @@ export const postAddVariant = async (req, res) => {
 
     await product.save();
 
-    req.session.successMessage = saveAsDraft
+    const successMsg = saveAsDraft
       ? `Variant "${cleanColor}" saved as Unpublished Draft.`
       : `Variant "${cleanColor}" published! ${product.name} is now live.`;
-    res.redirect('/admin/products');
+
+    if (wantsJson(req)) {
+      return res.status(201).json({ success: true, message: successMsg });
+    }
+
+    req.session.successMessage = successMsg;
+    return res.redirect('/admin/products');
   } catch (error) {
-    removeFiles(req.files || []);
+    removeFiles(files);
     console.error('Add Variant Error:', error);
+    if (wantsJson(req)) {
+      return res.status(500).json({ success: false, message: 'Failed to add variant.' });
+    }
     req.session.errorMessage = 'Failed to add variant.';
-    res.redirect('/admin/products');
+    return res.redirect('/admin/products');
   }
 };
 
 // POST /admin/products/:id/variants/edit/:variantId
 export const postEditVariant = async (req, res) => {
+  const files = Array.isArray(req.files) ? req.files : [];
+  const { id, variantId } = req.params;
+
+  const fail = (msg, status = 400) => {
+    removeFiles(files);
+    if (wantsJson(req)) {
+      return res.status(status).json({ success: false, message: msg });
+    }
+    req.session.errorMessage = msg;
+    return res.redirect('/admin/products');
+  };
+
   try {
-    const { id, variantId } = req.params;
     const {
       colorName,
       colorHex,
       regularPrice,
       salePrice,
       thumbnailIndex,
-      existingThumbnailIdx,
+      thumbnailTarget,
       actionType,
       isFeatured,
       sizes,
-      stocks
+      stocks,
+      keepImageUrls
     } = req.body;
 
-    const files = req.files || [];
-
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      removeFiles(files);
-      req.session.errorMessage = 'Invalid product ID.';
-      return res.redirect('/admin/products');
+    if (!mongoose.Types.ObjectId.isValid(id) || !mongoose.Types.ObjectId.isValid(variantId)) {
+      return fail('Invalid product or variant ID.');
     }
 
     const product = await Product.findById(id);
     const variant = product?.variants.id(variantId);
     if (!product || !variant || variant.isDeleted) {
-      removeFiles(files);
-      req.session.errorMessage = 'Variant not found.';
-      return res.redirect('/admin/products');
+      return fail('Variant not found.', 404);
     }
 
-    const cleanColor = colorName ? colorName.trim() : variant.colorName;
-    const regPrice = parseFloat(regularPrice) || variant.regularPrice;
-    const sPrice = salePrice ? parseFloat(salePrice) : regPrice;
-
-    if (sPrice < 0 || sPrice > regPrice) {
-      removeFiles(files);
-      req.session.errorMessage = 'Sale price cannot exceed regular price.';
-      return res.redirect('/admin/products');
+    const cleanColor = colorName ? colorName.trim() : '';
+    if (!cleanColor) {
+      return fail('Colorway name is required.');
     }
 
-    if (files.length > 0) {
-      if (files.length < 3) {
-        removeFiles(files);
-        req.session.errorMessage = 'When replacing photos, please upload at least 3 cropped images.';
-        return res.redirect('/admin/products');
-      }
-      variant.images = await processUploadedImages(files, thumbnailIndex);
-    } else if (existingThumbnailIdx !== undefined) {
-      const idx = parseInt(existingThumbnailIdx, 10) || 0;
-      variant.images.forEach((img, i) => {
-        img.isThumbnail = i === idx;
-      });
+    const regPrice = parseFloat(regularPrice);
+    if (isNaN(regPrice) || regPrice <= 0) {
+      return fail('Variant regular price must be greater than 0.');
     }
+
+    const sPrice = salePrice !== undefined && salePrice !== '' ? parseFloat(salePrice) : regPrice;
+    if (isNaN(sPrice) || sPrice < 0 || sPrice > regPrice) {
+      return fail('Sale price must be between 0 and regular price.');
+    }
+
+    const keptUrls = Array.isArray(keepImageUrls)
+      ? keepImageUrls
+      : keepImageUrls
+      ? [keepImageUrls]
+      : [];
+
+    const retainedImages = variant.images
+      .filter((img) => keptUrls.includes(img.url))
+      .map((img) => ({ url: img.url, isThumbnail: false }));
+
+    const newlyUploaded = files.length > 0 ? await processUploadedImages(files, 0) : [];
+    const combinedImages = [...retainedImages, ...newlyUploaded];
+
+    if (combinedImages.length < 3 || combinedImages.length > 6) {
+      return fail('Each colorway variant must have between 3 and 6 photos.');
+    }
+
+    const targetThumbIdx = Math.max(
+      0,
+      Math.min(combinedImages.length - 1, parseInt(thumbnailTarget ?? thumbnailIndex, 10) || 0)
+    );
+    combinedImages.forEach((img, idx) => {
+      img.isThumbnail = idx === targetThumbIdx;
+    });
+    variant.images = combinedImages;
 
     const sizeArr = Array.isArray(sizes) ? sizes : sizes ? [sizes] : [];
     const stockArr = Array.isArray(stocks) ? stocks : stocks ? [stocks] : [];
     const colorCode = cleanColor.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase() || 'CLR';
 
     const updatedSizes = [];
-    sizeArr.forEach((sz, idx) => {
-      const cleanSz = sz.trim().toUpperCase();
+    for (let idx = 0; idx < sizeArr.length; idx++) {
+      const cleanSz = (sizeArr[idx] || '').trim().toUpperCase();
       const qty = parseInt(stockArr[idx], 10);
-      if (cleanSz && !isNaN(qty) && qty >= 0) {
+      if (cleanSz) {
+        if (isNaN(qty) || qty < 0) {
+          return fail(`Stock for size ${cleanSz} must be 0 or higher.`);
+        }
         updatedSizes.push({
           size: cleanSz,
           sku: `${product.sku}-${colorCode}-${cleanSz.replace(/\s+/g, '')}`,
           stock: qty
         });
       }
-    });
+    }
 
-    if (updatedSizes.length > 0) variant.sizes = updatedSizes;
+    if (updatedSizes.length === 0) {
+      return fail('Please select at least one UK size and stock quantity.');
+    }
+    variant.sizes = updatedSizes;
 
     const saveAsDraft = actionType === 'draft';
     variant.colorName = cleanColor;
     variant.colorHex = colorHex || variant.colorHex;
     variant.regularPrice = regPrice;
     variant.salePrice = sPrice;
-    variant.isFeatured = isFeatured === 'on' || isFeatured === 'true';
+    variant.isFeatured = isFeatured === 'on' || isFeatured === 'true' || isFeatured === true;
     variant.isDraft = saveAsDraft;
     variant.isListed = !saveAsDraft;
 
@@ -441,13 +658,22 @@ export const postEditVariant = async (req, res) => {
     product.isListed = product.variants.some((v) => !v.isDeleted && !v.isDraft && v.isListed);
 
     await product.save();
-    req.session.successMessage = `Variant "${variant.colorName}" updated!`;
-    res.redirect('/admin/products');
+
+    const successMsg = `Variant "${variant.colorName}" updated!`;
+    if (wantsJson(req)) {
+      return res.status(200).json({ success: true, message: successMsg });
+    }
+
+    req.session.successMessage = successMsg;
+    return res.redirect('/admin/products');
   } catch (error) {
-    removeFiles(req.files || []);
+    removeFiles(files);
     console.error('Edit Variant Error:', error);
+    if (wantsJson(req)) {
+      return res.status(500).json({ success: false, message: 'Failed to update variant.' });
+    }
     req.session.errorMessage = 'Failed to update variant.';
-    res.redirect('/admin/products');
+    return res.redirect('/admin/products');
   }
 };
 
@@ -457,20 +683,28 @@ export const quickUpdateVariantStock = async (req, res) => {
     const { id, variantId } = req.params;
     const { sizeId, stock } = req.body;
 
+    if (!mongoose.Types.ObjectId.isValid(id) || !mongoose.Types.ObjectId.isValid(variantId)) {
+      return res.status(400).json({ success: false, message: 'Invalid product or variant ID.' });
+    }
+
+    const parsedStock = parseInt(stock, 10);
+    if (isNaN(parsedStock) || parsedStock < 0) {
+      return res.status(400).json({ success: false, message: 'Stock must be 0 or greater.' });
+    }
+
     const product = await Product.findById(id);
     const variant = product?.variants.id(variantId);
     const sizeObj = variant?.sizes.id(sizeId);
 
     if (!sizeObj) return res.status(404).json({ success: false, message: 'Size entry not found.' });
 
-    const newStock = Math.max(0, parseInt(stock, 10) || 0);
-    sizeObj.stock = newStock;
+    sizeObj.stock = parsedStock;
     await product.save();
 
-    res.status(200).json({ success: true, stock: newStock });
+    return res.status(200).json({ success: true, stock: parsedStock });
   } catch (error) {
     console.error('Quick Stock Update Error:', error);
-    res.status(500).json({ success: false, message: 'Failed to update stock.' });
+    return res.status(500).json({ success: false, message: 'Failed to update stock.' });
   }
 };
 
@@ -478,6 +712,10 @@ export const quickUpdateVariantStock = async (req, res) => {
 export const toggleVariantStatus = async (req, res) => {
   try {
     const { id, variantId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id) || !mongoose.Types.ObjectId.isValid(variantId)) {
+      return res.status(400).json({ success: false, message: 'Invalid product or variant ID.' });
+    }
+
     const product = await Product.findById(id);
     const variant = product?.variants.id(variantId);
 
@@ -489,10 +727,10 @@ export const toggleVariantStatus = async (req, res) => {
     product.isListed = product.variants.some((v) => !v.isDeleted && !v.isDraft && v.isListed);
     await product.save();
 
-    res.status(200).json({ success: true, isListed: variant.isListed });
+    return res.status(200).json({ success: true, isListed: variant.isListed });
   } catch (error) {
     console.error('Toggle Variant Status Error:', error);
-    res.status(500).json({ success: false, message: 'Failed to update variant status.' });
+    return res.status(500).json({ success: false, message: 'Failed to update variant status.' });
   }
 };
 
@@ -500,6 +738,10 @@ export const toggleVariantStatus = async (req, res) => {
 export const softDeleteVariant = async (req, res) => {
   try {
     const { id, variantId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id) || !mongoose.Types.ObjectId.isValid(variantId)) {
+      return res.status(400).json({ success: false, message: 'Invalid product or variant ID.' });
+    }
+
     const product = await Product.findById(id);
     const variant = product?.variants.id(variantId);
 
@@ -510,49 +752,85 @@ export const softDeleteVariant = async (req, res) => {
     product.isListed = product.variants.some((v) => !v.isDeleted && !v.isDraft && v.isListed);
     await product.save();
 
-    res.status(200).json({ success: true });
+    return res.status(200).json({ success: true });
   } catch (error) {
     console.error('Soft Delete Variant Error:', error);
-    res.status(500).json({ success: false, message: 'Failed to delete variant.' });
+    return res.status(500).json({ success: false, message: 'Failed to delete variant.' });
   }
 };
 
 // POST /admin/products/edit/:id
 export const postEditProduct = async (req, res) => {
+  const { id } = req.params;
+
+  const fail = (msg, status = 400) => {
+    if (wantsJson(req)) {
+      return res.status(status).json({ success: false, message: msg });
+    }
+    req.session.errorMessage = msg;
+    return res.redirect('/admin/products');
+  };
+
   try {
-    const { id } = req.params;
     const { name, department, category, subCategory, regularPrice, salePrice, description, highlights } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      req.session.errorMessage = 'Invalid product ID.';
-      return res.redirect('/admin/products');
+      return fail('Invalid product ID.');
     }
 
     const regPrice = parseFloat(regularPrice);
-    const sPrice = parseFloat(salePrice);
+    const sPrice = salePrice !== undefined && salePrice !== '' ? parseFloat(salePrice) : regPrice;
 
-    if (!name?.trim() || isNaN(regPrice) || regPrice <= 0 || isNaN(sPrice) || sPrice > regPrice) {
-      req.session.errorMessage = 'Valid product name and prices (Sale <= Regular) are required.';
-      return res.redirect('/admin/products');
+    if (!name || name.trim().length < 2 || name.trim().length > 80) {
+      return fail('Product name must be between 2 and 80 characters.');
+    }
+    if (!description || description.trim().length < 10) {
+      return fail('Product description must be at least 10 characters.');
+    }
+    if (!department?.trim() || !category?.trim() || !subCategory?.trim() || subCategory.trim().length < 2) {
+      return fail('Department, Category, and Sub-Category (min 2 chars) are required.');
+    }
+    if (isNaN(regPrice) || regPrice <= 0) {
+      return fail('Regular price must be greater than 0.');
+    }
+    if (isNaN(sPrice) || sPrice < 0 || sPrice > regPrice) {
+      return fail('Sale price must be between 0 and regular price.');
     }
 
-    await Product.findByIdAndUpdate(id, {
-      name: name.trim(),
-      department: department?.trim(),
-      category: category?.trim(),
-      subCategory: subCategory?.trim(),
-      regularPrice: regPrice,
-      salePrice: sPrice,
-      description: description ? description.trim() : '',
-      highlights: highlights ? highlights.trim() : ''
-    });
+    const cleanDept = department.trim();
+    const cleanCat = category.trim();
+    const cleanSub = subCategory.trim();
+    const catDoc = await resolveOrCreateCategory(cleanDept, cleanCat, cleanSub);
+
+    const updated = await Product.findOneAndUpdate(
+      { _id: id, isDeleted: false },
+      {
+        name: name.trim(),
+        department: cleanDept,
+        category: cleanCat,
+        subCategory: cleanSub,
+        categoryId: catDoc._id,
+        regularPrice: regPrice,
+        salePrice: sPrice,
+        description: description.trim(),
+        highlights: highlights ? highlights.trim() : ''
+      },
+      { new: true }
+    );
+
+    if (!updated) {
+      return fail('Product not found.', 404);
+    }
+
+    if (wantsJson(req)) {
+      return res.status(200).json({ success: true, message: 'Product details updated successfully!' });
+    }
 
     req.session.successMessage = 'Product details updated successfully!';
-    res.redirect('/admin/products');
+    return res.redirect('/admin/products');
   } catch (error) {
     console.error('Edit Product Error:', error);
-    req.session.errorMessage = 'Failed to update product.';
-    res.redirect('/admin/products');
+    return fail('Failed to update product.', 500);
   }
 };
 
@@ -560,6 +838,10 @@ export const postEditProduct = async (req, res) => {
 export const toggleProductStatus = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid product ID.' });
+    }
+
     const product = await Product.findById(id);
     if (!product || product.isDeleted) return res.status(404).json({ success: false, message: 'Product not found.' });
 
@@ -574,10 +856,10 @@ export const toggleProductStatus = async (req, res) => {
     product.isListed = !product.isListed;
     await product.save();
 
-    res.status(200).json({ success: true, isListed: product.isListed });
+    return res.status(200).json({ success: true, isListed: product.isListed });
   } catch (error) {
     console.error('Toggle Product Status Error:', error);
-    res.status(500).json({ success: false, message: 'Failed to update product status.' });
+    return res.status(500).json({ success: false, message: 'Failed to update product status.' });
   }
 };
 
@@ -585,13 +867,21 @@ export const toggleProductStatus = async (req, res) => {
 export const softDeleteProduct = async (req, res) => {
   try {
     const { id } = req.params;
-    await Product.findByIdAndUpdate(id, {
-      isDeleted: true,
-      isListed: false
-    });
-    res.status(200).json({ success: true });
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid product ID.' });
+    }
+
+    const updated = await Product.findOneAndUpdate(
+      { _id: id, isDeleted: false },
+      { isDeleted: true, isListed: false }
+    );
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Product not found.' });
+    }
+
+    return res.status(200).json({ success: true });
   } catch (error) {
     console.error('Soft Delete Product Error:', error);
-    res.status(500).json({ success: false, message: 'Failed to delete product.' });
+    return res.status(500).json({ success: false, message: 'Failed to delete product.' });
   }
 };
