@@ -16,6 +16,8 @@ const wantsJson = (req) =>
   (req.headers.accept && req.headers.accept.includes('application/json')) ||
   req.headers['x-requested-with'] === 'XMLHttpRequest';
 
+const escapeRegex = (str = '') => String(str).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const normalizeVariantEntries = (variants) => {
   if (!variants) return [];
   if (Array.isArray(variants)) {
@@ -52,28 +54,66 @@ const processUploadedImages = async (files = [], thumbnailIndex = 0) => {
   return processed;
 };
 
-const resolveOrCreateCategory = async (dept, cat, subCat) => {
-  const escapedDept = dept.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const escapedCat = cat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const escapedSub = subCat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const resolveOrCreateCategory = async (dept, cat, subCat = '') => {
+  const cleanDept = String(dept || '').trim();
+  const cleanCat = String(cat || '').trim();
+  const cleanSub = String(subCat || '').trim() || 'General';
 
+  const deptRegex = new RegExp(`^${escapeRegex(cleanDept)}$`, 'i');
+  const catRegex = new RegExp(`^${escapeRegex(cleanCat)}$`, 'i');
+  const subRegex = new RegExp(`^${escapeRegex(cleanSub)}$`, 'i');
+
+  // 1. Exact match on Department + Category + Sub-Category
   let categoryDoc = await Category.findOne({
-    department: { $regex: `^${escapedDept}$`, $options: 'i' },
-    category: { $regex: `^${escapedCat}$`, $options: 'i' },
-    subCategory: { $regex: `^${escapedSub}$`, $options: 'i' },
+    department: deptRegex,
+    category: catRegex,
+    subCategory: subRegex,
     isDeleted: false
   });
 
+  // 2. If no exact sub-category match, reuse an existing 'General' or blank sub-category row for this Department + Category
+  if (!categoryDoc) {
+    categoryDoc = await Category.findOne({
+      department: deptRegex,
+      category: catRegex,
+      subCategory: { $in: [/^general$/i, '', null] },
+      isDeleted: false
+    });
+  }
+
+  // 3. Otherwise reuse any existing active row for this Department + Category so no duplicate category row is created
+  if (!categoryDoc) {
+    categoryDoc = await Category.findOne({
+      department: deptRegex,
+      category: catRegex,
+      isDeleted: false
+    });
+  }
+
   if (!categoryDoc) {
     categoryDoc = await Category.create({
-      department: dept,
-      category: cat,
-      subCategory: subCat,
+      department: cleanDept,
+      category: cleanCat,
+      subCategory: cleanSub,
       isListed: true
     });
-  } else if (!categoryDoc.isListed) {
-    categoryDoc.isListed = true;
-    await categoryDoc.save();
+  } else {
+    let needsSave = false;
+    if (!categoryDoc.isListed) {
+      categoryDoc.isListed = true;
+      needsSave = true;
+    }
+    if (
+      cleanSub &&
+      cleanSub.toLowerCase() !== 'general' &&
+      (!categoryDoc.subCategory || categoryDoc.subCategory.toLowerCase() === 'general')
+    ) {
+      categoryDoc.subCategory = cleanSub;
+      needsSave = true;
+    }
+    if (needsSave) {
+      await categoryDoc.save();
+    }
   }
 
   return categoryDoc;
@@ -82,14 +122,27 @@ const resolveOrCreateCategory = async (dept, cat, subCat) => {
 // GET /admin/products/add
 export const getAddProduct = async (req, res) => {
   try {
-    const [activeCategories, draftProducts] = await Promise.all([
+    const [activeCategories, rawDraftProducts] = await Promise.all([
       Category.find({ isDeleted: false, isListed: true }).sort({
         department: 1,
         category: 1,
         subCategory: 1
       }),
-      Product.find({ isDeleted: false, isListed: false }).sort({ createdAt: -1 }).lean()
+      Product.find({
+        isDeleted: false,
+        $or: [
+          { isListed: false },
+          { variants: { $elemMatch: { isDeleted: false, isDraft: true } } }
+        ]
+      })
+        .sort({ createdAt: -1 })
+        .lean()
     ]);
+
+    const draftProducts = rawDraftProducts.map((dp) => ({
+      ...dp,
+      variants: (dp.variants || []).filter((v) => !v.isDeleted)
+    }));
 
     const dbTaxonomy = {};
     activeCategories.forEach((item) => {
@@ -107,7 +160,7 @@ export const getAddProduct = async (req, res) => {
     const oldInput = req.session.oldProductInput || {};
     delete req.session.oldProductInput;
 
-    res.render('admin/addProduct', {
+    return res.render('admin/addProduct', {
       dbTaxonomy,
       hasCategories: activeCategories.length > 0,
       draftProducts,
@@ -118,7 +171,7 @@ export const getAddProduct = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Add Product Error:', error);
-    res.status(500).send('Failed to load Add Product page.');
+    return res.status(500).send('Failed to load Add Product page.');
   }
 };
 
@@ -403,7 +456,7 @@ export const getProductsList = async (req, res) => {
       }
     });
 
-    res.render('admin/productsList', {
+    return res.render('admin/productsList', {
       products: paginatedProducts,
       search,
       statusFilter,
@@ -425,7 +478,7 @@ export const getProductsList = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Products List Error:', error);
-    res.status(500).send('Failed to load Product List.');
+    return res.status(500).send('Failed to load Product List.');
   }
 };
 

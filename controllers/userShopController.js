@@ -61,10 +61,9 @@ export const getShopPage = async (req, res) => {
 
     const wishlistIds = (userDoc?.wishlist || []).map((id) => id.toString());
 
-    const activeCatSet = new Set(
+    const activeDeptCatSet = new Set(
       activeCategories.map(
-        (c) =>
-          `${(c.department || '').trim().toLowerCase()}|${(c.category || '').trim().toLowerCase()}|${(c.subCategory || '').trim().toLowerCase()}`
+        (c) => `${(c.department || '').trim().toLowerCase()}|${(c.category || '').trim().toLowerCase()}`
       )
     );
 
@@ -72,8 +71,8 @@ export const getShopPage = async (req, res) => {
       .map(formatStorefrontProduct)
       .filter((p) => {
         if (!p) return false;
-        const key = `${(p.department || '').trim().toLowerCase()}|${(p.category || '').trim().toLowerCase()}|${(p.subCategory || '').trim().toLowerCase()}`;
-        return activeCatSet.size === 0 || activeCatSet.has(key);
+        const deptCatKey = `${(p.department || '').trim().toLowerCase()}|${(p.category || '').trim().toLowerCase()}`;
+        return activeDeptCatSet.size === 0 || activeDeptCatSet.has(deptCatKey);
       });
 
     // Department counts across all valid products & active categories
@@ -280,15 +279,14 @@ export const getProductDetail = async (req, res) => {
     }
 
     const activeCategories = await Category.find({ isDeleted: false, isListed: true }).lean();
-    const activeCatSet = new Set(
+    const activeDeptCatSet = new Set(
       activeCategories.map(
-        (c) =>
-          `${(c.department || '').trim().toLowerCase()}|${(c.category || '').trim().toLowerCase()}|${(c.subCategory || '').trim().toLowerCase()}`
+        (c) => `${(c.department || '').trim().toLowerCase()}|${(c.category || '').trim().toLowerCase()}`
       )
     );
 
-    const currentCatKey = `${(product.department || '').trim().toLowerCase()}|${(product.category || '').trim().toLowerCase()}|${(product.subCategory || '').trim().toLowerCase()}`;
-    if (!activeCatSet.has(currentCatKey)) {
+    const currentDeptCatKey = `${(product.department || '').trim().toLowerCase()}|${(product.category || '').trim().toLowerCase()}`;
+    if (!activeDeptCatSet.has(currentDeptCatKey)) {
       req.session.shopNotice = 'This product category is currently unavailable.';
       return res.redirect('/shop');
     }
@@ -312,8 +310,8 @@ export const getProductDetail = async (req, res) => {
 
     const isActiveStorefrontItem = (p) => {
       if (!p) return false;
-      const key = `${(p.department || '').trim().toLowerCase()}|${(p.category || '').trim().toLowerCase()}|${(p.subCategory || '').trim().toLowerCase()}`;
-      return activeCatSet.has(key);
+      const key = `${(p.department || '').trim().toLowerCase()}|${(p.category || '').trim().toLowerCase()}`;
+      return activeDeptCatSet.has(key);
     };
 
     const sameCatFormatted = sameCategoryRaw

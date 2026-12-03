@@ -380,7 +380,7 @@
     <!-- TOP BAR WITH IN-PAGE DRAFTS BUTTON -->
     <div class="top-action-bar">
       <a href="/admin/products" class="toolbar-pill-btn" style="text-decoration: none;">← Back to Product List &amp; Variants</a>
-      <button type="button" class="btn-drafts-top" onclick="document.getElementById('draftsModal').classList.add('open')">
+      <button type="button" class="btn-drafts-top" onclick="openDraftsModal()">
         <span>Drafts</span>
         <span class="draft-count" id="draftsCountPill"><%= (typeof draftProducts !== 'undefined' ? draftProducts.length : 0) %></span>
       </button>
@@ -966,31 +966,50 @@
       }
     });
 
+    function openDraftsModal() {
+      clearInlineBanner();
+      document.getElementById('draftsModal').classList.add('open');
+    }
+
     async function publishDraftNow(id) {
-      const res = await fetch(`/admin/products/${id}/publish-draft`, {
-        method: 'PATCH',
-        headers: { 'Accept': 'application/json' }
-      });
-      const data = await res.json();
-      if (data.success) {
-        window.location.href = '/admin/products';
-      } else {
-        showInlineBanner(data.message || 'Could not publish draft.', 'error');
+      try {
+        const res = await fetch(`/admin/products/${id}/publish-draft`, {
+          method: 'PATCH',
+          headers: { 'Accept': 'application/json' }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          window.location.href = '/admin/products';
+        } else {
+          document.getElementById('draftsModal').classList.remove('open');
+          showInlineBanner(data.message || 'Could not publish draft.', 'error');
+        }
+      } catch (err) {
         document.getElementById('draftsModal').classList.remove('open');
+        showInlineBanner('Network error while publishing draft.', 'error');
       }
     }
 
     async function deleteDraftNow(id) {
       if (!confirm('Delete this draft product?')) return;
-      const res = await fetch(`/admin/products/${id}`, {
-        method: 'DELETE',
-        headers: { 'Accept': 'application/json' }
-      });
-      const data = await res.json();
-      if (data.success) {
-        document.getElementById(`draft-card-${id}`).remove();
-        const pill = document.getElementById('draftsCountPill');
-        if (pill) pill.textContent = String(Math.max(0, (parseInt(pill.textContent, 10) || 1) - 1));
+      try {
+        const res = await fetch(`/admin/products/${id}`, {
+          method: 'DELETE',
+          headers: { 'Accept': 'application/json' }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          const card = document.getElementById(`draft-card-${id}`);
+          if (card) card.remove();
+          const pill = document.getElementById('draftsCountPill');
+          if (pill) pill.textContent = String(Math.max(0, (parseInt(pill.textContent, 10) || 1) - 1));
+        } else {
+          document.getElementById('draftsModal').classList.remove('open');
+          showInlineBanner(data.message || 'Could not delete draft.', 'error');
+        }
+      } catch (err) {
+        document.getElementById('draftsModal').classList.remove('open');
+        showInlineBanner('Network error while deleting draft.', 'error');
       }
     }
 

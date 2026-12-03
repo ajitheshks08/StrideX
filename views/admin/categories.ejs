@@ -175,6 +175,29 @@
     }
     .filter-pill.active { background: #2E3132; color: #F8F9FA; }
 
+    .subcat-tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .subcat-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 9999px;
+      background: #F3F4F5;
+      border: 1px solid #E1E3E4;
+      color: #191C1D;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .subcat-empty-text {
+      font-size: 11px;
+      color: #6B7280;
+      font-style: italic;
+    }
+
     .row-actions {
       display: flex;
       justify-content: flex-end;
@@ -476,6 +499,48 @@
         Kids: 'https://images.unsplash.com/photo-1514989940723-e8e51635b782?w=500&q=80'
       };
       const bannerLookup = Object.assign({}, defaultDeptBanners, (typeof deptBannerMap !== 'undefined' && deptBannerMap) ? deptBannerMap : {});
+
+      // Collect sub-categories per department + category
+      const subCatLookup = {};
+      if (typeof subCategories !== 'undefined' && subCategories) {
+        if (Array.isArray(subCategories)) {
+          subCategories.forEach((sc) => {
+            const dKey = `${(sc.department || '').trim().toLowerCase()}|${(sc.category || '').trim().toLowerCase()}`;
+            const label = (sc.subCategory || sc.name || '').trim();
+            if (!dKey || !label || label.toLowerCase() === 'general') return;
+            if (!subCatLookup[dKey]) subCatLookup[dKey] = [];
+            if (!subCatLookup[dKey].some((x) => x.toLowerCase() === label.toLowerCase())) {
+              subCatLookup[dKey].push(label);
+            }
+          });
+        } else if (typeof subCategories === 'object') {
+          Object.entries(subCategories).forEach(([key, list]) => {
+            const items = Array.isArray(list) ? list : [];
+            const dKey = key.trim().toLowerCase();
+            if (!subCatLookup[dKey]) subCatLookup[dKey] = [];
+            items.forEach((sc) => {
+              const label = typeof sc === 'string' ? sc.trim() : (sc?.subCategory || sc?.name || '').trim();
+              if (!label || label.toLowerCase() === 'general') return;
+              if (!subCatLookup[dKey].some((x) => x.toLowerCase() === label.toLowerCase())) {
+                subCatLookup[dKey].push(label);
+              }
+            });
+          });
+        }
+      }
+
+      if (Array.isArray(records)) {
+        records.forEach((rec) => {
+          const dKey = `${(rec.department || '').trim().toLowerCase()}|${(rec.category || '').trim().toLowerCase()}`;
+          const label = (rec.subCategory || '').trim();
+          if (label && label.toLowerCase() !== 'general') {
+            if (!subCatLookup[dKey]) subCatLookup[dKey] = [];
+            if (!subCatLookup[dKey].some((x) => x.toLowerCase() === label.toLowerCase())) {
+              subCatLookup[dKey].push(label);
+            }
+          }
+        });
+      }
     %>
 
     <!-- DISCOVER HEADER -->
@@ -600,7 +665,7 @@
           <thead>
             <tr>
               <th>NO.</th>
-              <th>CATEGORY</th>
+              <th>CATEGORY &amp; SUB-CATEGORIES</th>
               <th>DEPARTMENT</th>
               <th>CREATED DATE</th>
               <th>STATUS</th>
@@ -618,6 +683,8 @@
               <% records.forEach((item, idx) => { %>
                 <% const rowNum = String((currentPage - 1) * 6 + idx + 1).padStart(2, '0'); %>
                 <% const createdStr = new Date(item.createdAt).toLocaleDateString('en-GB').replace(/\//g, '-'); %>
+                <% const pairKey = `${(item.department || '').trim().toLowerCase()}|${(item.category || '').trim().toLowerCase()}`; %>
+                <% const itemSubCats = subCatLookup[pairKey] || []; %>
                 <tr id="cat-row-<%= item._id %>">
                   <td><span class="cust-id-text"><%= rowNum %></span></td>
                   <td>
@@ -626,6 +693,15 @@
                       <% if (item.description) { %>
                         <div class="cust-name-sub"><%= item.description %></div>
                       <% } %>
+                      <div class="subcat-tags-row">
+                        <% if (itemSubCats.length > 0) { %>
+                          <% itemSubCats.forEach((subName) => { %>
+                            <span class="subcat-chip"><%= subName %></span>
+                          <% }) %>
+                        <% } else { %>
+                          <span class="subcat-empty-text">No sub-categories yet</span>
+                        <% } %>
+                      </div>
                     </div>
                   </td>
                   <td><span class="cust-contact-text"><%= item.department %></span></td>
@@ -905,7 +981,8 @@
     const addCategorySelect = document.getElementById('addCategorySelect');
 
     function populateCategoryDropdown(selectEl, deptName, selectedCat = '') {
-      const cats = taxonomyMap[deptName] || [];
+      const rawCats = taxonomyMap[deptName] || [];
+      const cats = Array.isArray(rawCats) ? rawCats : Object.keys(rawCats);
       if (cats.length === 0) {
         selectEl.innerHTML = '<option value="" selected>No categories yet — click + New Category</option>';
         return;
@@ -1142,7 +1219,6 @@
         showCatPageNotice('Network error.', 'error');
       }
     }
-
     if (document.body.dataset.hasOldInput === 'true') {
       document.getElementById('addCategoryModal').classList.add('open');
     }

@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StrideX Admin | Product List & Variants</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
@@ -207,6 +210,66 @@
     .row-action-btn:hover { background: #EDEEEF; color: #191C1D; }
     .row-action-btn.delete:hover { background: #FFDAD6; color: #BA1A1A; }
 
+    /* Pagination Font & Button Styling */
+    .customers-pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #EDEEEF;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .page-nav-btn {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #191C1D;
+      background: #F3F4F5;
+      border: 1px solid #E1E3E4;
+      border-radius: 9999px;
+      padding: 8px 16px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .page-nav-btn:hover {
+      background: #2E3132;
+      border-color: #2E3132;
+      color: #FFC700;
+    }
+    .page-nav-btn.disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .page-numbers-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .page-num-btn {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      color: #4F4632;
+      background: transparent;
+    }
+    .page-num-btn.active {
+      background: #2E3132;
+      color: #FFC700;
+    }
+
     /* Inline Notice Box */
     .inline-page-notice {
       display: none;
@@ -244,6 +307,7 @@
     }
     .modal-overlay.open { display: flex; }
     .studio-modal {
+      position: relative;
       background: #FFFFFF;
       border-radius: 24px;
       padding: 26px 30px;
@@ -255,6 +319,24 @@
       flex-direction: column;
       gap: 15px;
     }
+    .modal-corner-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      border: none;
+      background: #EDEEEF;
+      color: #191C1D;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-corner-close:hover { background: #E1E3E4; }
     .modal-inline-err {
       display: none;
       padding: 10px 14px;
@@ -607,7 +689,7 @@
                                     <% if (v.regularPrice > v.salePrice) { %>
                                       <span style="text-decoration: line-through; margin-left: 4px;">₹<%= v.regularPrice.toLocaleString('en-IN') %></span>
                                     <% } %>
-                                    • <%= v.images.length %> photo(s)
+- <%= v.images.length %> photo(s)
                                   </div>
                                   <div class="variant-mini-gallery">
                                     <% v.images.forEach(im => { %>
@@ -720,17 +802,10 @@
   <!-- ADD / COMPLETE EDIT COLORWAY VARIANT STUDIO MODAL -->
   <div id="variantStudioModal" class="modal-overlay">
     <div class="studio-modal">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
-        <div>
-          <h3 style="font-weight: 900; font-size: 18px; color: #191C1D;" id="variantModalHeading">ADD COLORWAY VARIANT</h3>
-          <p style="font-size: 12px; color: #5F5E5E;" id="variantModalSub">Crop photos one by one (min 3, max 6), pick thumbnail, set prices &amp; UK size stocks.</p>
-        </div>
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <button type="button" id="modalFeaturedBtn" class="btn-featured-toggle" onclick="toggleModalFeaturedBtn()">
-            ☆ Add to Featured Section
-          </button>
-          <button type="button" onclick="document.getElementById('variantStudioModal').classList.remove('open')" style="width: 32px; height: 32px; border-radius: 9999px; border: none; background: #EDEEEF; cursor: pointer;">✕</button>
-        </div>
+      <button type="button" class="modal-corner-close" onclick="document.getElementById('variantStudioModal').classList.remove('open')">✕</button>
+
+      <div style="padding-right: 40px;">
+        <h3 style="font-weight: 900; font-size: 18px; color: #191C1D;" id="variantModalHeading">ADD COLORWAY VARIANT</h3>
       </div>
 
       <div id="variantModalError" class="modal-inline-err"></div>
@@ -746,7 +821,7 @@
         <div>
           <label class="field-lbl">1. COLORWAY PALETTE OR CUSTOM COLOR *</label>
           <div class="swatch-presets" id="presetSwatchesRow" style="margin-bottom: 8px;">
-            <button type="button" class="preset-swatch active" data-name="Black / Volt Yellow" data-hex="#2E3132">● Black / Volt Yellow</button>
+            <button type="button" class="preset-swatch" data-name="Black / Volt Yellow" data-hex="#2E3132">● Black / Volt Yellow</button>
             <button type="button" class="preset-swatch" data-name="Triple White" data-hex="#F3F4F5">○ Triple White</button>
             <button type="button" class="preset-swatch" data-name="Stealth Charcoal" data-hex="#5F5E5E">● Stealth Charcoal</button>
             <button type="button" class="preset-swatch" data-name="Vibrant Blue" data-hex="#1E40AF">● Vibrant Blue</button>
@@ -754,7 +829,7 @@
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 64px; gap: 8px;">
-            <input type="text" id="variantColorName" name="colorName" class="soft-input" value="Black / Volt Yellow" placeholder="Or type custom color name..." />
+            <input type="text" id="variantColorName" name="colorName" class="soft-input" value="" placeholder="Enter colorway setup (e.g. Espresso / Sand Tan)" />
             <input type="color" id="variantColorHex" name="colorHex" value="#2E3132" style="width: 100%; height: 40px; border: none; border-radius: 12px; cursor: pointer;" />
           </div>
         </div>
@@ -763,15 +838,15 @@
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
           <div>
             <label for="variantRegPrice" class="field-lbl">VARIANT REGULAR PRICE (₹) *</label>
-            <input type="number" id="variantRegPrice" name="regularPrice" class="soft-input" />
+            <input type="number" id="variantRegPrice" name="regularPrice" class="soft-input" placeholder="Enter regular price" />
           </div>
           <div>
             <label for="variantSalePrice" class="field-lbl">VARIANT SALE PRICE (₹) *</label>
-            <input type="number" id="variantSalePrice" name="salePrice" class="soft-input" />
+            <input type="number" id="variantSalePrice" name="salePrice" class="soft-input" placeholder="Enter sale price" />
           </div>
         </div>
 
-        <!-- 3. Colorway Photos (One by One Cropping: Min 3, Max 6) -->
+        <!-- 3. Colorway Photos -->
         <div>
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
             <label class="field-lbl" style="margin-bottom: 0;">3. COLORWAY PHOTOS (MIN 3 • MAX 6 • 1:1 CROP) *</label>
@@ -784,9 +859,6 @@
           </div>
           <input type="file" id="rawVariantPicker" accept="image/png,image/jpeg,image/webp" multiple style="display: none;" />
           <input type="file" id="variantImagesInput" name="images" multiple style="display: none;" />
-          <div id="variantImgStatus" style="font-size: 11px; color: #5F5E5E; margin-top: 4px;">
-            Crop photos one by one (minimum 3, maximum 6). Select the radio button under any photo to set the Primary Thumbnail.
-          </div>
           <div id="variantThumbGrid" class="thumb-cards-grid"></div>
         </div>
 
@@ -795,26 +867,20 @@
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
             <label class="field-lbl" style="margin-bottom: 0;">4. AVAILABLE SIZES &amp; STOCK PER SIZE *</label>
             <div style="display: flex; gap: 6px; align-items: center;">
-              <input type="text" id="customSizeInput" class="soft-input" style="width: 105px; height: 30px; font-size: 11px;" placeholder="e.g. UK 12" />
+              <input type="text" id="customSizeInput" class="soft-input" style="width: 105px; height: 30px; font-size: 11px;" placeholder="Enter size (e.g. UK 12)" />
               <button type="button" class="toolbar-pill-btn" style="height: 30px; padding: 0 10px; font-size: 11px;" onclick="addCustomSizeEntry()">+ Add Size</button>
             </div>
           </div>
           <div id="sizeInputsContainer" class="size-inputs-grid"></div>
         </div>
 
-        <!-- Dual Action Footer -->
-        <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #EDEEEF; padding-top: 14px;">
-          <button
-            type="submit"
-            onclick="document.getElementById('variantActionType').value='draft'"
-            style="padding: 10px 20px; border-radius: 9999px; border: 1px solid #D4D4D8; background: #FFFFFF; color: #191C1D; font-size: 12px; font-weight: 700; cursor: pointer;"
-          >Save as Draft</button>
-
+        <!-- Single Action Footer -->
+        <div style="display: flex; justify-content: flex-end; border-top: 1px solid #EDEEEF; padding-top: 14px;">
           <button
             type="submit"
             onclick="document.getElementById('variantActionType').value='publish'"
-            style="padding: 10px 24px; border-radius: 9999px; border: none; background: #2E3132; color: #FFC700; font-size: 12px; font-weight: 700; cursor: pointer;"
-          >Save &amp; Publish Variant</button>
+            style="padding: 10px 26px; border-radius: 9999px; border: none; background: #2E3132; color: #FFC700; font-size: 12px; font-weight: 700; cursor: pointer;"
+          >Save Variant</button>
         </div>
       </form>
     </div>
@@ -823,9 +889,9 @@
   <!-- EDIT BASE PRODUCT MODAL -->
   <div id="editBaseProductModal" class="modal-overlay">
     <div class="studio-modal" style="max-width: 540px;">
-      <div style="display: flex; justify-content: space-between; align-items: center;">
+      <button type="button" class="modal-corner-close" onclick="document.getElementById('editBaseProductModal').classList.remove('open')">✕</button>
+      <div style="padding-right: 40px;">
         <h3 style="font-weight: 900; font-size: 17px;">EDIT BASE PRODUCT DETAILS</h3>
-        <button type="button" onclick="document.getElementById('editBaseProductModal').classList.remove('open')" style="width: 32px; height: 32px; border-radius: 9999px; border: none; background: #EDEEEF; cursor: pointer;">✕</button>
       </div>
       <div id="editBaseModalError" class="modal-inline-err"></div>
       <form id="editBaseProductForm" method="POST" novalidate style="display: flex; flex-direction: column; gap: 12px;">
@@ -873,13 +939,11 @@
 
   <!-- 1:1 FIXED-RATIO CROPPER MODAL -->
   <div id="cropperModal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); z-index: 250; align-items: center; justify-content: center; padding: 20px;">
-    <div style="background: #FFFFFF; border-radius: 24px; padding: 24px; width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 14px;">
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <div>
-          <h3 style="font-weight: 800; font-size: 15px;">CROP PHOTO ONE BY ONE (1:1 • MAX 6)</h3>
-          <p id="cropQueueCounter" style="font-size: 12px; color: #5F5E5E;">Frame the shoe inside the square</p>
-        </div>
-        <button type="button" onclick="cancelCropQueue()" style="width: 30px; height: 30px; border-radius: 9999px; border: none; background: #EDEEEF; cursor: pointer;">✕</button>
+    <div style="position: relative; background: #FFFFFF; border-radius: 24px; padding: 24px; width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 14px;">
+      <button type="button" class="modal-corner-close" onclick="cancelCropQueue()">✕</button>
+      <div style="padding-right: 40px;">
+        <h3 style="font-weight: 800; font-size: 15px;">CROP PHOTO (1:1 • MAX 6)</h3>
+        <p id="cropQueueCounter" style="font-size: 12px; color: #5F5E5E;"></p>
       </div>
       <div style="width: 100%; height: 320px; background: #191C1D; border-radius: 16px; overflow: hidden;">
         <img id="cropperTargetImg" style="max-width: 100%; display: block;" />
@@ -942,15 +1006,7 @@
 
     function syncModalFeaturedButton(isFeatured) {
       const cb = document.getElementById('variantFeaturedCheck');
-      const btn = document.getElementById('modalFeaturedBtn');
       cb.checked = Boolean(isFeatured);
-      btn.classList.toggle('active', cb.checked);
-      btn.textContent = cb.checked ? '★ Added to Featured Section' : '☆ Add to Featured Section';
-    }
-
-    function toggleModalFeaturedBtn() {
-      const cb = document.getElementById('variantFeaturedCheck');
-      syncModalFeaturedButton(!cb.checked);
     }
 
     // Color Presets in Variant Studio
@@ -979,7 +1035,7 @@
 
       container.innerHTML = allSizes.map(sz => {
         const isChecked = existingSizes.length === 0 ? true : existingMap[sz] !== undefined;
-        const stockVal = existingMap[sz] !== undefined ? existingMap[sz] : 15;
+        const stockVal = existingMap[sz] !== undefined ? existingMap[sz] : '';
         return `
           <div class="size-entry-pill">
             <label style="display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; cursor: pointer;">
@@ -987,7 +1043,7 @@
               <span>${sz}</span>
             </label>
             <input type="hidden" name="sizes" value="${sz}" class="sz-hidden" ${isChecked ? '' : 'disabled'} />
-            <input type="number" name="stocks" value="${stockVal}" class="st-num" ${isChecked ? '' : 'disabled'} />
+            <input type="number" name="stocks" value="${stockVal}" placeholder="Qty" class="st-num" ${isChecked ? '' : 'disabled'} />
           </div>
         `;
       }).join('');
@@ -1017,7 +1073,7 @@
           <span>${sz}</span>
         </label>
         <input type="hidden" name="sizes" value="${sz}" class="sz-hidden" />
-        <input type="number" name="stocks" value="10" class="st-num" />
+        <input type="number" name="stocks" value="" placeholder="Qty" class="st-num" />
       `;
       container.appendChild(div);
       input.value = '';
@@ -1147,7 +1203,7 @@
 
       const file = pendingFiles[0];
       document.getElementById('cropQueueCounter').textContent =
-        `Cropping photo ${currentTotal + 1} of max 6 (${pendingFiles.length} in queue) — 1:1 Ratio`;
+        `${currentTotal + 1} / 6`;
       if (cropperInstance) cropperInstance.destroy();
 
       cropperTargetImg.src = URL.createObjectURL(file);
@@ -1206,7 +1262,6 @@
         if (res.ok && data.success !== false) {
           window.location.reload();
         } else {
-          // Preserve modal state & inputs on validation error
           showModalErr('variantModalError', data.message || 'Validation failed. Please check variant fields.');
         }
       } catch (err) {
@@ -1222,10 +1277,13 @@
       selectedThumbIdx = 0;
       syncAllVariantPhotos();
 
+      document.querySelectorAll('.preset-swatch').forEach(b => b.classList.remove('active'));
+      document.getElementById('variantColorName').value = '';
+      document.getElementById('variantColorHex').value = '#2E3132';
       document.getElementById('variantStudioForm').action = `/admin/products/${prodId}/variants/add`;
       document.getElementById('variantModalHeading').textContent = `ADD VARIANT — ${prodName.toUpperCase()}`;
-      document.getElementById('variantRegPrice').value = regPrice;
-      document.getElementById('variantSalePrice').value = salePrice;
+      document.getElementById('variantRegPrice').value = '';
+      document.getElementById('variantSalePrice').value = '';
       syncModalFeaturedButton(false);
       renderSizeStockMatrix(dept);
       document.getElementById('variantStudioModal').classList.add('open');
