@@ -689,7 +689,7 @@
                                     <% if (v.regularPrice > v.salePrice) { %>
                                       <span style="text-decoration: line-through; margin-left: 4px;">₹<%= v.regularPrice.toLocaleString('en-IN') %></span>
                                     <% } %>
-- <%= v.images.length %> photo(s)
+                                    • <%= v.images.length %> photo(s)
                                   </div>
                                   <div class="variant-mini-gallery">
                                     <% v.images.forEach(im => { %>
@@ -776,23 +776,33 @@
       </div>
 
       <!-- Pagination -->
+      <%
+        const safeLimit = typeof limit !== 'undefined' ? limit : 6;
+        const prodPageQuery =
+          `status=${encodeURIComponent(statusFilter)}` +
+          `&department=${encodeURIComponent(departmentFilter)}` +
+          `&category=${encodeURIComponent(categoryFilter)}` +
+          `&sort=${encodeURIComponent(sort)}` +
+          `&limit=${safeLimit}` +
+          (search ? `&search=${encodeURIComponent(search)}` : '');
+      %>
       <div class="customers-pagination">
         <a
-          href="/admin/products?page=<%= currentPage - 1 %>&status=<%= statusFilter %>&sort=<%= sort %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+          href="/admin/products?page=<%= currentPage - 1 %>&<%= prodPageQuery %>"
           class="page-nav-btn <%= currentPage <= 1 ? 'disabled' : '' %>"
         >← Previous</a>
 
         <div class="page-numbers-row">
           <% for (let p = 1; p <= totalPages; p++) { %>
             <a
-              href="/admin/products?page=<%= p %>&status=<%= statusFilter %>&sort=<%= sort %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+              href="/admin/products?page=<%= p %>&<%= prodPageQuery %>"
               class="page-num-btn <%= p === currentPage ? 'active' : '' %>"
             ><%= p %></a>
           <% } %>
         </div>
 
         <a
-          href="/admin/products?page=<%= currentPage + 1 %>&status=<%= statusFilter %>&sort=<%= sort %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+          href="/admin/products?page=<%= currentPage + 1 %>&<%= prodPageQuery %>"
           class="page-nav-btn <%= currentPage >= totalPages ? 'disabled' : '' %>"
         >Next →</a>
       </div>
@@ -874,8 +884,14 @@
           <div id="sizeInputsContainer" class="size-inputs-grid"></div>
         </div>
 
-        <!-- Single Action Footer -->
-        <div style="display: flex; justify-content: flex-end; border-top: 1px solid #EDEEEF; padding-top: 14px;">
+        <!-- Featured & Submit Footer -->
+        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #EDEEEF; padding-top: 14px; gap: 10px; flex-wrap: wrap;">
+          <button
+            type="button"
+            id="variantFeaturedToggleBtn"
+            class="btn-featured-toggle"
+            onclick="toggleModalFeatured()"
+          >☆ Mark as Featured Variant</button>
           <button
             type="submit"
             onclick="document.getElementById('variantActionType').value='publish'"
@@ -1006,7 +1022,18 @@
 
     function syncModalFeaturedButton(isFeatured) {
       const cb = document.getElementById('variantFeaturedCheck');
-      cb.checked = Boolean(isFeatured);
+      const btn = document.getElementById('variantFeaturedToggleBtn');
+      const active = Boolean(isFeatured);
+      if (cb) cb.checked = active;
+      if (btn) {
+        btn.classList.toggle('active', active);
+        btn.textContent = active ? '★ Featured Variant' : '☆ Mark as Featured Variant';
+      }
+    }
+
+    function toggleModalFeatured() {
+      const cb = document.getElementById('variantFeaturedCheck');
+      syncModalFeaturedButton(!cb.checked);
     }
 
     // Color Presets in Variant Studio

@@ -31,6 +31,19 @@ const normalizeVariantEntries = (variants) => {
   return [];
 };
 
+const hasDuplicateVariantName = (variants = [], colorName = '', excludeVariantId = null) => {
+  const target = String(colorName || '').trim().toLowerCase();
+  if (!target) return false;
+
+  return (variants || []).some((v) => {
+    if (!v || v.isDeleted) return false;
+    if (excludeVariantId && v._id && v._id.toString() === excludeVariantId.toString()) {
+      return false;
+    }
+    return String(v.colorName || '').trim().toLowerCase() === target;
+  });
+};
+
 const processUploadedImages = async (files = [], thumbnailIndex = 0) => {
   const processed = [];
   const safeThumbIdx = Math.max(0, Math.min(files.length - 1, parseInt(thumbnailIndex, 10) || 0));
@@ -63,7 +76,6 @@ const resolveOrCreateCategory = async (dept, cat, subCat = '') => {
   const catRegex = new RegExp(`^${escapeRegex(cleanCat)}$`, 'i');
   const subRegex = new RegExp(`^${escapeRegex(cleanSub)}$`, 'i');
 
-  // 1. Exact match on Department + Category + Sub-Category
   let categoryDoc = await Category.findOne({
     department: deptRegex,
     category: catRegex,
@@ -71,7 +83,6 @@ const resolveOrCreateCategory = async (dept, cat, subCat = '') => {
     isDeleted: false
   });
 
-  // 2. If no exact sub-category match, reuse an existing 'General' or blank sub-category row for this Department + Category
   if (!categoryDoc) {
     categoryDoc = await Category.findOne({
       department: deptRegex,
@@ -81,7 +92,6 @@ const resolveOrCreateCategory = async (dept, cat, subCat = '') => {
     });
   }
 
-  // 3. Otherwise reuse any existing active row for this Department + Category so no duplicate category row is created
   if (!categoryDoc) {
     categoryDoc = await Category.findOne({
       department: deptRegex,
@@ -231,6 +241,7 @@ export const postAddProduct = async (req, res) => {
     const baseSku = `STX-${catCode}-${randCode}`;
 
     const builtVariants = [];
+    const seenVariantNames = new Set();
     const saveAsDraft = publishAction === 'draft';
 
     for (const [vKey, vData] of variantEntries) {
@@ -238,6 +249,12 @@ export const postAddProduct = async (req, res) => {
       if (!cleanColor) {
         return fail('Every variant must have a colorway name.');
       }
+
+      const colorKey = cleanColor.toLowerCase();
+      if (seenVariantNames.has(colorKey)) {
+        return fail(`Duplicate variant name "${cleanColor}" is not allowed on the same product.`);
+      }
+      seenVariantNames.add(colorKey);
 
       const vReg = vData.regularPrice !== undefined && vData.regularPrice !== ''
         ? parseFloat(vData.regularPrice)
@@ -395,8 +412,8 @@ export const getProductsList = async (req, res) => {
     const sort = req.query.sort === 'oldest' ? 'oldest' : 'newest';
     const openVariantFor = req.query.openVariantFor || '';
     const expandAll = req.query.expandAll === 'true';
-    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limit = 6;
+    const requestedPage = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.max(1, parseInt(req.query.limit, 10) || 6);
 
     const filter = { isDeleted: false };
 
@@ -443,9 +460,9 @@ export const getProductsList = async (req, res) => {
 
     const filteredCount = processedProducts.length;
     const totalPages = Math.max(1, Math.ceil(filteredCount / limit));
-    const safePage = Math.min(page, totalPages);
-    const safeSkip = (safePage - 1) * limit;
-    const paginatedProducts = processedProducts.slice(safeSkip, safeSkip + limit);
+    const currentPage = Math.min(requestedPage, totalPages);
+    const skip = (currentPage - 1) * limit;
+    const paginatedProducts = processedProducts.slice(skip, skip + limit);
 
     const dbTaxonomy = {};
     activeCategories.forEach((item) => {
@@ -466,8 +483,11 @@ export const getProductsList = async (req, res) => {
       sort,
       openVariantFor,
       expandAll,
-      currentPage: safePage,
+      currentPage,
       totalPages,
+      filteredCount,
+      skip,
+      limit,
       totalAllCount,
       publishedCount,
       unpublishedCount,
@@ -515,6 +535,11 @@ export const postAddVariant = async (req, res) => {
 
     const cleanColor = colorName ? colorName.trim() : '';
     if (!cleanColor) return fail('Please select or enter a colorway name.');
+
+    if (hasDuplicateVariantName(product.variants, cleanColor)) {
+      return fail(`Variant "${cleanColor}" already exists for this product.`);
+    }
+
     if (files.length < 3 || files.length > 6) {
       return fail('Please add between 3 and 6 cropped photos for this colorway variant.');
     }
@@ -635,6 +660,10 @@ export const postEditVariant = async (req, res) => {
     const cleanColor = colorName ? colorName.trim() : '';
     if (!cleanColor) {
       return fail('Colorway name is required.');
+    }
+
+    if (hasDuplicateVariantName(product.variants, cleanColor, variantId)) {
+      return fail(`Variant "${cleanColor}" already exists for this product.`);
     }
 
     const regPrice = parseFloat(regularPrice);

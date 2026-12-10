@@ -23,7 +23,7 @@ export const getCategories = async (req, res) => {
     const status = ['active', 'unlisted'].includes(req.query.status) ? req.query.status : 'all';
     const deptFilter = req.query.department ? req.query.department.trim() : '';
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limit = 6;
+    const limit = Math.max(1, parseInt(req.query.limit, 10) || 6);
 
     const filter = { isDeleted: false };
     if (status === 'active') filter.isListed = true;
@@ -184,15 +184,14 @@ export const postAddCategory = async (req, res) => {
       return fail('Sub-Category must be between 2 and 50 characters.');
     }
 
-    const duplicate = await Category.findOne({
+    const duplicateCategoryName = await Category.findOne({
       department: { $regex: `^${escapeRegex(cleanDept)}$`, $options: 'i' },
       category: { $regex: `^${escapeRegex(cleanCat)}$`, $options: 'i' },
-      subCategory: { $regex: `^${escapeRegex(cleanSub)}$`, $options: 'i' },
       isDeleted: false
     });
 
-    if (duplicate) {
-      return fail(`"${cleanCat}" already exists under ${cleanDept}.`);
+    if (duplicateCategoryName) {
+      return fail(`Category "${cleanCat}" already exists under ${cleanDept}.`);
     }
 
     await Category.create({
@@ -256,16 +255,15 @@ export const postEditCategory = async (req, res) => {
       return fail('Sub-Category must be between 2 and 50 characters.');
     }
 
-    const duplicate = await Category.findOne({
+    const duplicateCategoryName = await Category.findOne({
       _id: { $ne: id },
       department: { $regex: `^${escapeRegex(cleanDept)}$`, $options: 'i' },
       category: { $regex: `^${escapeRegex(cleanCat)}$`, $options: 'i' },
-      subCategory: { $regex: `^${escapeRegex(cleanSub)}$`, $options: 'i' },
       isDeleted: false
     });
 
-    if (duplicate) {
-      return fail(`"${cleanCat}" already exists under ${cleanDept}.`);
+    if (duplicateCategoryName) {
+      return fail(`Category "${cleanCat}" already exists under ${cleanDept}.`);
     }
 
     const updateData = {

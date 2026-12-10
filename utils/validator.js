@@ -1,6 +1,17 @@
 export const isValidEmail = (email) => {
   if (!email || typeof email !== 'string') return false;
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+  const trimmed = email.trim();
+  if (!trimmed || trimmed.length > 254 || trimmed.includes('..')) return false;
+
+  const [localPart, domainPart] = trimmed.split('@');
+  if (!localPart || !domainPart || localPart.length > 64) return false;
+
+  const domainLabels = domainPart.split('.');
+  if (domainLabels.length < 2) return false;
+  const tld = domainLabels[domainLabels.length - 1];
+  if (!tld || tld.length < 2) return false;
+
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed);
 };
 
 export const isValidName = (name) => {

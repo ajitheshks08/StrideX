@@ -25,42 +25,61 @@ export const getHome = async (req, res) => {
 
     const activeCatSet = new Set(
       activeCategories.map(
-        (c) => `${c.department.toLowerCase()}|${c.category.toLowerCase()}|${c.subCategory.toLowerCase()}`
+        (c) => `${(c.department || '').trim().toLowerCase()}|${(c.category || '').trim().toLowerCase()}`
       )
     );
 
-    const storefrontProducts = rawProducts
-      .map((doc) => {
-        const p = doc.toObject();
-        const liveVariants = (p.variants || []).filter(
-          (v) => !v.isDeleted && !v.isDraft && v.isListed && Array.isArray(v.images) && v.images.length > 0
-        );
-        if (liveVariants.length === 0) return null;
+    const storefrontProducts = [];
+    const featuredCards = [];
 
-        const key = `${p.department.toLowerCase()}|${p.category.toLowerCase()}|${p.subCategory.toLowerCase()}`;
-        if (activeCatSet.size > 0 && !activeCatSet.has(key)) return null;
+    rawProducts.forEach((doc) => {
+      const p = doc.toObject();
+      const liveVariants = (p.variants || []).filter(
+        (v) => !v.isDeleted && !v.isDraft && v.isListed && Array.isArray(v.images) && v.images.length > 0
+      );
+      if (liveVariants.length === 0) return;
 
-        const primary = liveVariants[0];
-        const thumb = primary.images.find((im) => im.isThumbnail) || primary.images[0];
-        const regPrice = primary.regularPrice || p.regularPrice;
-        const salePrice = primary.salePrice || p.salePrice || regPrice;
+      const key = `${(p.department || '').trim().toLowerCase()}|${(p.category || '').trim().toLowerCase()}`;
+      if (activeCatSet.size > 0 && !activeCatSet.has(key)) return;
 
-        return {
-          ...p,
-          thumbnailUrl: thumb?.url || '/images/default-category.png',
-          displayRegularPrice: regPrice,
-          displaySalePrice: salePrice,
-          discountPercent: regPrice > salePrice ? Math.round(((regPrice - salePrice) / regPrice) * 100) : 0
-        };
-      })
-      .filter(Boolean);
+      const primary = liveVariants.find((v) => v.isFeatured) || liveVariants[0];
+      const thumb = primary.images.find((im) => im.isThumbnail) || primary.images[0];
+      const regPrice = primary.regularPrice || p.regularPrice;
+      const salePrice = primary.salePrice || p.salePrice || regPrice;
 
-    const featuredProducts = storefrontProducts.filter((p) => p.isFeatured).slice(0, 4);
+      storefrontProducts.push({
+        ...p,
+        thumbnailUrl: thumb?.url || '/images/default-category.png',
+        displayRegularPrice: regPrice,
+        displaySalePrice: salePrice,
+        discountPercent: regPrice > salePrice ? Math.round(((regPrice - salePrice) / regPrice) * 100) : 0
+      });
+
+      liveVariants
+        .filter((v) => v.isFeatured)
+        .forEach((fv) => {
+          const fThumb = fv.images.find((im) => im.isThumbnail) || fv.images[0];
+          const fReg = fv.regularPrice || p.regularPrice;
+          const fSale = fv.salePrice || p.salePrice || fReg;
+
+          featuredCards.push({
+            ...p,
+            name: `${p.name} (${fv.colorName})`,
+            selectedVariantId: fv._id,
+            thumbnailUrl: fThumb?.url || '/images/default-category.png',
+            displayRegularPrice: fReg,
+            displaySalePrice: fSale,
+            discountPercent: fReg > fSale ? Math.round(((fReg - fSale) / fReg) * 100) : 0
+          });
+        });
+    });
+
     const latestProducts = storefrontProducts.slice(0, 8);
+    const featuredProducts = featuredCards.length > 0 ? featuredCards.slice(0, 8) : latestProducts.slice(0, 4);
 
     res.render('user/home', {
       user: req.session.user || null,
-      featuredProducts: featuredProducts.length > 0 ? featuredProducts : latestProducts.slice(0, 4),
+      featuredProducts,
       latestProducts
     });
   } catch (error) {

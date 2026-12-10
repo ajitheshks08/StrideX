@@ -183,6 +183,7 @@ export const postAddToWishlist = async (req, res) => {
   }
 };
 
+
 // DELETE /wishlist/remove/:itemId
 export const deleteWishlistItem = async (req, res) => {
   try {
@@ -211,6 +212,7 @@ export const deleteWishlistItem = async (req, res) => {
 
     await wishlist.save();
 
+                                                                                                                      
     return res.json({
       success: true,
       wishlistCount: wishlist.products.length,
@@ -221,3 +223,12 @@ export const deleteWishlistItem = async (req, res) => {
     return res.status(500).json({ success: false, message: 'Failed to remove item from wishlist.' });
   }
 };
+
+
+
+
+// if(email.req === users.email){
+//   res.status(400).json({ success: false, message: 'This email is already registered' }); 
+// }else{
+//   // the user can proceed 
+// }
