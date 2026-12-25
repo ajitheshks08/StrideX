@@ -2,6 +2,15 @@ import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import User from '../models/User.js';
+import {
+  HTTP_STATUS,
+  SHOP_ERRORS,
+  UI_LABELS
+} from '../utils/errorConstants.js';
+
+const DEFAULT_SHOP_LIMIT = 12;
+const SIMILAR_PRODUCTS_LIMIT = 12;
+const SIMILAR_PRODUCTS_DISPLAY_LIMIT = 4;
 
 const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -48,7 +57,7 @@ export const getShopPage = async (req, res) => {
     const size = req.query.size ? req.query.size.trim() : '';
     const sort = req.query.sort ? req.query.sort.trim() : 'newest';
 
-    const limit = Math.max(1, parseInt(req.query.limit, 10) || 12);
+    const limit = Math.max(1, parseInt(req.query.limit, 10) || DEFAULT_SHOP_LIMIT);
     const requestedPage = Math.max(1, parseInt(req.query.page, 10) || 1);
 
     const userId = req.session?.user?._id || req.session?.user?.id;
@@ -165,7 +174,7 @@ export const getShopPage = async (req, res) => {
       }
     });
 
-    let filtered = deptScopedProducts.filter((p) => {
+    const filtered = deptScopedProducts.filter((p) => {
       if (category && (p.category || '').trim().toLowerCase() !== category.toLowerCase()) return false;
       if (subCategory && (p.subCategory || '').trim().toLowerCase() !== subCategory.toLowerCase()) return false;
 
@@ -253,7 +262,7 @@ export const getShopPage = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Shop Page Error:', error);
-    res.status(500).send('Failed to load catalog.');
+    res.status(HTTP_STATUS.SERVER_ERROR).send(SHOP_ERRORS.LOAD_CATALOG_FAILED);
   }
 };
 
@@ -262,19 +271,19 @@ export const getProductDetail = async (req, res) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      req.session.shopNotice = 'The requested footwear item could not be found.';
+      req.session.shopNotice = SHOP_ERRORS.PRODUCT_NOT_FOUND_NOTICE;
       return res.redirect('/shop');
     }
 
     const rawProduct = await Product.findOne({ _id: id, isDeleted: false, isListed: true });
     if (!rawProduct) {
-      req.session.shopNotice = 'This product is currently unavailable or unlisted.';
+      req.session.shopNotice = SHOP_ERRORS.PRODUCT_UNAVAILABLE_NOTICE;
       return res.redirect('/shop');
     }
 
     const product = formatStorefrontProduct(rawProduct);
     if (!product) {
-      req.session.shopNotice = 'This product has no active variants available right now.';
+      req.session.shopNotice = SHOP_ERRORS.NO_ACTIVE_VARIANTS_NOTICE;
       return res.redirect('/shop');
     }
 
@@ -287,7 +296,7 @@ export const getProductDetail = async (req, res) => {
 
     const currentDeptCatKey = `${(product.department || '').trim().toLowerCase()}|${(product.category || '').trim().toLowerCase()}`;
     if (!activeDeptCatSet.has(currentDeptCatKey)) {
-      req.session.shopNotice = 'This product category is currently unavailable.';
+      req.session.shopNotice = SHOP_ERRORS.CATEGORY_UNAVAILABLE_NOTICE;
       return res.redirect('/shop');
     }
 
@@ -306,7 +315,7 @@ export const getProductDetail = async (req, res) => {
       category: { $regex: `^${escapeRegex((product.category || '').trim())}$`, $options: 'i' }
     })
       .sort({ createdAt: -1 })
-      .limit(12);
+      .limit(SIMILAR_PRODUCTS_LIMIT);
 
     const isActiveStorefrontItem = (p) => {
       if (!p) return false;
@@ -326,18 +335,14 @@ export const getProductDetail = async (req, res) => {
       (p) => (p.department || '').trim().toLowerCase() !== (product.department || '').trim().toLowerCase()
     );
 
-    const similarProducts = [...sameDeptAndCat, ...otherDeptSameCat].slice(0, 4);
+    const similarProducts = [...sameDeptAndCat, ...otherDeptSameCat].slice(0, SIMILAR_PRODUCTS_DISPLAY_LIMIT);
 
     const highlightBullets = product.highlights
       ? product.highlights
           .split(/\r?\n|,|•/)
           .map((s) => s.trim())
           .filter(Boolean)
-      : [
-          'Responsive dual-density cushioning for all-day comfort',
-          'Ultra-breathable engineered upper mesh',
-          'Durable high-traction rubber outsole'
-        ];
+      : UI_LABELS.DEFAULT_HIGHLIGHTS;
 
     res.render('user/productDetail', {
       product,
@@ -348,7 +353,7 @@ export const getProductDetail = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Product Detail Error:', error);
-    req.session.shopNotice = 'Unable to load product details right now.';
+    req.session.shopNotice = SHOP_ERRORS.LOAD_DETAIL_FAILED;
     res.redirect('/shop');
   }
 };

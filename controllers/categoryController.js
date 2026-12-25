@@ -2,6 +2,11 @@ import fs from 'fs';
 import mongoose from 'mongoose';
 import Category from '../models/Category.js';
 import Product from '../models/Product.js';
+import {
+  CATEGORY_ERRORS,
+  CATEGORY_MESSAGES,
+  HTTP_STATUS
+} from '../utils/errorConstants.js';
 
 const removeUploadedFile = (file) => {
   if (file?.path) {
@@ -151,13 +156,13 @@ export const getCategories = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Categories Error:', error);
-    return res.status(500).send('Failed to load categories.');
+    return res.status(HTTP_STATUS.SERVER_ERROR).send(CATEGORY_ERRORS.LOAD_FAILED);
   }
 };
 
 // POST /admin/categories/add
 export const postAddCategory = async (req, res) => {
-  const fail = (msg, status = 400) => {
+  const fail = (msg, status = HTTP_STATUS.BAD_REQUEST) => {
     removeUploadedFile(req.file);
     if (wantsJson(req)) {
       return res.status(status).json({ success: false, message: msg });
@@ -175,13 +180,13 @@ export const postAddCategory = async (req, res) => {
     const cleanDesc = description ? description.trim() : '';
 
     if (!cleanDept || cleanDept.length < 2 || cleanDept.length > 40) {
-      return fail('Please select or enter a valid Department (2–40 characters).');
+      return fail(CATEGORY_ERRORS.INVALID_DEPT);
     }
     if (!cleanCat || cleanCat.length < 2 || cleanCat.length > 50) {
-      return fail('Please select or enter a valid Category (2–50 characters).');
+      return fail(CATEGORY_ERRORS.INVALID_CAT);
     }
     if (cleanSub.length < 2 || cleanSub.length > 50) {
-      return fail('Sub-Category must be between 2 and 50 characters.');
+      return fail(CATEGORY_ERRORS.INVALID_SUBCAT);
     }
 
     const duplicateCategoryName = await Category.findOne({
@@ -191,7 +196,7 @@ export const postAddCategory = async (req, res) => {
     });
 
     if (duplicateCategoryName) {
-      return fail(`Category "${cleanCat}" already exists under ${cleanDept}.`);
+      return fail(CATEGORY_ERRORS.duplicateInDept(cleanCat, cleanDept));
     }
 
     await Category.create({
@@ -203,16 +208,16 @@ export const postAddCategory = async (req, res) => {
       isListed: isListed === 'on' || isListed === 'true' || isListed === true
     });
 
-    const successMsg = `Added "${cleanCat}" under ${cleanDept}!`;
+    const successMsg = CATEGORY_MESSAGES.addedUnderDept(cleanCat, cleanDept);
     if (wantsJson(req)) {
-      return res.status(201).json({ success: true, message: successMsg });
+      return res.status(HTTP_STATUS.CREATED).json({ success: true, message: successMsg });
     }
 
     req.session.successMessage = successMsg;
     return res.redirect('/admin/categories');
   } catch (error) {
     console.error('Add Category Error:', error);
-    return fail('Failed to add category.', 500);
+    return fail(CATEGORY_ERRORS.ADD_FAILED, HTTP_STATUS.SERVER_ERROR);
   }
 };
 
@@ -220,7 +225,7 @@ export const postAddCategory = async (req, res) => {
 export const postEditCategory = async (req, res) => {
   const { id } = req.params;
 
-  const fail = (msg, status = 400) => {
+  const fail = (msg, status = HTTP_STATUS.BAD_REQUEST) => {
     removeUploadedFile(req.file);
     if (wantsJson(req)) {
       return res.status(status).json({ success: false, message: msg });
@@ -231,12 +236,12 @@ export const postEditCategory = async (req, res) => {
 
   try {
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return fail('Invalid category ID.');
+      return fail(CATEGORY_ERRORS.INVALID_ID);
     }
 
     const existing = await Category.findById(id);
     if (!existing || existing.isDeleted) {
-      return fail('Category not found.', 404);
+      return fail(CATEGORY_ERRORS.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
     }
 
     const { department, category, subCategory, description, isListed } = req.body;
@@ -246,13 +251,13 @@ export const postEditCategory = async (req, res) => {
     const cleanDesc = description ? description.trim() : '';
 
     if (!cleanDept || cleanDept.length < 2 || cleanDept.length > 40) {
-      return fail('Department must be between 2 and 40 characters.');
+      return fail(CATEGORY_ERRORS.INVALID_DEPT_RANGE);
     }
     if (!cleanCat || cleanCat.length < 2 || cleanCat.length > 50) {
-      return fail('Category must be between 2 and 50 characters.');
+      return fail(CATEGORY_ERRORS.INVALID_CAT_RANGE);
     }
     if (cleanSub.length < 2 || cleanSub.length > 50) {
-      return fail('Sub-Category must be between 2 and 50 characters.');
+      return fail(CATEGORY_ERRORS.INVALID_SUBCAT);
     }
 
     const duplicateCategoryName = await Category.findOne({
@@ -263,7 +268,7 @@ export const postEditCategory = async (req, res) => {
     });
 
     if (duplicateCategoryName) {
-      return fail(`Category "${cleanCat}" already exists under ${cleanDept}.`);
+      return fail(CATEGORY_ERRORS.duplicateInDept(cleanCat, cleanDept));
     }
 
     const updateData = {
@@ -280,16 +285,16 @@ export const postEditCategory = async (req, res) => {
 
     await Category.findByIdAndUpdate(id, updateData);
 
-    const successMsg = 'Updated successfully!';
+    const successMsg = CATEGORY_MESSAGES.updatedSuccessfully();
     if (wantsJson(req)) {
-      return res.status(200).json({ success: true, message: successMsg });
+      return res.status(HTTP_STATUS.OK).json({ success: true, message: successMsg });
     }
 
     req.session.successMessage = successMsg;
     return res.redirect('/admin/categories');
   } catch (error) {
     console.error('Edit Category Error:', error);
-    return fail('Failed to update category.', 500);
+    return fail(CATEGORY_ERRORS.UPDATE_FAILED, HTTP_STATUS.SERVER_ERROR);
   }
 };
 
@@ -298,25 +303,25 @@ export const toggleCategoryStatus = async (req, res) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ success: false, message: 'Invalid ID.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: CATEGORY_ERRORS.INVALID_RECORD_ID });
     }
 
     const record = await Category.findById(id);
     if (!record || record.isDeleted) {
-      return res.status(404).json({ success: false, message: 'Category not found.' });
+      return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: CATEGORY_ERRORS.NOT_FOUND });
     }
 
     record.isListed = !record.isListed;
     await record.save();
 
-    return res.status(200).json({
+    return res.status(HTTP_STATUS.OK).json({
       success: true,
       isListed: record.isListed,
-      message: `${record.category} is now ${record.isListed ? 'Active' : 'Unlisted'}.`
+      message: CATEGORY_MESSAGES.statusToggled(record.category, record.isListed)
     });
   } catch (error) {
     console.error('Toggle Category Status Error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to update status.' });
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: CATEGORY_ERRORS.STATUS_UPDATE_FAILED });
   }
 };
 
@@ -325,7 +330,7 @@ export const softDeleteCategory = async (req, res) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ success: false, message: 'Invalid ID.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: CATEGORY_ERRORS.INVALID_RECORD_ID });
     }
 
     const deleted = await Category.findOneAndUpdate(
@@ -333,13 +338,13 @@ export const softDeleteCategory = async (req, res) => {
       { isDeleted: true, isListed: false }
     );
     if (!deleted) {
-      return res.status(404).json({ success: false, message: 'Category not found.' });
+      return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: CATEGORY_ERRORS.NOT_FOUND });
     }
 
-    return res.status(200).json({ success: true, message: 'Deleted successfully.' });
+    return res.status(HTTP_STATUS.OK).json({ success: true, message: CATEGORY_MESSAGES.deletedSuccessfully() });
   } catch (error) {
     console.error('Soft Delete Category Error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to delete.' });
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: CATEGORY_ERRORS.DELETE_FAILED });
   }
 };
 
@@ -348,7 +353,7 @@ export const deleteDepartment = async (req, res) => {
   try {
     const deptName = req.params.department ? decodeURIComponent(req.params.department).trim() : '';
     if (!deptName) {
-      return res.status(400).json({ success: false, message: 'Department name is required.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: CATEGORY_ERRORS.DEPT_NAME_REQUIRED });
     }
 
     await Category.updateMany(
@@ -356,9 +361,9 @@ export const deleteDepartment = async (req, res) => {
       { $set: { isDeleted: true, isListed: false } }
     );
 
-    return res.status(200).json({ success: true, message: `Deleted department "${deptName}".` });
+    return res.status(HTTP_STATUS.OK).json({ success: true, message: CATEGORY_MESSAGES.deptDeleted(deptName) });
   } catch (error) {
     console.error('Delete Department Error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to delete department.' });
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: CATEGORY_ERRORS.DEPT_DELETE_FAILED });
   }
 };

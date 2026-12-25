@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX Admin | Order <%= order.orderNumber %></title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/orders-checkout.css" />
+  <link rel="stylesheet" href="/css/admin-layout.css" />
+</head>
+<body class="admin-layout">
+  <%- include('../partials/adminSidebar', { activePage: 'orders', adminEmail }) %>
+
+  <div class="admin-main-shell">
+    <%- include('../partials/adminHeader', { pageTitle: 'Order ' + order.orderNumber }) %>
+
+    <main style="padding:24px;max-width:960px;">
+      <% if (message) { %><div class="alert-success"><%= message %></div><% } %>
+      <% if (error) { %><div class="alert-error"><%= error %></div><% } %>
+
+      <section class="surface-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h2 style="font-size:20px;font-weight:900;">#<%= order.orderNumber %></h2>
+            <div style="font-size:13px;color:#6B7280;">
+              <%= order.shippingAddress.fullName %> • <%= order.shippingAddress.phone %> • <%= order.paymentMethod %> (<%= order.paymentStatus %>)
+            </div>
+          </div>
+          <span class="status-chip"><%= order.orderStatus %></span>
+        </div>
+
+        <% if (allowedTransitions.length > 0) { %>
+          <form action="/admin/orders/<%= order._id %>/status?_method=PATCH" method="POST" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;">
+            <select name="status" class="sort-select" style="height:40px;">
+              <% allowedTransitions.forEach(nextSt => { %>
+                <option value="<%= nextSt %>"><%= nextSt %></option>
+              <% }) %>
+            </select>
+            <input type="text" name="note" class="form-input" style="width:260px;" placeholder="Status note (optional)" />
+            <button type="submit" class="btn-dark-pill">Update Status</button>
+          </form>
+        <% } %>
+
+        <% order.items.forEach(item => { %>
+          <div style="display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid #F3F4F6;margin-top:12px;">
+            <div>
+              <strong><%= item.productName %></strong> (<%= item.colorName %>, <%= item.size %>) × <%= item.quantity %>
+              <div style="font-size:11px;color:#6B7280;">Stock Deducted: <%= item.stockDeducted %> | Restored: <%= item.stockRestored %></div>
+            </div>
+            <strong>₹<%= item.lineTotal.toLocaleString('en-IN') %></strong>
+          </div>
+        <% }) %>
+
+        <% if (order.returnRequest?.status !== 'None') { %>
+          <div style="margin-top:20px;padding-top:16px;border-top:1px solid #E5E7EB;">
+            <h3 class="section-heading-sm">Return Request: <%= order.returnRequest.status %></h3>
+            <p style="font-size:13px;color:#374151;">Reason: <%= order.returnRequest.reason %></p>
+            <form action="/admin/orders/<%= order._id %>/return-review?_method=PATCH" method="POST" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+              <select name="action" class="sort-select" style="height:40px;">
+                <option value="APPROVED">Approve</option>
+                <option value="REJECTED">Reject</option>
+                <option value="COMPLETED">Complete &amp; Restore Stock</option>
+              </select>
+              <input type="text" name="adminNote" class="form-input" style="width:260px;" placeholder="Admin note" />
+              <button type="submit" class="btn-yellow-pill">Review Return</button>
+            </form>
+          </div>
+        <% } %>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

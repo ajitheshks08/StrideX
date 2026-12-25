@@ -6,433 +6,11 @@
   <title>StrideX Admin | Product List & Variants</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@800;900&family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/admin-products-list.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
+  <link rel="stylesheet" href="/css/admin-layout.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
-  <style>
-    .top-filter-bar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-    .status-pills-strip { display: flex; gap: 8px; flex-wrap: wrap; }
-    .status-tab-pill {
-      padding: 8px 16px;
-      border-radius: 9999px;
-      font-size: 12px;
-      font-weight: 700;
-      text-decoration: none;
-      background: #F3F4F5;
-      color: #4F4632;
-    }
-    .status-tab-pill.active { background: #2E3132; color: #F8F9FA; }
-
-    .btn-add-shoe {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 9px 18px;
-      background: #2E3132;
-      color: #F8F9FA;
-      border-radius: 9999px;
-      font-size: 12px;
-      font-weight: 700;
-      text-decoration: none;
-    }
-    .btn-add-shoe span.plus { color: #FFC700; font-size: 16px; }
-
-    .btn-featured-toggle {
-      padding: 8px 16px;
-      border-radius: 9999px;
-      border: 1px solid #E1E3E4;
-      background: #FFFFFF;
-      color: #4F4632;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn-featured-toggle.active {
-      background: #FFC700;
-      border-color: #2E3132;
-      color: #191C1D;
-    }
-
-    .expand-circle-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 9999px;
-      border: none;
-      background: #EDEEEF;
-      color: #191C1D;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .expand-circle-btn.open { background: #2E3132; color: #FFC700; }
-
-    .prod-item-flex { display: flex; align-items: center; gap: 12px; }
-    .prod-thumb-box {
-      width: 54px;
-      height: 54px;
-      border-radius: 12px;
-      background: #F3F4F5;
-      padding: 4px;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 10px;
-      font-weight: 700;
-      color: #9CA3AF;
-    }
-    .prod-thumb-box img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
-    .prod-title-upper { font-weight: 800; font-size: 14px; text-transform: uppercase; color: #191C1D; }
-    .prod-sku-mono { font-family: monospace; font-size: 12px; color: #5F5E5E; margin-top: 2px; }
-
-    /* Expanded Variant Sub-Drawer */
-    .variant-drawer-row { display: none; background: #F3F4F5; }
-    .variant-drawer-row.open { display: table-row; }
-    .variant-drawer-inner { padding: 16px 24px 18px 56px; }
-    .variant-header-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: #5F5E5E;
-    }
-    .btn-add-variant-pill {
-      background: #2E3132;
-      color: #FFC700;
-      border: none;
-      padding: 7px 14px;
-      border-radius: 9999px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .colorway-card {
-      background: #FFFFFF;
-      border-radius: 20px;
-      padding: 14px 18px;
-      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
-      margin-bottom: 10px;
-    }
-    .colorway-card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 10px;
-      border-bottom: 1px solid #EDEEEF;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .color-dot-swatch {
-      width: 16px;
-      height: 16px;
-      border-radius: 9999px;
-      border: 1px solid #D4D4D8;
-      display: inline-block;
-    }
-    .variant-mini-gallery {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      margin-top: 6px;
-    }
-    .variant-mini-gallery img {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      object-fit: cover;
-      border: 1px solid #E1E3E4;
-    }
-    .size-matrix-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-      gap: 8px;
-    }
-    .size-quick-box {
-      background: #F8F9FA;
-      border: 1px solid #EDEEEF;
-      border-radius: 12px;
-      padding: 8px 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
-    .size-dark-badge {
-      padding: 3px 8px;
-      border-radius: 9999px;
-      background: #2E3132;
-      color: #F8F9FA;
-      font-size: 10px;
-      font-weight: 700;
-    }
-    .quick-stock-input {
-      width: 56px;
-      height: 28px;
-      border: 1px solid #D4D4D8;
-      border-radius: 8px;
-      text-align: center;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .badge-draft { background: #FFDF94; color: #594400; padding: 3px 10px; border-radius: 9999px; font-size: 10px; font-weight: 700; }
-    .row-actions { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
-    .row-action-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 9999px;
-      border: none;
-      background: transparent;
-      color: #5F5E5E;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .row-action-btn:hover { background: #EDEEEF; color: #191C1D; }
-    .row-action-btn.delete:hover { background: #FFDAD6; color: #BA1A1A; }
-
-    /* Pagination Font & Button Styling */
-    .customers-pagination {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-top: 20px;
-      padding-top: 16px;
-      border-top: 1px solid #EDEEEF;
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    }
-    .page-nav-btn {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      color: #191C1D;
-      background: #F3F4F5;
-      border: 1px solid #E1E3E4;
-      border-radius: 9999px;
-      padding: 8px 16px;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-    }
-    .page-nav-btn:hover {
-      background: #2E3132;
-      border-color: #2E3132;
-      color: #FFC700;
-    }
-    .page-nav-btn.disabled {
-      opacity: 0.45;
-      pointer-events: none;
-    }
-    .page-numbers-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .page-num-btn {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 12px;
-      font-weight: 700;
-      min-width: 32px;
-      height: 32px;
-      border-radius: 9999px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      text-decoration: none;
-      color: #4F4632;
-      background: transparent;
-    }
-    .page-num-btn.active {
-      background: #2E3132;
-      color: #FFC700;
-    }
-
-    /* Inline Notice Box */
-    .inline-page-notice {
-      display: none;
-      margin-bottom: 14px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .inline-page-notice.error {
-      display: block;
-      background: #FEF2F2;
-      border: 1px solid #FECACA;
-      color: #991B1B;
-    }
-    .inline-page-notice.success {
-      display: block;
-      background: #ECFDF5;
-      border: 1px solid #A7F3D0;
-      color: #065F46;
-    }
-
-    /* Modals */
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(4px);
-      z-index: 120;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      overflow-y: auto;
-    }
-    .modal-overlay.open { display: flex; }
-    .studio-modal {
-      position: relative;
-      background: #FFFFFF;
-      border-radius: 24px;
-      padding: 26px 30px;
-      width: 100%;
-      max-width: 660px;
-      max-height: 92vh;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-    }
-    .modal-corner-close {
-      position: absolute;
-      top: 18px;
-      right: 18px;
-      width: 34px;
-      height: 34px;
-      border-radius: 9999px;
-      border: none;
-      background: #EDEEEF;
-      color: #191C1D;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .modal-corner-close:hover { background: #E1E3E4; }
-    .modal-inline-err {
-      display: none;
-      padding: 10px 14px;
-      border-radius: 12px;
-      background: #FEF2F2;
-      border: 1px solid #FECACA;
-      color: #991B1B;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .field-lbl {
-      display: block;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: #5F5E5E;
-      margin-bottom: 5px;
-    }
-    .soft-input, .soft-select {
-      width: 100%;
-      height: 40px;
-      background: #F3F4F5;
-      border: 1px solid #E1E3E4;
-      border-radius: 12px;
-      padding: 0 12px;
-      font-size: 13px;
-      outline: none;
-    }
-    .swatch-presets { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .preset-swatch {
-      padding: 6px 12px;
-      border-radius: 9999px;
-      border: 1px solid #E1E3E4;
-      background: #FFFFFF;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .preset-swatch.active { background: #2E3132; color: #FFC700; border-color: #2E3132; }
-
-    /* Cropped Thumbnail Grid with "Set as Thumbnail" Tick Box */
-    .thumb-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
-      gap: 10px;
-      margin-top: 8px;
-    }
-    .thumb-select-card {
-      border: 2px solid #E1E3E4;
-      border-radius: 14px;
-      padding: 6px;
-      background: #F8F9FA;
-      position: relative;
-      text-align: center;
-    }
-    .thumb-select-card.is-thumb { border-color: #2E3132; background: rgba(255, 199, 0, 0.14); }
-    .thumb-select-card img { width: 100%; height: 86px; object-fit: cover; border-radius: 9px; display: block; margin-bottom: 6px; }
-    .thumb-tick-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 10px;
-      font-weight: 700;
-      color: #191C1D;
-      cursor: pointer;
-    }
-
-    /* Size & Stock Input Rows */
-    .size-inputs-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
-      gap: 8px;
-    }
-    .size-entry-pill {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #F3F4F5;
-      padding: 6px 10px;
-      border-radius: 12px;
-      gap: 6px;
-    }
-    .size-entry-pill input[type="number"] {
-      width: 58px;
-      height: 28px;
-      border: 1px solid #D4D4D8;
-      border-radius: 8px;
-      text-align: center;
-      font-weight: 700;
-      font-size: 12px;
-    }
-  </style>
 </head>
 <body
   class="admin-dash-body"
@@ -447,8 +25,8 @@
     <!-- SHARED TOP HEADER -->
     <%- include('../partials/adminHeader', { pageTitle: 'Product List & Variants' }) %>
 
-    <% if (message) { %><div class="alert-success" style="margin-bottom: 16px;"><%= message %></div><% } %>
-    <% if (error) { %><div class="alert-error" style="margin-bottom: 16px;"><%= error %></div><% } %>
+    <% if (message) { %><div class="alert-success prod-list-alert"><%= message %></div><% } %>
+    <% if (error) { %><div class="alert-error prod-list-alert"><%= error %></div><% } %>
 
     <div class="admin-card-container">
       <div id="adminListNotice" class="inline-page-notice"></div>
@@ -467,7 +45,7 @@
           </a>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <div class="top-actions-group">
           <button type="button" class="toolbar-pill-btn" onclick="toggleAllVariantDrawers()" id="toggleAllDrawersBtn">
             Expand All Variants
           </button>
@@ -479,17 +57,17 @@
       </div>
 
       <!-- Department / Category & Sort Filter Bar -->
-      <form action="/admin/products" method="GET" id="prodFilterForm" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px;">
+      <form action="/admin/products" method="GET" id="prodFilterForm" class="prod-filter-form">
         <input type="hidden" name="status" value="<%= statusFilter %>" />
 
-        <select name="department" class="toolbar-pill-select" style="height: 36px;" onchange="document.getElementById('prodFilterForm').submit()">
+        <select name="department" class="toolbar-pill-select prod-filter-select" onchange="document.getElementById('prodFilterForm').submit()">
           <option value="all" <%= departmentFilter === 'all' ? 'selected' : '' %>>Department: All</option>
           <% Object.keys(dbTaxonomy).forEach(dept => { %>
             <option value="<%= dept %>" <%= departmentFilter === dept ? 'selected' : '' %>>Department: <%= dept %></option>
           <% }) %>
         </select>
 
-        <select name="category" class="toolbar-pill-select" style="height: 36px;" onchange="document.getElementById('prodFilterForm').submit()">
+        <select name="category" class="toolbar-pill-select prod-filter-select" onchange="document.getElementById('prodFilterForm').submit()">
           <option value="all" <%= categoryFilter === 'all' ? 'selected' : '' %>>Category: All</option>
           <%
             const availableCats = departmentFilter !== 'all'
@@ -501,7 +79,7 @@
           <% }) %>
         </select>
 
-        <select name="sort" class="toolbar-pill-select" style="height: 36px;" onchange="document.getElementById('prodFilterForm').submit()">
+        <select name="sort" class="toolbar-pill-select prod-filter-select" onchange="document.getElementById('prodFilterForm').submit()">
           <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Recently Added</option>
           <option value="oldest" <%= sort === 'oldest' ? 'selected' : '' %>>Oldest First</option>
         </select>
@@ -509,12 +87,11 @@
         <input
           type="text"
           name="search"
-          class="customer-search-input"
-          style="width: 200px; height: 36px;"
+          class="customer-search-input prod-search-input"
           placeholder="Search shoe or SKU..."
           value="<%= search %>"
         />
-        <button type="submit" class="btn-toolbar-search" style="height: 36px;">Search</button>
+        <button type="submit" class="btn-toolbar-search prod-search-btn">Search</button>
 
         <% if (search || statusFilter !== 'all' || departmentFilter !== 'all' || categoryFilter !== 'all' || sort !== 'newest') { %>
           <a href="/admin/products" class="toolbar-pill-btn">✕ Clear</a>
@@ -526,19 +103,19 @@
         <table class="customers-table">
           <thead>
             <tr>
-              <th style="width: 68px; text-align: center;">VARIANTS</th>
+              <th class="prod-center-th">VARIANTS</th>
               <th>SHOE MODEL &amp; SKU</th>
               <th>TAXONOMY</th>
               <th>BASE PRICE</th>
               <th>TOTAL STOCK</th>
               <th>STOREFRONT STATUS</th>
-              <th style="text-align: right;">ACTIONS</th>
+              <th class="prod-right-th">ACTIONS</th>
             </tr>
           </thead>
           <tbody>
             <% if (products.length === 0) { %>
               <tr>
-                <td colspan="7" style="text-align: center; padding: 48px 16px; color: #5F5E5E;">
+                <td colspan="7" class="prod-empty-cell">
                   No products found. Click <strong>+ Add New Product</strong> to create a product with variants.
                 </td>
               </tr>
@@ -551,7 +128,7 @@
                 %>
                 <!-- MASTER PRODUCT ROW -->
                 <tr id="prod-row-<%= prod._id %>">
-                  <td style="text-align: center;">
+                  <td class="prod-center-td">
                     <button
                       type="button"
                       class="expand-circle-btn"
@@ -576,8 +153,8 @@
                   </td>
 
                   <td>
-                    <div style="font-weight: 700; color: #191C1D;"><%= prod.subCategory %></div>
-                    <div style="font-size: 11px; color: #5F5E5E;"><%= prod.department %> → <%= prod.category %></div>
+                    <div class="prod-subcat-label"><%= prod.subCategory %></div>
+                    <div class="prod-dept-cat-label"><%= prod.department %> → <%= prod.category %></div>
                   </td>
 
                   <td>
@@ -585,7 +162,7 @@
                   </td>
 
                   <td>
-                    <div style="font-weight: 700; color: <%= totalPairs === 0 ? '#BA1A1A' : '#191C1D' %>;">
+                    <div class="prod-stock-count <%= totalPairs === 0 ? 'prod-stock-count--empty' : '' %>">
                       <%= totalPairs %> pairs
                     </div>
                   </td>
@@ -650,7 +227,7 @@
 
                 <!-- COLLAPSED COLORWAY VARIANTS & PER-SIZE STOCK SUB-TABLE -->
                 <tr id="variant-drawer-<%= prod._id %>" class="variant-drawer-row">
-                  <td colspan="7" style="padding: 0;">
+                  <td colspan="7" class="variant-drawer-cell">
                     <div class="variant-drawer-inner">
                       <div class="variant-header-bar">
                         <span>❖ COLORWAY VARIANTS (<%= prod.variants.length %>)</span>
@@ -666,7 +243,7 @@
                       </div>
 
                       <% if (prod.variants.length === 0) { %>
-                        <div style="background: #FFFFFF; border-radius: 16px; padding: 20px; text-align: center; font-size: 13px; color: #5F5E5E;">
+                        <div class="variant-empty-box">
                           No colorway variants added yet. Click <strong>⊕ Add Colorway Variant</strong> to upload photos, select sizes, and publish this product.
                         </div>
                       <% } else { %>
@@ -674,43 +251,41 @@
                           <% const vThumb = v.images.find(im => im.isThumbnail) || v.images[0]; %>
                           <div class="colorway-card" id="variant-card-<%= v._id %>">
                             <div class="colorway-card-top">
-                              <div style="display: flex; align-items: center; gap: 12px;">
+                              <div class="colorway-summary">
                                 <% if (vThumb) { %>
-                                  <img src="<%= vThumb.url %>" alt="<%= v.colorName %>" style="width: 48px; height: 48px; border-radius: 10px; object-fit: cover;" />
+                                  <img src="<%= vThumb.url %>" alt="<%= v.colorName %>" class="colorway-thumb" />
                                 <% } %>
                                 <div>
-                                  <div style="display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px;">
+                                  <div class="colorway-title-row">
                                     <span class="color-dot-swatch" style="background: <%= v.colorHex %>;"></span>
                                     <span><%= v.colorName %></span>
                                     <% if (v.isFeatured) { %><span class="badge-draft">★ FEATURED</span><% } %>
                                   </div>
-                                  <div style="font-size: 12px; color: #5F5E5E; margin-top: 2px;">
+                                  <div class="colorway-price-meta">
                                     Price: <strong>₹<%= v.salePrice.toLocaleString('en-IN') %></strong>
                                     <% if (v.regularPrice > v.salePrice) { %>
-                                      <span style="text-decoration: line-through; margin-left: 4px;">₹<%= v.regularPrice.toLocaleString('en-IN') %></span>
+                                      <span class="colorway-strike-price">₹<%= v.regularPrice.toLocaleString('en-IN') %></span>
                                     <% } %>
                                     • <%= v.images.length %> photo(s)
                                   </div>
                                   <div class="variant-mini-gallery">
                                     <% v.images.forEach(im => { %>
-                                      <img src="<%= im.url %>" alt="<%= v.colorName %>" style="<%= im.isThumbnail ? 'border: 2px solid #2E3132;' : '' %>" />
+                                      <img src="<%= im.url %>" alt="<%= v.colorName %>" class="<%= im.isThumbnail ? 'is-thumb-mini' : '' %>" />
                                     <% }) %>
                                   </div>
                                 </div>
                               </div>
 
-                              <div style="display: flex; align-items: center; gap: 8px;">
+                              <div class="colorway-actions-row">
                                 <% if (v.isDraft || !v.isListed) { %>
                                   <span class="badge-draft">DRAFT / HIDDEN</span>
                                 <% } else { %>
                                   <span class="status-pill status-active"><span class="status-pill-dot"></span><span>LIVE</span></span>
                                 <% } %>
 
-                                <!-- Complete Variant Edit Button -->
                                 <button
                                   type="button"
-                                  class="btn-add-variant-pill edit-variant-btn"
-                                  style="background: #F3F4F5; color: #191C1D; border: 1px solid #E1E3E4;"
+                                  class="btn-add-variant-pill btn-edit-variant-pill edit-variant-btn"
                                   title="Edit Colorway Variant Completely"
                                   data-prodid="<%= prod._id %>"
                                   data-prodname="<%= prod.name %>"
@@ -720,7 +295,6 @@
                                   Edit Variant
                                 </button>
 
-                                <!-- Hide / Unhide Variant -->
                                 <button
                                   type="button"
                                   class="row-action-btn"
@@ -730,7 +304,6 @@
                                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                                 </button>
 
-                                <!-- Soft Delete Variant -->
                                 <button
                                   type="button"
                                   class="row-action-btn delete"
@@ -748,9 +321,9 @@
                                 <div class="size-quick-box">
                                   <div>
                                     <span class="size-dark-badge"><%= sz.size %></span>
-                                    <div style="font-family: monospace; font-size: 10px; color: #5F5E5E; margin-top: 3px;"><%= sz.sku %></div>
+                                    <div class="size-sku-sub"><%= sz.sku %></div>
                                   </div>
-                                  <div style="display: flex; align-items: center; gap: 4px;">
+                                  <div class="size-stock-edit-wrap">
                                     <input
                                       type="number"
                                       class="quick-stock-input"
@@ -758,7 +331,7 @@
                                       onchange="quickUpdateStock('<%= prod._id %>', '<%= v._id %>', '<%= sz._id %>', this)"
                                       title="Edit stock & press Enter/Tab"
                                     />
-                                    <span style="font-size: 10px; color: #5F5E5E;">prs</span>
+                                    <span class="size-stock-unit">prs</span>
                                   </div>
                                 </div>
                               <% }) %>
@@ -814,23 +387,22 @@
     <div class="studio-modal">
       <button type="button" class="modal-corner-close" onclick="document.getElementById('variantStudioModal').classList.remove('open')">✕</button>
 
-      <div style="padding-right: 40px;">
-        <h3 style="font-weight: 900; font-size: 18px; color: #191C1D;" id="variantModalHeading">ADD COLORWAY VARIANT</h3>
+      <div class="studio-modal-heading-wrap">
+        <h3 class="studio-modal-heading" id="variantModalHeading">ADD COLORWAY VARIANT</h3>
       </div>
 
       <div id="variantModalError" class="modal-inline-err"></div>
 
-      <form id="variantStudioForm" method="POST" enctype="multipart/form-data" novalidate style="display: flex; flex-direction: column; gap: 14px;">
+      <form id="variantStudioForm" method="POST" enctype="multipart/form-data" novalidate class="studio-form">
         <input type="hidden" name="actionType" id="variantActionType" value="publish" />
         <input type="hidden" name="thumbnailIndex" id="thumbnailIndexInput" value="0" />
         <input type="hidden" name="thumbnailTarget" id="thumbnailTargetInput" value="0" />
-        <input type="checkbox" id="variantFeaturedCheck" name="isFeatured" style="display: none;" />
+        <input type="checkbox" id="variantFeaturedCheck" name="isFeatured" class="hidden-control" />
         <div id="keptImagesHiddenContainer"></div>
 
-        <!-- 1. Color Selection -->
         <div>
           <label class="field-lbl">1. COLORWAY PALETTE OR CUSTOM COLOR *</label>
-          <div class="swatch-presets" id="presetSwatchesRow" style="margin-bottom: 8px;">
+          <div class="swatch-presets" id="presetSwatchesRow">
             <button type="button" class="preset-swatch" data-name="Black / Volt Yellow" data-hex="#2E3132">● Black / Volt Yellow</button>
             <button type="button" class="preset-swatch" data-name="Triple White" data-hex="#F3F4F5">○ Triple White</button>
             <button type="button" class="preset-swatch" data-name="Stealth Charcoal" data-hex="#5F5E5E">● Stealth Charcoal</button>
@@ -838,14 +410,13 @@
             <button type="button" class="preset-swatch" data-name="Crimson Red" data-hex="#B91C1C">● Crimson Red</button>
           </div>
 
-          <div style="display: grid; grid-template-columns: 1fr 64px; gap: 8px;">
+          <div class="color-custom-row">
             <input type="text" id="variantColorName" name="colorName" class="soft-input" value="" placeholder="Enter colorway setup (e.g. Espresso / Sand Tan)" />
-            <input type="color" id="variantColorHex" name="colorHex" value="#2E3132" style="width: 100%; height: 40px; border: none; border-radius: 12px; cursor: pointer;" />
+            <input type="color" id="variantColorHex" name="colorHex" value="#2E3132" class="color-picker-input" />
           </div>
         </div>
 
-        <!-- 2. Variant-Specific Pricing -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="two-col-grid">
           <div>
             <label for="variantRegPrice" class="field-lbl">VARIANT REGULAR PRICE (₹) *</label>
             <input type="number" id="variantRegPrice" name="regularPrice" class="soft-input" placeholder="Enter regular price" />
@@ -856,36 +427,33 @@
           </div>
         </div>
 
-        <!-- 3. Colorway Photos -->
         <div>
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-            <label class="field-lbl" style="margin-bottom: 0;">3. COLORWAY PHOTOS (MIN 3 • MAX 6 • 1:1 CROP) *</label>
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span id="variantPhotoCountBadge" style="font-size: 11px; font-weight: 700; color: #5F5E5E;">0 / 6 photos</span>
-              <button type="button" onclick="triggerVariantPhotoPick()" style="background: #2E3132; color: #FFC700; border: none; padding: 5px 12px; border-radius: 9999px; font-size: 11px; font-weight: 700; cursor: pointer;">
+          <div class="section-header-split">
+            <label class="field-lbl field-lbl--inline">3. COLORWAY PHOTOS (MIN 3 • MAX 6 • 1:1 CROP) *</label>
+            <div class="photo-actions-row">
+              <span id="variantPhotoCountBadge" class="photo-count-badge">0 / 6 photos</span>
+              <button type="button" onclick="triggerVariantPhotoPick()" class="btn-add-crop-sm">
                 + Add &amp; Crop Photo
               </button>
             </div>
           </div>
-          <input type="file" id="rawVariantPicker" accept="image/png,image/jpeg,image/webp" multiple style="display: none;" />
-          <input type="file" id="variantImagesInput" name="images" multiple style="display: none;" />
+          <input type="file" id="rawVariantPicker" accept="image/png,image/jpeg,image/webp" multiple class="hidden-control" />
+          <input type="file" id="variantImagesInput" name="images" multiple class="hidden-control" />
           <div id="variantThumbGrid" class="thumb-cards-grid"></div>
         </div>
 
-        <!-- 4. Size & Stock Matrix -->
         <div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <label class="field-lbl" style="margin-bottom: 0;">4. AVAILABLE SIZES &amp; STOCK PER SIZE *</label>
-            <div style="display: flex; gap: 6px; align-items: center;">
-              <input type="text" id="customSizeInput" class="soft-input" style="width: 105px; height: 30px; font-size: 11px;" placeholder="Enter size (e.g. UK 12)" />
-              <button type="button" class="toolbar-pill-btn" style="height: 30px; padding: 0 10px; font-size: 11px;" onclick="addCustomSizeEntry()">+ Add Size</button>
+          <div class="section-header-split section-header-split--spaced">
+            <label class="field-lbl field-lbl--inline">4. AVAILABLE SIZES &amp; STOCK PER SIZE *</label>
+            <div class="custom-size-row">
+              <input type="text" id="customSizeInput" class="soft-input custom-size-input" placeholder="Enter size (e.g. UK 12)" />
+              <button type="button" class="toolbar-pill-btn btn-add-size-sm" onclick="addCustomSizeEntry()">+ Add Size</button>
             </div>
           </div>
           <div id="sizeInputsContainer" class="size-inputs-grid"></div>
         </div>
 
-        <!-- Featured & Submit Footer -->
-        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #EDEEEF; padding-top: 14px; gap: 10px; flex-wrap: wrap;">
+        <div class="variant-modal-footer">
           <button
             type="button"
             id="variantFeaturedToggleBtn"
@@ -895,7 +463,7 @@
           <button
             type="submit"
             onclick="document.getElementById('variantActionType').value='publish'"
-            style="padding: 10px 26px; border-radius: 9999px; border: none; background: #2E3132; color: #FFC700; font-size: 12px; font-weight: 700; cursor: pointer;"
+            class="btn-save-variant-submit"
           >Save Variant</button>
         </div>
       </form>
@@ -904,18 +472,18 @@
 
   <!-- EDIT BASE PRODUCT MODAL -->
   <div id="editBaseProductModal" class="modal-overlay">
-    <div class="studio-modal" style="max-width: 540px;">
+    <div class="studio-modal studio-modal--narrow">
       <button type="button" class="modal-corner-close" onclick="document.getElementById('editBaseProductModal').classList.remove('open')">✕</button>
-      <div style="padding-right: 40px;">
-        <h3 style="font-weight: 900; font-size: 17px;">EDIT BASE PRODUCT DETAILS</h3>
+      <div class="studio-modal-heading-wrap">
+        <h3 class="studio-modal-heading--sm">EDIT BASE PRODUCT DETAILS</h3>
       </div>
       <div id="editBaseModalError" class="modal-inline-err"></div>
-      <form id="editBaseProductForm" method="POST" novalidate style="display: flex; flex-direction: column; gap: 12px;">
+      <form id="editBaseProductForm" method="POST" novalidate class="studio-form studio-form--compact">
         <div>
           <label class="field-lbl">PRODUCT NAME *</label>
           <input type="text" id="editBaseName" name="name" class="soft-input" />
         </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+        <div class="three-col-grid">
           <div>
             <label class="field-lbl">DEPARTMENT</label>
             <select id="editBaseDept" name="department" class="soft-select"></select>
@@ -930,7 +498,7 @@
             <datalist id="editSubCatDatalist"></datalist>
           </div>
         </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="two-col-grid two-col-grid--tight">
           <div>
             <label class="field-lbl">BASE REGULAR PRICE (₹)</label>
             <input type="number" id="editBaseReg" name="regularPrice" class="soft-input" />
@@ -942,11 +510,11 @@
         </div>
         <div>
           <label class="field-lbl">DESCRIPTION</label>
-          <textarea id="editBaseDesc" name="description" class="soft-input" style="height: 75px; padding-top: 8px;"></textarea>
+          <textarea id="editBaseDesc" name="description" class="soft-input soft-textarea-sm"></textarea>
         </div>
         <div>
           <label class="field-lbl">HIGHLIGHTS</label>
-          <textarea id="editBaseHighlights" name="highlights" class="soft-input" style="height: 60px; padding-top: 8px;"></textarea>
+          <textarea id="editBaseHighlights" name="highlights" class="soft-input soft-textarea-xs"></textarea>
         </div>
         <button type="submit" class="btn-verify-pill">SAVE PRODUCT CHANGES →</button>
       </form>
@@ -954,18 +522,18 @@
   </div>
 
   <!-- 1:1 FIXED-RATIO CROPPER MODAL -->
-  <div id="cropperModal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); z-index: 250; align-items: center; justify-content: center; padding: 20px;">
-    <div style="position: relative; background: #FFFFFF; border-radius: 24px; padding: 24px; width: 100%; max-width: 540px; display: flex; flex-direction: column; gap: 14px;">
+  <div id="cropperModal" class="cropper-overlay">
+    <div class="cropper-box">
       <button type="button" class="modal-corner-close" onclick="cancelCropQueue()">✕</button>
-      <div style="padding-right: 40px;">
-        <h3 style="font-weight: 800; font-size: 15px;">CROP PHOTO (1:1 • MAX 6)</h3>
-        <p id="cropQueueCounter" style="font-size: 12px; color: #5F5E5E;"></p>
+      <div class="studio-modal-heading-wrap">
+        <h3 class="cropper-title">CROP PHOTO (1:1 • MAX 6)</h3>
+        <p id="cropQueueCounter" class="cropper-counter"></p>
       </div>
-      <div style="width: 100%; height: 320px; background: #191C1D; border-radius: 16px; overflow: hidden;">
-        <img id="cropperTargetImg" style="max-width: 100%; display: block;" />
+      <div class="cropper-canvas-wrap">
+        <img id="cropperTargetImg" alt="Variant image cropper" />
       </div>
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <div style="display: flex; gap: 6px;">
+      <div class="cropper-footer-bar">
+        <div class="cropper-zoom-group">
           <button type="button" onclick="cropperInstance && cropperInstance.zoom(0.1)" class="toolbar-pill-btn">+ Zoom</button>
           <button type="button" onclick="cropperInstance && cropperInstance.zoom(-0.1)" class="toolbar-pill-btn">− Zoom</button>
           <button type="button" onclick="cropperInstance && cropperInstance.reset()" class="toolbar-pill-btn">Reset</button>
@@ -983,13 +551,13 @@
       const el = document.getElementById(elId);
       if (!el) return;
       el.textContent = msg;
-      el.style.display = 'block';
+      el.classList.add('visible');
     }
     function clearModalErr(elId) {
       const el = document.getElementById(elId);
       if (!el) return;
       el.textContent = '';
-      el.style.display = 'none';
+      el.classList.remove('visible');
     }
     function showPageNotice(msg, type = 'error') {
       const box = document.getElementById('adminListNotice');
@@ -1036,7 +604,6 @@
       syncModalFeaturedButton(!cb.checked);
     }
 
-    // Color Presets in Variant Studio
     document.getElementById('presetSwatchesRow').addEventListener('click', (e) => {
       const btn = e.target.closest('.preset-swatch');
       if (!btn) return;
@@ -1046,7 +613,6 @@
       document.getElementById('variantColorHex').value = btn.dataset.hex;
     });
 
-    // Build Size & Stock Inputs
     function renderSizeStockMatrix(dept, existingSizes = []) {
       const container = document.getElementById('sizeInputsContainer');
       const basePresets = dept === 'Kids'
@@ -1065,7 +631,7 @@
         const stockVal = existingMap[sz] !== undefined ? existingMap[sz] : '';
         return `
           <div class="size-entry-pill">
-            <label style="display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; cursor: pointer;">
+            <label class="size-entry-label">
               <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSizeEntry(this)" />
               <span>${sz}</span>
             </label>
@@ -1095,7 +661,7 @@
       const div = document.createElement('div');
       div.className = 'size-entry-pill';
       div.innerHTML = `
-        <label style="display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; cursor: pointer;">
+        <label class="size-entry-label">
           <input type="checkbox" checked onchange="toggleSizeEntry(this)" />
           <span>${sz}</span>
         </label>
@@ -1106,7 +672,6 @@
       input.value = '';
     }
 
-    // Unified Photo Gallery State (One-by-one cropping, min 3, max 6)
     const rawVariantPicker = document.getElementById('rawVariantPicker');
     const variantImgInput = document.getElementById('variantImagesInput');
     const variantThumbGrid = document.getElementById('variantThumbGrid');
@@ -1170,8 +735,8 @@
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
+        delBtn.className = 'thumb-remove-btn';
         delBtn.textContent = '✕';
-        delBtn.style.cssText = 'position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:9999px;border:none;background:#BA1A1A;color:#fff;font-size:10px;cursor:pointer;';
         delBtn.onclick = () => {
           existingPhotoUrls.splice(idx, 1);
           syncAllVariantPhotos();
@@ -1204,8 +769,8 @@
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
+        delBtn.className = 'thumb-remove-btn';
         delBtn.textContent = '✕';
-        delBtn.style.cssText = 'position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:9999px;border:none;background:#BA1A1A;color:#fff;font-size:10px;cursor:pointer;';
         delBtn.onclick = () => {
           croppedFiles.splice(fileIdx, 1);
           syncAllVariantPhotos();
@@ -1222,19 +787,18 @@
       const currentTotal = existingPhotoUrls.length + croppedFiles.length;
       if (pendingFiles.length === 0 || currentTotal >= 6) {
         pendingFiles = [];
-        cropperModal.style.display = 'none';
+        cropperModal.classList.remove('open');
         if (cropperInstance) { cropperInstance.destroy(); cropperInstance = null; }
         syncAllVariantPhotos();
         return;
       }
 
       const file = pendingFiles[0];
-      document.getElementById('cropQueueCounter').textContent =
-        `${currentTotal + 1} / 6`;
+      document.getElementById('cropQueueCounter').textContent = `${currentTotal + 1} / 6`;
       if (cropperInstance) cropperInstance.destroy();
 
       cropperTargetImg.src = URL.createObjectURL(file);
-      cropperModal.style.display = 'flex';
+      cropperModal.classList.add('open');
       cropperInstance = new Cropper(cropperTargetImg, {
         aspectRatio: 1 / 1,
         viewMode: 1,
@@ -1255,7 +819,7 @@
 
     function cancelCropQueue() {
       pendingFiles = [];
-      cropperModal.style.display = 'none';
+      cropperModal.classList.remove('open');
       if (cropperInstance) { cropperInstance.destroy(); cropperInstance = null; }
       syncAllVariantPhotos();
     }
@@ -1296,7 +860,6 @@
       }
     });
 
-    // Open Add Variant Modal
     function openAddVariantStudio(prodId, prodName, dept, regPrice, salePrice) {
       clearModalErr('variantModalError');
       existingPhotoUrls = [];
@@ -1322,7 +885,6 @@
       });
     });
 
-    // Open Complete Edit Variant Modal
     document.querySelectorAll('.edit-variant-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         clearModalErr('variantModalError');
@@ -1351,7 +913,6 @@
       if (targetBtn) targetBtn.click();
     }
 
-    // Edit Base Product Modal
     const editBaseDept = document.getElementById('editBaseDept');
     const editBaseCat = document.getElementById('editBaseCat');
     const editBaseSubCat = document.getElementById('editBaseSubCat');
@@ -1421,7 +982,6 @@
       }
     });
 
-    // Per-Size Stock Quick-Edit (PATCH)
     async function quickUpdateStock(prodId, variantId, sizeId, inputEl) {
       inputEl.style.borderColor = '#FFC700';
       try {
@@ -1441,7 +1001,6 @@
       }
     }
 
-    // Toggle Variant Status (PATCH)
     async function toggleVariantStatus(prodId, variantId) {
       const res = await fetch(`/admin/products/${prodId}/variants/${variantId}/toggle-status`, {
         method: 'PATCH',
@@ -1455,7 +1014,6 @@
       }
     }
 
-    // Soft Delete Variant (DELETE)
     async function deleteVariantCard(prodId, variantId, name) {
       if (!confirm(`Delete "${name}" variant?`)) return;
       const res = await fetch(`/admin/products/${prodId}/variants/${variantId}`, {
@@ -1470,7 +1028,6 @@
       }
     }
 
-    // Toggle Master Product Status (PATCH)
     async function toggleProductStatus(prodId) {
       const res = await fetch(`/admin/products/${prodId}/toggle-status`, {
         method: 'PATCH',
@@ -1484,7 +1041,6 @@
       }
     }
 
-    // Soft Delete Master Product (DELETE)
     async function deleteProductRow(prodId, name) {
       if (!confirm(`Delete "${name}"?`)) return;
       const res = await fetch(`/admin/products/${prodId}`, {

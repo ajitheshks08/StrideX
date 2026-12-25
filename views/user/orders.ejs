@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX | My Orders</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/user-account.css" />
+  <link rel="stylesheet" href="/css/orders-checkout.css" />
+</head>
+<body class="account-page">
+  <header class="store-header">
+    <div class="store-header-inner">
+      <a href="/" class="store-logo">STRIDEX</a>
+      <div class="header-actions">
+        <a href="/shop" class="header-icon-btn">Shop</a>
+        <a href="/profile" class="header-icon-btn">Account</a>
+        <a href="/cart" class="header-icon-btn">Cart <span class="cart-badge"><%= typeof cartCount !== 'undefined' ? cartCount : 0 %></span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="account-main">
+    <div class="account-two-col">
+      <aside class="account-card account-sidebar">
+        <div class="sidebar-profile-top">
+          <div class="sidebar-brand-tag">STRIDEX</div>
+          <h2 class="sidebar-hello-name">Hello, <%= user.name %></h2>
+          <div class="sidebar-email-text"><%= user.email %></div>
+        </div>
+        <nav class="account-nav">
+          <a href="/profile?tab=overview" class="account-nav-item account-nav-link">Overview <span>›</span></a>
+          <a href="/orders" class="account-nav-item active account-nav-link">Orders <span>›</span></a>
+          <a href="/profile?tab=returns" class="account-nav-item account-nav-link">Returns &amp; Exchanges <span>›</span></a>
+          <a href="/profile?tab=addresses" class="account-nav-item account-nav-link">Addresses <span>›</span></a>
+          <a href="/profile?tab=credit" class="account-nav-item account-nav-link">Store Credit <span>›</span></a>
+          <a href="/wishlist" class="account-nav-item account-nav-link">Wishlist <span>›</span></a>
+          <a href="/profile?tab=coupons" class="account-nav-item account-nav-link">Coupons &amp; Offers <span>›</span></a>
+          <a href="/profile?tab=referral" class="account-nav-item account-nav-link">Referral <span>›</span></a>
+        </nav>
+      </aside>
+
+      <section class="account-card account-content-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+          <div>
+            <h1 class="panel-title">All Orders</h1>
+            <p class="panel-subtitle"><%= orders.length %> order(s)</p>
+          </div>
+          <form action="/orders" method="GET" style="display:flex;gap:8px;">
+            <input type="text" name="search" class="form-input" style="width:220px;" placeholder="Search order ID or shoe..." value="<%= search %>" />
+            <button type="submit" class="btn-outline-pill">Search</button>
+          </form>
+        </div>
+
+        <div class="order-filter-bar">
+          <% const statuses = ['', 'Pending', 'Confirmed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled']; %>
+          <% statuses.forEach(st => { %>
+            <a href="/orders<%= st ? '?status=' + encodeURIComponent(st) : '' %>" class="pill-filter-btn <%= status === st ? 'active' : '' %>">
+              <%= st || 'All' %>
+            </a>
+          <% }) %>
+        </div>
+
+        <% if (orders.length === 0) { %>
+          <div class="empty-state-card">
+            <h3 class="empty-state-title">No orders found</h3>
+            <a href="/shop" class="btn-pill-white">Shop Footwear</a>
+          </div>
+        <% } else { %>
+          <% orders.forEach(ord => { const first = ord.items[0]; %>
+            <div class="surface-card" style="margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:12px;border-bottom:1px solid #F3F4F6;">
+                <div>
+                  <strong>Order #<%= ord.orderNumber %></strong>
+                  <div style="font-size:12px;color:#6B7280;">
+                    Placed on <%= new Date(ord.createdAt).toLocaleDateString('en-IN') %> • <%= ord.paymentMethod %> (<%= ord.paymentStatus %>)
+                  </div>
+                </div>
+                <span class="status-chip status-chip--<%= ord.orderStatus.toLowerCase().replace(/\s+/g, '-') %>"><%= ord.orderStatus %></span>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;padding-top:14px;">
+                <div style="display:flex;gap:14px;align-items:center;">
+                  <% if (first) { %>
+                    <img src="<%= first.imageUrl %>" alt="<%= first.productName %>" style="width:64px;height:64px;border-radius:10px;object-fit:cover;" />
+                    <div>
+                      <div style="font-weight:700;"><%= first.productName %><%= ord.items.length > 1 ? ` + ${ord.items.length - 1} more` : '' %></div>
+                      <div style="font-size:12px;color:#6B7280;"><%= first.colorName %> | <%= first.size %> • Qty <%= first.quantity %></div>
+                      <div style="font-weight:700;margin-top:2px;">₹<%= ord.pricing.payableAmount.toLocaleString('en-IN') %></div>
+                    </div>
+                  <% } %>
+                </div>
+                <a href="/orders/<%= ord._id %>" class="btn-dark-pill">View Details →</a>
+              </div>
+            </div>
+          <% }) %>
+        <% } %>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

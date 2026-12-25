@@ -1,4 +1,9 @@
 import multer from 'multer';
+import {
+  COMMON_ERRORS,
+  HTTP_STATUS,
+  UI_LABELS
+} from '../utils/errorConstants.js';
 
 const wantsJson = (req) =>
   req.xhr ||
@@ -8,19 +13,19 @@ const wantsJson = (req) =>
 // 1. Catch-All 404 Handler (Unmatched Routes)
 export const notFoundHandler = (req, res, next) => {
   if (wantsJson(req)) {
-    return res.status(404).json({
+    return res.status(HTTP_STATUS.NOT_FOUND).json({
       success: false,
-      message: 'Page not found.'
+      message: COMMON_ERRORS.PAGE_NOT_FOUND
     });
   }
 
   const isAdminRoute = req.originalUrl.startsWith('/admin');
 
-  return res.status(404).render('404', {
-    title: 'Page Not Found',
-    message: `We couldn't find "${req.originalUrl}" on StrideX.`,
+  return res.status(HTTP_STATUS.NOT_FOUND).render('404', {
+    title: UI_LABELS.NOT_FOUND_TITLE,
+    message: COMMON_ERRORS.notFoundRoute(req.originalUrl),
     backUrl: isAdminRoute ? '/admin/users' : '/',
-    backLabel: isAdminRoute ? 'BACK TO ADMIN PORTAL →' : 'RETURN TO STRIDEX HOME →'
+    backLabel: isAdminRoute ? UI_LABELS.BACK_TO_ADMIN : UI_LABELS.RETURN_TO_HOME
   });
 };
 
@@ -34,26 +39,26 @@ export const errorHandler = (err, req, res, next) => {
   if (err instanceof multer.MulterError || err.name === 'MulterError' || err.isImageValidationError) {
     const uploadMsg =
       err.code === 'LIMIT_FILE_SIZE'
-        ? 'Image file is too large. Please upload a smaller image.'
+        ? COMMON_ERRORS.FILE_TOO_LARGE
         : err.code === 'LIMIT_FILE_COUNT'
-        ? 'Too many image files uploaded.'
-        : err.message || 'Invalid image file uploaded.';
+        ? COMMON_ERRORS.TOO_MANY_FILES
+        : err.message || COMMON_ERRORS.INVALID_IMAGE_UPLOAD;
 
     if (wantsJson(req)) {
-      return res.status(400).json({ success: false, message: uploadMsg });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: uploadMsg });
     }
 
     if (req.session) {
       req.session.errorMessage = uploadMsg;
     }
-    return res.status(400).redirect(isAdminRoute ? '/admin/products' : '/');
+    return res.status(HTTP_STATUS.BAD_REQUEST).redirect(isAdminRoute ? '/admin/products' : '/');
   }
 
-  const statusCode = err.status || err.statusCode || 500;
+  const statusCode = err.status || err.statusCode || HTTP_STATUS.SERVER_ERROR;
   const message =
-    process.env.NODE_ENV === 'production' && statusCode >= 500
-      ? 'An unexpected server error occurred. Please try again later.'
-      : err.message || 'Something went wrong!';
+    process.env.NODE_ENV === 'production' && statusCode >= HTTP_STATUS.SERVER_ERROR
+      ? COMMON_ERRORS.UNEXPECTED_SERVER_ERROR
+      : err.message || COMMON_ERRORS.GENERIC_ERROR;
 
   if (wantsJson(req)) {
     return res.status(statusCode).json({
@@ -64,9 +69,9 @@ export const errorHandler = (err, req, res, next) => {
 
   return res.status(statusCode).render('500', {
     statusCode,
-    title: 'Something Went Wrong',
+    title: UI_LABELS.SERVER_ERROR_TITLE,
     message,
     backUrl: isAdminRoute ? '/admin/users' : '/',
-    backLabel: isAdminRoute ? 'BACK TO ADMIN PORTAL →' : 'RETURN TO STRIDEX HOME →'
+    backLabel: isAdminRoute ? UI_LABELS.BACK_TO_ADMIN : UI_LABELS.RETURN_TO_HOME
   });
 };

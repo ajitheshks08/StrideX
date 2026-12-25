@@ -5,6 +5,13 @@ import User from '../models/User.js';
 import Address from '../models/Address.js';
 import sendEmail from '../utils/mailer.js';
 import {
+  AUTH_ERRORS,
+  EMAIL_TEMPLATES,
+  HTTP_STATUS,
+  PROFILE_ERRORS,
+  PROFILE_MESSAGES
+} from '../utils/errorConstants.js';
+import {
   isValidName,
   isValidEmail,
   isValidPhone,
@@ -12,6 +19,9 @@ import {
   isValidOtp,
   isValidPincode
 } from '../utils/validator.js';
+
+const OTP_TTL_MS = 60 * 1000;
+const BCRYPT_SALT_ROUNDS = 10;
 
 const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
 
@@ -77,30 +87,30 @@ export const postEditProfile = async (req, res) => {
 
     if (!isValidName(name)) {
       removeUploadedFile(req.file);
-      return res.status(400).render('user/editProfile', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/editProfile', {
         user,
         oldInput: req.body,
-        error: 'Enter a valid name (2–50 letters only).',
+        error: AUTH_ERRORS.INVALID_NAME,
         message: null
       });
     }
 
     if (!isValidEmail(email)) {
       removeUploadedFile(req.file);
-      return res.status(400).render('user/editProfile', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/editProfile', {
         user,
         oldInput: req.body,
-        error: 'Please enter a valid email address.',
+        error: AUTH_ERRORS.INVALID_EMAIL,
         message: null
       });
     }
 
     if (phone && phone.trim() !== '' && !isValidPhone(phone)) {
       removeUploadedFile(req.file);
-      return res.status(400).render('user/editProfile', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/editProfile', {
         user,
         oldInput: req.body,
-        error: 'Please enter a valid 10-digit mobile number.',
+        error: AUTH_ERRORS.INVALID_PHONE,
         message: null
       });
     }
@@ -110,10 +120,10 @@ export const postEditProfile = async (req, res) => {
       const emailExists = await User.findOne({ email: normalizedEmail });
       if (emailExists) {
         removeUploadedFile(req.file);
-        return res.status(400).render('user/editProfile', {
+        return res.status(HTTP_STATUS.BAD_REQUEST).render('user/editProfile', {
           user,
           oldInput: req.body,
-          error: 'That email is already used by another account.',
+          error: AUTH_ERRORS.EMAIL_USED_BY_OTHER,
           message: null
         });
       }
@@ -134,12 +144,12 @@ export const postEditProfile = async (req, res) => {
       req.session.emailChange = {
         newEmail: normalizedEmail,
         otp,
-        otpExpiry: Date.now() + 60 * 1000
+        otpExpiry: Date.now() + OTP_TTL_MS
       };
 
       await sendEmail(
         normalizedEmail,
-        'StrideX - Verify Your New Email',
+        EMAIL_TEMPLATES.EMAIL_CHANGE_OTP_SUBJECT,
         `<p>Your OTP to confirm your new StrideX email is: <strong>${otp}</strong></p>
          <p>Expires in 60 seconds.</p>`
       );
@@ -147,12 +157,12 @@ export const postEditProfile = async (req, res) => {
       return res.redirect('/profile/verify-email');
     }
 
-    req.session.successMessage = 'Profile updated successfully!';
+    req.session.successMessage = PROFILE_MESSAGES.PROFILE_UPDATED;
     res.redirect('/profile');
   } catch (error) {
     removeUploadedFile(req.file);
     console.error('Edit Profile Error:', error);
-    req.session.errorMessage = 'Failed to update profile.';
+    req.session.errorMessage = PROFILE_ERRORS.UPDATE_FAILED;
     res.redirect('/profile');
   }
 };
@@ -182,19 +192,19 @@ export const postVerifyEmailChange = async (req, res) => {
     if (!emailChange) return res.redirect('/profile');
 
     if (Date.now() > emailChange.otpExpiry) {
-      return res.status(400).render('user/verifyEmailChange', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/verifyEmailChange', {
         newEmail: emailChange.newEmail,
         remainingSeconds: 0,
-        error: 'OTP expired. Please edit your profile again to request a new code.'
+        error: AUTH_ERRORS.EMAIL_CHANGE_OTP_EXPIRED
       });
     }
 
     if (!isValidOtp(otp) || otp !== emailChange.otp) {
       const remainingSeconds = Math.max(0, Math.floor((emailChange.otpExpiry - Date.now()) / 1000));
-      return res.status(400).render('user/verifyEmailChange', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/verifyEmailChange', {
         newEmail: emailChange.newEmail,
         remainingSeconds,
-        error: 'Invalid 6-digit OTP. Please try again.'
+        error: AUTH_ERRORS.INVALID_OTP
       });
     }
 
@@ -202,11 +212,11 @@ export const postVerifyEmailChange = async (req, res) => {
     req.session.user.email = emailChange.newEmail;
     req.session.emailChange = null;
 
-    req.session.successMessage = 'Email updated and verified!';
+    req.session.successMessage = PROFILE_MESSAGES.EMAIL_VERIFIED_UPDATED;
     res.redirect('/profile');
   } catch (error) {
     console.error('Verify Email Change Error:', error);
-    req.session.errorMessage = 'Email verification failed.';
+    req.session.errorMessage = PROFILE_ERRORS.EMAIL_VERIFY_FAILED;
     res.redirect('/profile');
   }
 };
@@ -219,68 +229,68 @@ export const postChangePassword = async (req, res) => {
     if (!user) return res.redirect('/login');
 
     if (!user.password) {
-      return res.status(400).render('user/editProfile', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/editProfile', {
         user,
         oldInput: null,
-        error: 'Google-linked accounts do not have a local password to change.',
+        error: AUTH_ERRORS.GOOGLE_NO_LOCAL_PASSWORD,
         message: null
       });
     }
 
     if (!currentPassword || !newPassword || !confirmPassword) {
-      return res.status(400).render('user/editProfile', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/editProfile', {
         user,
         oldInput: null,
-        error: 'All password fields are required.',
+        error: AUTH_ERRORS.PASSWORD_FIELDS_REQUIRED,
         message: null
       });
     }
 
     const isMatch = await bcrypt.compare(currentPassword, user.password);
     if (!isMatch) {
-      return res.status(400).render('user/editProfile', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/editProfile', {
         user,
         oldInput: null,
-        error: 'Current password is incorrect.',
+        error: AUTH_ERRORS.CURRENT_PASSWORD_INCORRECT,
         message: null
       });
     }
 
     if (!isStrongPassword(newPassword)) {
-      return res.status(400).render('user/editProfile', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/editProfile', {
         user,
         oldInput: null,
-        error: 'New password must be at least 8 characters with uppercase, lowercase, number, and special character.',
+        error: AUTH_ERRORS.WEAK_NEW_PASSWORD,
         message: null
       });
     }
 
     if (newPassword !== confirmPassword) {
-      return res.status(400).render('user/editProfile', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/editProfile', {
         user,
         oldInput: null,
-        error: 'New passwords do not match.',
+        error: AUTH_ERRORS.NEW_PASSWORD_MISMATCH,
         message: null
       });
     }
 
     if (currentPassword === newPassword) {
-      return res.status(400).render('user/editProfile', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/editProfile', {
         user,
         oldInput: null,
-        error: 'New password must be different from your current password.',
+        error: AUTH_ERRORS.SAME_AS_CURRENT_PASSWORD,
         message: null
       });
     }
 
-    user.password = await bcrypt.hash(newPassword, 10);
+    user.password = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
     await user.save();
 
-    req.session.successMessage = 'Password changed successfully!';
+    req.session.successMessage = PROFILE_MESSAGES.PASSWORD_CHANGED;
     res.redirect('/profile/edit');
   } catch (error) {
     console.error('Change Password Error:', error);
-    req.session.errorMessage = 'Failed to change password.';
+    req.session.errorMessage = PROFILE_ERRORS.PASSWORD_CHANGE_FAILED;
     res.redirect('/profile/edit');
   }
 };
@@ -297,12 +307,12 @@ export const postAddAddress = async (req, res) => {
       return res.redirect('/profile');
     };
 
-    if (!isValidName(fullName)) return failValidation('Enter a valid recipient name (2–50 letters).');
-    if (!isValidPhone(phone)) return failValidation('Enter a valid 10-digit phone number.');
+    if (!isValidName(fullName)) return failValidation(PROFILE_ERRORS.INVALID_RECIPIENT_NAME);
+    if (!isValidPhone(phone)) return failValidation(PROFILE_ERRORS.INVALID_PHONE_NUMBER);
     if (!street?.trim() || !city?.trim() || !state?.trim()) {
-      return failValidation('Street, city, and state are required.');
+      return failValidation(PROFILE_ERRORS.ADDRESS_FIELDS_REQUIRED);
     }
-    if (!isValidPincode(pincode)) return failValidation('Enter a valid 6-digit PIN code.');
+    if (!isValidPincode(pincode)) return failValidation(PROFILE_ERRORS.INVALID_PINCODE);
 
     const existingCount = await Address.countDocuments({ userId });
     const makeDefault = isDefault === 'on' || existingCount === 0;
@@ -322,11 +332,11 @@ export const postAddAddress = async (req, res) => {
       isDefault: makeDefault
     });
 
-    req.session.successMessage = 'Address added!';
+    req.session.successMessage = PROFILE_MESSAGES.ADDRESS_ADDED;
     res.redirect('/profile');
   } catch (error) {
     console.error('Add Address Error:', error);
-    req.session.errorMessage = 'Failed to add address.';
+    req.session.errorMessage = PROFILE_ERRORS.ADD_ADDRESS_FAILED;
     res.redirect('/profile');
   }
 };
@@ -336,26 +346,26 @@ export const postEditAddress = async (req, res) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      req.session.errorMessage = 'Invalid address ID.';
+      req.session.errorMessage = PROFILE_ERRORS.INVALID_ADDRESS_ID;
       return res.redirect('/profile');
     }
 
     const { fullName, phone, street, city, state, pincode } = req.body;
 
     if (!isValidName(fullName)) {
-      req.session.errorMessage = 'Enter a valid recipient name (2–50 letters).';
+      req.session.errorMessage = PROFILE_ERRORS.INVALID_RECIPIENT_NAME;
       return res.redirect('/profile');
     }
     if (!isValidPhone(phone)) {
-      req.session.errorMessage = 'Enter a valid 10-digit phone number.';
+      req.session.errorMessage = PROFILE_ERRORS.INVALID_PHONE_NUMBER;
       return res.redirect('/profile');
     }
     if (!street?.trim() || !city?.trim() || !state?.trim()) {
-      req.session.errorMessage = 'Street, city, and state are required.';
+      req.session.errorMessage = PROFILE_ERRORS.ADDRESS_FIELDS_REQUIRED;
       return res.redirect('/profile');
     }
     if (!isValidPincode(pincode)) {
-      req.session.errorMessage = 'Enter a valid 6-digit PIN code.';
+      req.session.errorMessage = PROFILE_ERRORS.INVALID_PINCODE;
       return res.redirect('/profile');
     }
 
@@ -371,11 +381,11 @@ export const postEditAddress = async (req, res) => {
       }
     );
 
-    req.session.successMessage = 'Address updated!';
+    req.session.successMessage = PROFILE_MESSAGES.ADDRESS_UPDATED;
     res.redirect('/profile');
   } catch (error) {
     console.error('Edit Address Error:', error);
-    req.session.errorMessage = 'Failed to update address.';
+    req.session.errorMessage = PROFILE_ERRORS.EDIT_ADDRESS_FAILED;
     res.redirect('/profile');
   }
 };
@@ -384,14 +394,14 @@ export const postEditAddress = async (req, res) => {
 export const deleteAddress = async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ success: false, message: 'Invalid address ID.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: PROFILE_ERRORS.INVALID_ADDRESS_ID });
     }
 
     await Address.findOneAndDelete({ _id: req.params.id, userId: req.session.user.id });
-    res.status(200).json({ success: true, message: 'Address deleted.' });
+    res.status(HTTP_STATUS.OK).json({ success: true, message: PROFILE_MESSAGES.ADDRESS_DELETED });
   } catch (error) {
     console.error('Delete Address Error:', error);
-    res.status(500).json({ success: false, message: 'Failed to delete address.' });
+    res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: PROFILE_ERRORS.DELETE_ADDRESS_FAILED });
   }
 };
 
@@ -399,16 +409,16 @@ export const deleteAddress = async (req, res) => {
 export const setDefaultAddress = async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ success: false, message: 'Invalid address ID.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: PROFILE_ERRORS.INVALID_ADDRESS_ID });
     }
 
     const userId = req.session.user.id;
     await Address.updateMany({ userId }, { $set: { isDefault: false } });
     await Address.findOneAndUpdate({ _id: req.params.id, userId }, { $set: { isDefault: true } });
 
-    res.status(200).json({ success: true, message: 'Default address updated!' });
+    res.status(HTTP_STATUS.OK).json({ success: true, message: PROFILE_MESSAGES.DEFAULT_ADDRESS_UPDATED });
   } catch (error) {
     console.error('Default Address Error:', error);
-    res.status(500).json({ success: false, message: 'Failed to set default address.' });
+    res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: PROFILE_ERRORS.DEFAULT_ADDRESS_FAILED });
   }
 };

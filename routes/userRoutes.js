@@ -7,6 +7,7 @@ import { authLimiter, otpLimiter } from '../middlewares/rateLimitMiddleware.js';
 import { getShopPage, getProductDetail } from '../controllers/userShopController.js';
 import * as cartController from '../controllers/cartController.js';
 import * as wishlistController from '../controllers/wishlistController.js';
+import * as orderController from '../controllers/orderController.js';
 
 const router = express.Router();
 
@@ -61,5 +62,22 @@ router.delete('/cart/remove/:itemId', isUserLoggedIn, cartController.deleteCartI
 router.get('/wishlist', isUserLoggedIn, wishlistController.getWishlistPage);
 router.post(['/wishlist/add', '/wishlist/toggle'], wishlistController.postAddToWishlist);
 router.delete('/wishlist/remove/:itemId', isUserLoggedIn, wishlistController.deleteWishlistItem);
+
+// Checkout & Razorpay (Test Mode)
+router.get('/checkout', isUserLoggedIn, orderController.getCheckoutPage);
+router.post('/checkout/apply-coupon', isUserLoggedIn, orderController.applyCheckoutCoupon);
+router.post('/checkout/place-order', isUserLoggedIn, orderController.placeOrder);
+router.post('/checkout/razorpay/verify', isUserLoggedIn, orderController.verifyRazorpayPayment);
+router.post('/checkout/razorpay/failed', isUserLoggedIn, orderController.markRazorpayPaymentFailed);
+router.get('/checkout/success/:orderId', isUserLoggedIn, orderController.getOrderSuccessPage);
+router.get('/checkout/failed/:orderId', isUserLoggedIn, orderController.getOrderFailedPage);
+
+// User Order Management
+router.get('/orders', isUserLoggedIn, orderController.getUserOrders);
+router.get('/orders/:orderId', isUserLoggedIn, orderController.getUserOrderDetail);
+router.post('/orders/:orderId/retry-razorpay', isUserLoggedIn, orderController.retryRazorpayPayment);
+router.post('/orders/:orderId/cancel', isUserLoggedIn, orderController.cancelUserOrder);
+router.post('/orders/:orderId/return', isUserLoggedIn, orderController.requestOrderReturn);
+router.get('/orders/:orderId/invoice', isUserLoggedIn, orderController.downloadOrderInvoice);
 
 export default router;

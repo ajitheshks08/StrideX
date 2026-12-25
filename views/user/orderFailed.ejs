@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX | Payment Failed</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/orders-checkout.css" />
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body class="store-page">
+  <header class="store-header">
+    <div class="store-header-inner">
+      <a href="/" class="store-logo">STRIDEX</a>
+      <div class="header-actions">
+        <a href="/orders" class="header-icon-btn">Orders</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="orders-page-shell" style="max-width:760px;">
+    <section class="surface-card" style="text-align:center;">
+      <span class="status-chip status-chip--failed">Payment Failed</span>
+      <h1 style="font-size:28px;font-weight:900;margin:12px 0 6px;">We Couldn't Confirm Your Payment</h1>
+      <p style="color:#6B7280;margin-bottom:18px;">
+        Order <strong><%= order.orderNumber %></strong> is saved without duplicates. <%= order.razorpay?.lastError || '' %>
+      </p>
+
+      <div id="retryFeedback" class="inline-feedback"></div>
+
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px;">
+        <button type="button" class="btn-yellow-pill" onclick="retryPayment('<%= order._id %>')">Retry Razorpay Payment</button>
+        <a href="/orders/<%= order._id %>" class="btn-outline-pill">View Order</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    async function retryPayment(orderId) {
+      const res = await fetch(`/orders/${orderId}/retry-razorpay`, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        const el = document.getElementById('retryFeedback');
+        el.textContent = data.message || 'Retry unavailable.';
+        el.className = 'inline-feedback error';
+        return;
+      }
+
+      const rzp = new window.Razorpay({
+        key: data.keyId,
+        amount: data.amount,
+        currency: data.currency,
+        name: 'StrideX',
+        description: `Retry Order ${data.orderNumber}`,
+        order_id: data.razorpayOrderId,
+        prefill: data.customer,
+        handler: async function (response) {
+          const vRes = await fetch('/checkout/razorpay/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+              orderId: data.orderId,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature
+            })
+          });
+          const vData = await vRes.json().catch(() => ({}));
+          window.location.href = vData.redirectUrl || `/checkout/failed/${data.orderId}`;
+        }
+      });
+      rzp.open();
+    }
+  </script>
+</body>
+</html>

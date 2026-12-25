@@ -3,6 +3,11 @@ import Wishlist from '../models/Wishlist.js';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import User from '../models/User.js';
+import {
+  HTTP_STATUS,
+  WISHLIST_ERRORS,
+  WISHLIST_MESSAGES
+} from '../utils/errorConstants.js';
 
 // GET /wishlist
 export const getWishlistPage = async (req, res) => {
@@ -69,7 +74,7 @@ export const getWishlistPage = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Wishlist Error:', error);
-    res.status(500).send('Failed to load wishlist.');
+    res.status(HTTP_STATUS.SERVER_ERROR).send(WISHLIST_ERRORS.LOAD_FAILED);
   }
 };
 
@@ -77,10 +82,10 @@ export const getWishlistPage = async (req, res) => {
 export const postAddToWishlist = async (req, res) => {
   try {
     if (!req.session?.user?.id) {
-      return res.status(401).json({
+      return res.status(HTTP_STATUS.UNAUTHORIZED).json({
         success: false,
         redirect: '/login',
-        message: 'Please sign in to save items to your wishlist.'
+        message: WISHLIST_ERRORS.SIGN_IN_REQUIRED
       });
     }
 
@@ -88,12 +93,12 @@ export const postAddToWishlist = async (req, res) => {
     const { productId, variantId, size } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(productId)) {
-      return res.status(400).json({ success: false, message: 'Invalid product selected.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: WISHLIST_ERRORS.INVALID_PRODUCT });
     }
 
     const product = await Product.findOne({ _id: productId, isDeleted: false, isListed: true });
     if (!product) {
-      return res.status(404).json({ success: false, message: 'This product is currently unavailable.' });
+      return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: WISHLIST_ERRORS.PRODUCT_UNAVAILABLE });
     }
 
     const activeCategory = await Category.findOne({
@@ -104,24 +109,24 @@ export const postAddToWishlist = async (req, res) => {
       isListed: true
     });
     if (!activeCategory) {
-      return res.status(400).json({ success: false, message: 'This product category is currently unavailable.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: WISHLIST_ERRORS.CATEGORY_UNAVAILABLE });
     }
 
     const liveVariants = (product.variants || []).filter(
       (v) => !v.isDeleted && !v.isDraft && v.isListed
     );
     if (liveVariants.length === 0) {
-      return res.status(400).json({ success: false, message: 'No active colorways available for this product.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: WISHLIST_ERRORS.NO_ACTIVE_VARIANTS });
     }
 
     let resolvedVariant = liveVariants[0];
     if (variantId) {
       if (!mongoose.Types.ObjectId.isValid(variantId)) {
-        return res.status(400).json({ success: false, message: 'Invalid colorway variant selected.' });
+        return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: WISHLIST_ERRORS.INVALID_VARIANT });
       }
       const found = liveVariants.find((v) => v._id.toString() === variantId.toString());
       if (!found) {
-        return res.status(400).json({ success: false, message: 'Selected colorway is unavailable.' });
+        return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: WISHLIST_ERRORS.COLORWAY_UNAVAILABLE });
       }
       resolvedVariant = found;
     }
@@ -130,7 +135,7 @@ export const postAddToWishlist = async (req, res) => {
     if (normalizedSize) {
       const validSize = (resolvedVariant.sizes || []).find((s) => s.size === normalizedSize);
       if (!validSize) {
-        return res.status(400).json({ success: false, message: 'Selected UK size is invalid for this colorway.' });
+        return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: WISHLIST_ERRORS.INVALID_SIZE });
       }
     }
 
@@ -150,14 +155,12 @@ export const postAddToWishlist = async (req, res) => {
     });
 
     if (isExactDuplicate) {
-      return res.status(400).json({
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({
         success: false,
         alreadyExists: true,
         saved: true,
         wishlistCount: wishlist.products.length,
-        message: normalizedSize
-          ? `Already added: ${product.name} (${resolvedVariant.colorName}, ${normalizedSize}) is already in your wishlist.`
-          : `Already added: ${product.name} (${resolvedVariant.colorName}) is already in your wishlist.`
+        message: WISHLIST_ERRORS.alreadyExistsMessage(product.name, resolvedVariant.colorName, normalizedSize)
       });
     }
 
@@ -169,66 +172,57 @@ export const postAddToWishlist = async (req, res) => {
 
     await wishlist.save();
 
-    return res.json({
+    return res.status(HTTP_STATUS.OK).json({
       success: true,
       saved: true,
       wishlistCount: wishlist.products.length,
-      message: normalizedSize
-        ? `Added ${product.name} (${resolvedVariant.colorName}, ${normalizedSize}) to your wishlist!`
-        : `Added ${product.name} (${resolvedVariant.colorName}) to your wishlist!`
+      message: WISHLIST_MESSAGES.addedToWishlist(product.name, resolvedVariant.colorName, normalizedSize)
     });
   } catch (error) {
     console.error('Add To Wishlist Error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to add item to wishlist.' });
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: WISHLIST_ERRORS.ADD_FAILED });
   }
 };
-
 
 // DELETE /wishlist/remove/:itemId
 export const deleteWishlistItem = async (req, res) => {
   try {
     if (!req.session?.user?.id) {
-      return res.status(401).json({ success: false, redirect: '/login', message: 'Please sign in first.' });
+      return res.status(HTTP_STATUS.UNAUTHORIZED).json({
+        success: false,
+        redirect: '/login',
+        message: WISHLIST_ERRORS.SIGN_IN_FIRST
+      });
     }
 
     const userId = req.session.user.id;
     const { itemId } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(itemId)) {
-      return res.status(400).json({ success: false, message: 'Invalid wishlist item.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: WISHLIST_ERRORS.INVALID_ITEM });
     }
 
     const wishlist = await Wishlist.findOne({ userId });
     if (!wishlist) {
-      return res.status(404).json({ success: false, message: 'Wishlist not found.' });
+      return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: WISHLIST_ERRORS.WISHLIST_NOT_FOUND });
     }
 
     const beforeCount = wishlist.products.length;
     wishlist.products = wishlist.products.filter((p) => p._id.toString() !== itemId);
 
     if (wishlist.products.length === beforeCount) {
-      return res.status(404).json({ success: false, message: 'Item was not found in your wishlist.' });
+      return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: WISHLIST_ERRORS.ITEM_NOT_FOUND });
     }
 
     await wishlist.save();
 
-                                                                                                                      
-    return res.json({
+    return res.status(HTTP_STATUS.OK).json({
       success: true,
       wishlistCount: wishlist.products.length,
-      message: 'Removed from your wishlist.'
+      message: WISHLIST_MESSAGES.removedFromWishlist()
     });
   } catch (error) {
     console.error('Remove Wishlist Item Error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to remove item from wishlist.' });
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: WISHLIST_ERRORS.REMOVE_FAILED });
   }
 };
-
-
-
-
-// if(email.req === users.email){
-//   res.status(400).json({ success: false, message: 'This email is already registered' }); 
-// }else{
-//   // the user can proceed 
-// }

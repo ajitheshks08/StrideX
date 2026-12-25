@@ -1,0 +1,50 @@
+<aside class="account-card account-sidebar">
+  <div class="sidebar-profile-top">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+      <div>
+        <div class="sidebar-brand-tag">STRIDEX</div>
+        <h2 class="sidebar-hello-name">Hello, <%= typeof user !== 'undefined' && user && user.name ? user.name.split(' ')[0] : 'Customer' %></h2>
+      </div>
+      <div class="sidebar-avatar-badge" style="width:44px;height:44px;border-radius:9999px;background:#111111;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:800;border:2px solid rgba(251,191,36,0.35);">
+        <%= typeof user !== 'undefined' && user && user.name ? user.name.charAt(0).toUpperCase() : 'U' %>
+      </div>
+    </div>
+    <div class="sidebar-email-text"><%= typeof user !== 'undefined' && user ? user.email : '' %></div>
+    <div style="font-size:12px;color:#9CA3AF;margin-top:2px;">Manage orders, returns, wishlist &amp; more.</div>
+  </div>
+
+  <nav class="account-nav" aria-label="Account navigation">
+    <a href="/profile?tab=overview" class="account-nav-item account-nav-link <%= activeTab === 'overview' ? 'active' : '' %>">
+      <span>Overview</span><span>›</span>
+    </a>
+    <a href="/orders" class="account-nav-item account-nav-link <%= activeTab === 'orders' ? 'active' : '' %>">
+      <span>Orders</span><span>›</span>
+    </a>
+    <a href="/profile?tab=returns" class="account-nav-item account-nav-link <%= activeTab === 'returns' ? 'active' : '' %>">
+      <span>Returns &amp; Exchanges</span><span>›</span>
+    </a>
+    <a href="/profile?tab=addresses" class="account-nav-item account-nav-link <%= activeTab === 'addresses' ? 'active' : '' %>">
+      <span>Addresses</span><span>›</span>
+    </a>
+    <a href="/profile?tab=credit" class="account-nav-item account-nav-link <%= activeTab === 'credit' ? 'active' : '' %>">
+      <span>Store Credit</span><span>›</span>
+    </a>
+    <a href="/wishlist" class="account-nav-item account-nav-link <%= activeTab === 'wishlist' ? 'active' : '' %>">
+      <span>Wishlist</span><span>›</span>
+    </a>
+    <a href="/profile?tab=coupons" class="account-nav-item account-nav-link <%= activeTab === 'coupons' ? 'active' : '' %>">
+      <span>Coupons &amp; Offers</span><span>›</span>
+    </a>
+    <a href="/profile?tab=referral" class="account-nav-item account-nav-link <%= activeTab === 'referral' ? 'active' : '' %>">
+      <span>Referral</span><span>›</span>
+    </a>
+
+    <div style="height:1px;background:#F3F4F6;margin:10px 0;"></div>
+
+    <form action="/logout" method="POST" style="margin:0;">
+      <button type="submit" class="account-nav-item account-nav-link" style="width:100%;background:transparent;border:none;color:#DC2626;cursor:pointer;">
+        <span>Log out</span><span>›</span>
+      </button>
+    </form>
+  </nav>
+</aside>

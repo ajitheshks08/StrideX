@@ -4,6 +4,7 @@ import * as adminController from '../controllers/adminController.js';
 import { isAdminLoggedIn } from '../middlewares/authMiddleware.js';
 import { authLimiter, otpLimiter } from '../middlewares/rateLimitMiddleware.js';
 import upload from '../middlewares/upload.js';
+import { COMMON_ERRORS, HTTP_STATUS } from '../utils/errorConstants.js';
 import {
   getCategories,
   postAddCategory,
@@ -27,6 +28,7 @@ import {
   publishDraftProduct
 } from '../controllers/productController.js';
 
+const MAX_VARIANT_IMAGES = 6;
 const router = express.Router();
 
 const handleUpload = (mw) => (req, res, next) => {
@@ -35,8 +37,8 @@ const handleUpload = (mw) => (req, res, next) => {
 
     const message =
       err instanceof multer.MulterError && err.code === 'LIMIT_FILE_COUNT'
-        ? 'Too many files uploaded. Maximum 6 photos allowed per colorway variant.'
-        : err.message || 'File upload failed.';
+        ? COMMON_ERRORS.TOO_MANY_VARIANT_FILES
+        : err.message || COMMON_ERRORS.UPLOAD_FAILED;
 
     const wantsJson =
       req.xhr ||
@@ -44,7 +46,7 @@ const handleUpload = (mw) => (req, res, next) => {
       req.headers['x-requested-with'] === 'XMLHttpRequest';
 
     if (wantsJson) {
-      return res.status(400).json({ success: false, message });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message });
     }
 
     req.session.errorMessage = message;
@@ -94,9 +96,23 @@ router.patch('/products/:id/toggle-status', isAdminLoggedIn, toggleProductStatus
 router.delete('/products/:id', isAdminLoggedIn, softDeleteProduct);
 
 // Colorway Variants & Per-Size Stock Management
-router.post('/products/:id/variants/add', isAdminLoggedIn, handleUpload(upload.array('images', 6)), postAddVariant);
-router.post('/products/:id/variants/edit/:variantId', isAdminLoggedIn, handleUpload(upload.array('images', 6)), postEditVariant);
-router.patch('/products/:id/variants/edit/:variantId', isAdminLoggedIn, handleUpload(upload.array('images', 6)), postEditVariant);
+router.post(
+  '/products/:id/variants/add',
+  isAdminLoggedIn,
+  handleUpload(upload.array('images', MAX_VARIANT_IMAGES)),
+  postAddVariant
+);
+router.post(
+  '/products/:id/variants/edit/:variantId',
+  isAdminLoggedIn,
+  handleUpload(upload.array('images', MAX_VARIANT_IMAGES)),
+  postEditVariant
+);
+router.patch(
+  '/products/:id/variants/edit/:variantId',
+  isAdminLoggedIn,
+   postEditVariant
+);
 router.patch('/products/:id/variants/:variantId/stock', isAdminLoggedIn, quickUpdateVariantStock);
 router.patch('/products/:id/variants/:variantId/toggle-status', isAdminLoggedIn, toggleVariantStatus);
 router.delete('/products/:id/variants/:variantId', isAdminLoggedIn, softDeleteVariant);

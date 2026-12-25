@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX Admin | Orders</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/orders-checkout.css" />
+  <link rel="stylesheet" href="/css/admin-layout.css" />
+</head>
+<body class="admin-layout">
+  <%- include('../partials/adminSidebar', { activePage: 'orders', adminEmail }) %>
+
+  <div class="admin-main-shell">
+    <%- include('../partials/adminHeader', { pageTitle: 'Orders' }) %>
+
+    <main style="padding:24px;">
+      <div class="surface-card">
+        <% if (message) { %><div class="alert-success"><%= message %></div><% } %>
+        <% if (error) { %><div class="alert-error"><%= error %></div><% } %>  
+
+        <div class="order-filter-bar">
+          <% ['all', 'Pending', 'Confirmed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'].forEach(st => { %>
+            <a href="/admin/orders?status=<%= st %>&sort=<%= sort %>" class="pill-filter-btn <%= statusFilter === st ? 'active' : '' %>">
+              <%= st === 'all' ? 'All Orders' : st %>
+            </a>
+          <% }) %>
+          <a href="/admin/orders?returnStatus=Requested" class="pill-filter-btn <%= returnFilter === 'Requested' ? 'active' : '' %>">
+            Returns Requested
+          </a>
+        </div>
+
+        <form action="/admin/orders" method="GET" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+          <input type="hidden" name="status" value="<%= statusFilter %>" />
+          <input type="text" name="search" class="form-input" style="width:260px;" placeholder="Order ID, customer, phone..." value="<%= search %>" />
+          <select name="sort" class="sort-select" onchange="this.form.submit()">
+            <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Newest First</option>
+            <option value="oldest" <%= sort === 'oldest' ? 'selected' : '' %>>Oldest First</option>
+          </select>
+          <button type="submit" class="btn-dark-pill">Filter</button>
+        </form>
+
+        <div class="orders-table-wrap">
+          <table class="orders-data-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Date</th>
+                <th>Amount</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th>Return</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (orders.length === 0) { %>
+                <tr><td colspan="8" style="text-align:center;padding:32px;color:#6B7280;">No orders found.</td></tr>
+              <% } else { %>
+                <% orders.forEach(ord => { %>
+                  <tr>
+                    <td><strong>#<%= ord.orderNumber %></strong></td>
+                    <td><%= ord.shippingAddress.fullName %><br/><span style="font-size:11px;color:#6B7280;"><%= ord.shippingAddress.phone %></span></td>
+                    <td><%= new Date(ord.createdAt).toLocaleDateString('en-IN') %></td>
+                    <td><strong>₹<%= ord.pricing.payableAmount.toLocaleString('en-IN') %></strong></td>
+                    <td><%= ord.paymentMethod %> • <%= ord.paymentStatus %></td>
+                    <td><span class="status-chip"><%= ord.orderStatus %></span></td>
+                    <td><%= ord.returnRequest?.status || 'None' %></td>
+                    <td><a href="/admin/orders/<%= ord._id %>" class="btn-outline-pill">Inspect</a></td>
+                  </tr>
+                <% }) %>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="customers-pagination" style="margin-top:16px;">
+          <a href="/admin/orders?page=<%= currentPage - 1 %>&status=<%= statusFilter %>&sort=<%= sort %>" class="page-nav-link <%= currentPage <= 1 ? 'disabled' : '' %>">← Previous</a>
+          <span>Page <%= currentPage %> of <%= totalPages %></span>
+          <a href="/admin/orders?page=<%= currentPage + 1 %>&status=<%= statusFilter %>&sort=<%= sort %>" class="page-nav-link <%= currentPage >= totalPages ? 'disabled' : '' %>">Next →</a>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

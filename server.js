@@ -10,9 +10,13 @@ import userRoutes from './routes/userRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import { notFoundHandler, errorHandler } from './middlewares/errorMiddleware.js';
+import { COMMON_ERRORS, HTTP_STATUS } from './utils/errorConstants.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+const SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24; // 24 hours
+const DEFAULT_PORT = 3000;
 
 const app = express();
 connectDB();
@@ -21,25 +25,33 @@ connectDB();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-// Body & Static Middleware
+// Static files FIRST (so 404/500 always get CSS)
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Body parsers & malformed JSON guard
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use((err, req, res, next) => {
-  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+  if (err instanceof SyntaxError && err.status === HTTP_STATUS.BAD_REQUEST && 'body' in err) {
     const wantsJson =
       req.xhr ||
       (req.headers.accept && req.headers.accept.includes('application/json')) ||
       req.headers['x-requested-with'] === 'XMLHttpRequest';
 
     if (wantsJson) {
-      return res.status(400).json({ success: false, message: 'Invalid JSON request payload.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({
+        success: false,
+        message: COMMON_ERRORS.INVALID_JSON_PAYLOAD
+      });
     }
-    req.session && (req.session.errorMessage = 'Invalid request payload.');
-    return res.status(400).redirect('back');
+    if (req.session) {
+      req.session.errorMessage = COMMON_ERRORS.INVALID_REQUEST_PAYLOAD;
+    }
+    const fallbackUrl = req.get('Referer') || '/';
+    return res.status(HTTP_STATUS.BAD_REQUEST).redirect(fallbackUrl);
   }
   return next(err);
 });
-app.use(express.static(path.join(__dirname, 'public')));
 
 // Session Middleware
 app.use(
@@ -50,7 +62,7 @@ app.use(
     cookie: {
       httpOnly: true,
       sameSite: 'lax',
-      maxAge: 1000 * 60 * 60 * 24 // 24 hours
+      maxAge: SESSION_MAX_AGE_MS
     }
   })
 );
@@ -61,12 +73,14 @@ app.use((req, res, next) => {
   next();
 });
 
-// One-time Session Flash Messages
+// One-time Session Flash Messages (MUST run after session())
 app.use((req, res, next) => {
-  res.locals.successMessage = req.session.successMessage || null;
-  res.locals.errorMessage = req.session.errorMessage || null;
-  delete req.session.successMessage;
-  delete req.session.errorMessage;
+  res.locals.successMessage = req.session?.successMessage || null;
+  res.locals.errorMessage = req.session?.errorMessage || null;
+  if (req.session) {
+    delete req.session.successMessage;
+    delete req.session.errorMessage;
+  }
   next();
 });
 
@@ -101,7 +115,7 @@ app.use('/admin', adminRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || DEFAULT_PORT;
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });

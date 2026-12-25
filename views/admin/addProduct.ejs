@@ -4,363 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StrideX Admin | Add Product</title>
-  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/admin-layout.css" />
+  <link rel="stylesheet" href="/css/admin-add-product.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
-  <style>
-    .top-action-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
-    }
-    .btn-drafts-top {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 16px;
-      border-radius: 9999px;
-      background: #FFDF94;
-      color: #4F4632;
-      font-size: 12px;
-      font-weight: 800;
-      border: 1px solid rgba(255, 199, 0, 0.5);
-      cursor: pointer;
-    }
-    .btn-drafts-top:hover { background: #FFC700; color: #191C1D; }
-    .btn-drafts-top .draft-count {
-      background: #2E3132;
-      color: #FFC700;
-      padding: 1px 7px;
-      border-radius: 9999px;
-      font-size: 10px;
-    }
-
-    .inline-form-banner {
-      display: none;
-      margin-bottom: 16px;
-      padding: 12px 16px;
-      border-radius: 14px;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .inline-form-banner.error {
-      display: block;
-      background: #FEF2F2;
-      border: 1px solid #FECACA;
-      color: #991B1B;
-    }
-    .inline-form-banner.success {
-      display: block;
-      background: #ECFDF5;
-      border: 1px solid #A7F3D0;
-      color: #065F46;
-    }
-
-    .btn-save-product {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      width: 100%;
-      height: 46px;
-      background: #2E3132;
-      color: #FFC700;
-      border: none;
-      border-radius: 9999px;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      cursor: pointer;
-    }
-    .btn-save-product:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .btn-draft-product {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      height: 42px;
-      background: #F3F4F5;
-      color: #191C1D;
-      border: 1px solid #E1E3E4;
-      border-radius: 9999px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .add-prod-grid {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 24px;
-      align-items: start;
-    }
-    .figma-card {
-      background: #FFFFFF;
-      border-radius: 28px;
-      padding: 24px;
-      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      margin-bottom: 20px;
-    }
-    .card-head-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .card-head-title {
-      font-weight: 800;
-      font-size: 18px;
-      color: #191C1D;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .card-tag {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      color: #5F5E5E;
-      background: #E7E8E9;
-      padding: 3px 10px;
-      border-radius: 9999px;
-    }
-    .field-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .field-lbl {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      color: #5F5E5E;
-    }
-    .field-hint { font-size: 10px; font-weight: 700; color: #5F5E5E; }
-    .soft-input, .soft-select {
-      width: 100%;
-      height: 44px;
-      background: #F3F4F5;
-      border: 1px solid transparent;
-      border-radius: 12px;
-      padding: 0 14px;
-      font-size: 14px;
-      color: #191C1D;
-      outline: none;
-    }
-    .soft-input:focus, .soft-select:focus, .soft-textarea:focus {
-      border-color: #2E3132;
-      background: #FFFFFF;
-    }
-    .soft-textarea {
-      width: 100%;
-      min-height: 100px;
-      background: #F3F4F5;
-      border: 1px solid transparent;
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 13px;
-      line-height: 20px;
-      color: #191C1D;
-      resize: vertical;
-      outline: none;
-    }
-    .price-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-    .price-input-wrap { position: relative; }
-    .price-input-wrap span {
-      position: absolute;
-      left: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      font-weight: 700;
-      color: #5F5E5E;
-    }
-    .price-input-wrap input { padding-left: 28px; font-weight: 700; }
-
-    /* Variant Cards */
-    .variant-block {
-      border: 1px solid #E1E3E4;
-      background: #FAFAFA;
-      border-radius: 20px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .variant-block-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 10px;
-      border-bottom: 1px solid #EDEEEF;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .variant-badge {
-      font-size: 12px;
-      font-weight: 800;
-      text-transform: uppercase;
-      color: #191C1D;
-    }
-    .btn-featured-toggle {
-      padding: 6px 14px;
-      border-radius: 9999px;
-      border: 1px solid #E1E3E4;
-      background: #FFFFFF;
-      color: #4F4632;
-      font-size: 11px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .btn-featured-toggle.active {
-      background: #FFC700;
-      border-color: #2E3132;
-      color: #191C1D;
-    }
-    .btn-remove-variant {
-      background: #FEF2F2;
-      border: 1px solid #FECACA;
-      color: #BA1A1A;
-      border-radius: 9999px;
-      padding: 5px 12px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-add-variant-row {
-      align-self: flex-start;
-      padding: 10px 18px;
-      background: #2E3132;
-      color: #FFC700;
-      border: none;
-      border-radius: 9999px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-pick-crop-photo {
-      background: #2E3132;
-      color: #FFC700;
-      border: none;
-      padding: 6px 14px;
-      border-radius: 9999px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .photo-preview-row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-    .thumb-pick-item {
-      position: relative;
-      width: 82px;
-      height: 82px;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 2px solid #E1E3E4;
-      cursor: pointer;
-    }
-    .thumb-pick-item.is-thumb {
-      border-color: #2E3132;
-      box-shadow: 0 0 0 2px #FFC700;
-    }
-    .thumb-pick-item img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .thumb-tag {
-      position: absolute;
-      bottom: 2px;
-      left: 2px;
-      right: 2px;
-      background: rgba(46, 49, 50, 0.9);
-      color: #FFC700;
-      font-size: 9px;
-      font-weight: 800;
-      text-align: center;
-      border-radius: 6px;
-      padding: 1px 0;
-    }
-    .photo-remove-btn {
-      position: absolute;
-      top: 3px;
-      right: 3px;
-      width: 18px;
-      height: 18px;
-      border-radius: 9999px;
-      border: none;
-      background: #BA1A1A;
-      color: #FFFFFF;
-      font-size: 10px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .sizes-stock-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-    .size-stock-box {
-      background: #FFFFFF;
-      border: 1px solid #E1E3E4;
-      border-radius: 12px;
-      padding: 8px 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .size-stock-box input[type="number"] {
-      width: 64px;
-      height: 30px;
-      border-radius: 8px;
-      border: 1px solid #E1E3E4;
-      padding: 0 8px;
-      font-size: 12px;
-      font-weight: 700;
-      text-align: center;
-    }
-    .empty-cat-warning {
-      background: #FFDAD6;
-      border: 1px solid #FCA5A5;
-      border-radius: 16px;
-      padding: 16px;
-      color: #93000A;
-      font-size: 13px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    #draftsModal.open { display: flex !important; }
-    @media (max-width: 1024px) {
-      .add-prod-grid { grid-template-columns: 1fr; }
-      .sizes-stock-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-  </style>
 </head>
 <body
-  class="admin-dash-body"
+  class="admin-layout admin-dash-body"
   data-db-taxonomy="<%= JSON.stringify(dbTaxonomy) %>"
   data-old-dept="<%= oldInput?.department || '' %>"
   data-old-cat="<%= oldInput?.category || '' %>"
@@ -370,237 +23,238 @@
   <!-- SHARED FIXED SIDEBAR -->
   <%- include('../partials/adminSidebar', { activePage: 'addProduct', adminEmail }) %>
 
-  <main class="admin-main-wrap">
-    <!-- SHARED TOP HEADER -->
-    <%- include('../partials/adminHeader', { pageTitle: 'Add Product' }) %>
+  <div class="admin-main-shell">
+    <main class="admin-main-wrap">
+      <!-- SHARED TOP HEADER -->
+      <%- include('../partials/adminHeader', { pageTitle: 'Add Product' }) %>
 
-    <% if (message) { %><div class="alert-success" style="margin-bottom: 16px;"><%= message %></div><% } %>
-    <% if (error) { %><div class="alert-error" style="margin-bottom: 16px;"><%= error %></div><% } %>
+      <% if (message) { %><div class="alert-success admin-auth-alert"><%= message %></div><% } %>
+      <% if (error) { %><div class="alert-error admin-auth-alert"><%= error %></div><% } %>
 
-    <!-- TOP BAR WITH IN-PAGE DRAFTS BUTTON -->
-    <div class="top-action-bar">
-      <a href="/admin/products" class="toolbar-pill-btn" style="text-decoration: none;">← Back to Product List &amp; Variants</a>
-      <button type="button" class="btn-drafts-top" onclick="openDraftsModal()">
-        <span>Drafts</span>
-        <span class="draft-count" id="draftsCountPill"><%= (typeof draftProducts !== 'undefined' ? draftProducts.length : 0) %></span>
-      </button>
-    </div>
+      <!-- TOP BAR WITH IN-PAGE DRAFTS BUTTON -->
+      <div class="top-action-bar">
+        <a href="/admin/products" class="toolbar-pill-btn back-to-products-link">← Back to Product List &amp; Variants</a>
+        <button type="button" class="btn-drafts-top" onclick="openDraftsModal()">
+          <span>Drafts</span>
+          <span class="draft-count" id="draftsCountPill"><%= (typeof draftProducts !== 'undefined' ? draftProducts.length : 0) %></span>
+        </button>
+      </div>
 
-    <div id="addProductInlineBanner" class="inline-form-banner"></div>
+      <div id="addProductInlineBanner" class="inline-form-banner"></div>
 
-    <form id="addProductForm" action="/admin/products/add" method="POST" enctype="multipart/form-data" novalidate>
-      <input type="hidden" id="publishActionHidden" name="publishAction" value="publish" />
+      <form id="addProductForm" action="/admin/products/add" method="POST" enctype="multipart/form-data" novalidate>
+        <input type="hidden" id="publishActionHidden" name="publishAction" value="publish" />
 
-      <div class="add-prod-grid">
-        <!-- LEFT COLUMN: BASE DETAILS + MULTI-VARIANT BUILDER -->
-        <div>
-          <div class="figma-card">
-            <div class="card-head-row">
-              <div class="card-head-title">Basic Product Details</div>
-              <span class="card-tag">COMPLETE PRODUCT SETUP</span>
-            </div>
-
-            <div>
-              <div class="field-top">
-                <label for="prodName" class="field-lbl">PRODUCT NAME *</label>
-                <span class="field-hint">Max 80 chars</span>
-              </div>
-              <input
-                type="text"
-                id="prodName"
-                name="name"
-                class="soft-input"
-                placeholder="StrideX Aero Swift Runner"
-                value="<%= oldInput?.name || '' %>"
-              />
-            </div>
-
-            <div>
-              <div class="field-top">
-                <label for="prodDesc" class="field-lbl">PRODUCT DESCRIPTION *</label>
-                <span class="field-hint">Min 10 chars</span>
-              </div>
-              <textarea
-                id="prodDesc"
-                name="description"
-                class="soft-textarea"
-                placeholder="Engineered lightweight mesh with high-rebound cushioning designed for performance running and daily wear..."
-              ><%= oldInput?.description || '' %></textarea>
-            </div>
-
-            <div>
-              <div class="field-top">
-                <label for="prodHighlights" class="field-lbl">PRODUCT HIGHLIGHTS</label>
-              </div>
-              <textarea
-                id="prodHighlights"
-                name="highlights"
-                class="soft-textarea"
-                style="min-height: 76px;"
-                placeholder="Breathable knit upper, responsive EVA midsole, high-traction rubber outsole..."
-              ><%= oldInput?.highlights || '' %></textarea>
-            </div>
-          </div>
-
-          <!-- COLORWAY VARIANTS, PHOTOS, SIZES & STOCKS -->
-          <div class="figma-card">
-            <div class="card-head-row">
-              <div class="card-head-title">Colorway Variants, Photos &amp; Size Stock</div>
-              <span class="card-tag">3 TO 6 PHOTOS / VARIANT</span>
-            </div>
-
-            <div id="variantsContainer" style="display: flex; flex-direction: column; gap: 16px;"></div>
-
-            <button type="button" class="btn-add-variant-row" onclick="addVariantBlock()">
-              + Add Another Colorway Variant
-            </button>
-          </div>
-        </div>
-
-        <!-- RIGHT COLUMN: TAXONOMY, BASE PRICING & PUBLISH -->
-        <div>
-          <div class="figma-card">
-            <div class="card-head-row">
-              <div class="card-head-title">Categorization</div>
-              <a href="/admin/categories" style="font-size: 11px; font-weight: 700; color: #765B00; text-decoration: none;">+ Manage Categories</a>
-            </div>
-
-            <% if (!hasCategories) { %>
-              <div class="empty-cat-warning">
-                <strong>No Departments / Categories Created Yet!</strong>
-                <span>Create a Department and Category in the Categories page first, then define your Sub-Category right here.</span>
-                <a href="/admin/categories" style="display: inline-block; align-self: flex-start; padding: 8px 16px; background: #2E3132; color: #FFC700; border-radius: 9999px; font-size: 12px; font-weight: 700; text-decoration: none;">
-                  + Go to Categories Page
-                </a>
-              </div>
-            <% } else { %>
-              <div>
-                <div class="field-top"><label for="prodDeptSelect" class="field-lbl">DEPARTMENT *</label></div>
-                <select id="prodDeptSelect" name="department" class="soft-select"></select>
-              </div>
-
-              <div>
-                <div class="field-top"><label for="prodCatSelect" class="field-lbl">CATEGORY *</label></div>
-                <select id="prodCatSelect" name="category" class="soft-select"></select>
+        <div class="add-prod-grid">
+          <!-- LEFT COLUMN: BASE DETAILS + MULTI-VARIANT BUILDER -->
+          <div>
+            <div class="figma-card">
+              <div class="card-head-row">
+                <div class="card-head-title">Basic Product Details</div>
+                <span class="card-tag">COMPLETE PRODUCT SETUP</span>
               </div>
 
               <div>
                 <div class="field-top">
-                  <label for="prodSubCatInput" class="field-lbl">SUB-CATEGORY *</label>
-                  <span class="field-hint">Select or type new</span>
+                  <label for="prodName" class="field-lbl">PRODUCT NAME *</label>
+                  <span class="field-hint">Max 80 chars</span>
                 </div>
                 <input
                   type="text"
-                  id="prodSubCatInput"
-                  name="subCategory"
-                  list="subCategorySuggestions"
+                  id="prodName"
+                  name="name"
                   class="soft-input"
-                  placeholder="e.g. Marathon Runners, High-Tops..."
-                  value="<%= oldInput?.subCategory || '' %>"
+                  placeholder="StrideX Aero Swift Runner"
+                  value="<%= oldInput?.name || '' %>"
                 />
-                <datalist id="subCategorySuggestions"></datalist>
-              </div>
-            <% } %>
-          </div>
-
-          <div class="figma-card">
-            <div class="card-head-row">
-              <div class="card-head-title">Base Pricing</div>
-              <span class="card-tag">INR (₹)</span>
-            </div>
-
-            <div class="price-grid-2">
-              <div>
-                <div class="field-top">
-                  <label for="regularPrice" class="field-lbl">REGULAR PRICE (₹) *</label>
-                </div>
-                <div class="price-input-wrap">
-                  <span>₹</span>
-                  <input
-                    type="number"
-                    id="regularPrice"
-                    name="regularPrice"
-                    class="soft-input"
-                    placeholder="3499"
-                    value="<%= oldInput?.regularPrice || '' %>"
-                  />
-                </div>
               </div>
 
               <div>
                 <div class="field-top">
-                  <label for="salePrice" class="field-lbl">SALE PRICE (₹)</label>
+                  <label for="prodDesc" class="field-lbl">PRODUCT DESCRIPTION *</label>
+                  <span class="field-hint">Min 10 chars</span>
                 </div>
-                <div class="price-input-wrap">
-                  <span>₹</span>
-                  <input
-                    type="number"
-                    id="salePrice"
-                    name="salePrice"
-                    class="soft-input"
-                    placeholder="2499"
-                    value="<%= oldInput?.salePrice || '' %>"
-                  />
-                </div>
+                <textarea
+                  id="prodDesc"
+                  name="description"
+                  class="soft-textarea"
+                  placeholder="Engineered lightweight mesh with high-rebound cushioning designed for performance running and daily wear..."
+                ><%= oldInput?.description || '' %></textarea>
               </div>
+
+              <div>
+                <div class="field-top">
+                  <label for="prodHighlights" class="field-lbl">PRODUCT HIGHLIGHTS</label>
+                </div>
+                <textarea
+                  id="prodHighlights"
+                  name="highlights"
+                  class="soft-textarea soft-textarea--compact"
+                  placeholder="Breathable knit upper, responsive EVA midsole, high-traction rubber outsole..."
+                ><%= oldInput?.highlights || '' %></textarea>
+              </div>
+            </div>
+
+            <!-- COLORWAY VARIANTS, PHOTOS, SIZES & STOCKS -->
+            <div class="figma-card">
+              <div class="card-head-row">
+                <div class="card-head-title">Colorway Variants, Photos &amp; Size Stock</div>
+                <span class="card-tag">3 TO 6 PHOTOS / VARIANT</span>
+              </div>
+
+              <div id="variantsContainer" class="variants-stack"></div>
+
+              <button type="button" class="btn-add-variant-row" onclick="addVariantBlock()">
+                + Add Another Colorway Variant
+              </button>
             </div>
           </div>
 
-          <!-- SAVE / PUBLISH ACTIONS -->
-          <div class="figma-card" style="padding: 18px; gap: 10px;">
-            <button
-              type="submit"
-              onclick="document.getElementById('publishActionHidden').value='publish'"
-              class="btn-save-product"
-              <%= !hasCategories ? 'disabled' : '' %>
-            >
-              Save &amp; Publish Product →
-            </button>
-            <button
-              type="submit"
-              onclick="document.getElementById('publishActionHidden').value='draft'"
-              class="btn-draft-product"
-              <%= !hasCategories ? 'disabled' : '' %>
-            >
-              Save as Unpublished Draft
-            </button>
+          <!-- RIGHT COLUMN: TAXONOMY, BASE PRICING & PUBLISH -->
+          <div>
+            <div class="figma-card">
+              <div class="card-head-row">
+                <div class="card-head-title">Categorization</div>
+                <a href="/admin/categories" class="manage-categories-link">+ Manage Categories</a>
+              </div>
+
+              <% if (!hasCategories) { %>
+                <div class="empty-cat-warning">
+                  <strong>No Departments / Categories Created Yet!</strong>
+                  <span>Create a Department and Category in the Categories page first, then define your Sub-Category right here.</span>
+                  <a href="/admin/categories" class="empty-cat-cta">
+                    + Go to Categories Page
+                  </a>
+                </div>
+              <% } else { %>
+                <div>
+                  <div class="field-top"><label for="prodDeptSelect" class="field-lbl">DEPARTMENT *</label></div>
+                  <select id="prodDeptSelect" name="department" class="soft-select"></select>
+                </div>
+
+                <div>
+                  <div class="field-top"><label for="prodCatSelect" class="field-lbl">CATEGORY *</label></div>
+                  <select id="prodCatSelect" name="category" class="soft-select"></select>
+                </div>
+
+                <div>
+                  <div class="field-top">
+                    <label for="prodSubCatInput" class="field-lbl">SUB-CATEGORY *</label>
+                    <span class="field-hint">Select or type new</span>
+                  </div>
+                  <input
+                    type="text"
+                    id="prodSubCatInput"
+                    name="subCategory"
+                    list="subCategorySuggestions"
+                    class="soft-input"
+                    placeholder="e.g. Marathon Runners, High-Tops..."
+                    value="<%= oldInput?.subCategory || '' %>"
+                  />
+                  <datalist id="subCategorySuggestions"></datalist>
+                </div>
+              <% } %>
+            </div>
+
+            <div class="figma-card">
+              <div class="card-head-row">
+                <div class="card-head-title">Base Pricing</div>
+                <span class="card-tag">INR (₹)</span>
+              </div>
+
+              <div class="price-grid-2">
+                <div>
+                  <div class="field-top">
+                    <label for="regularPrice" class="field-lbl">REGULAR PRICE (₹) *</label>
+                  </div>
+                  <div class="price-input-wrap">
+                    <span>₹</span>
+                    <input
+                      type="number"
+                      id="regularPrice"
+                      name="regularPrice"
+                      class="soft-input"
+                      placeholder="3499"
+                      value="<%= oldInput?.regularPrice || '' %>"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div class="field-top">
+                    <label for="salePrice" class="field-lbl">SALE PRICE (₹)</label>
+                  </div>
+                  <div class="price-input-wrap">
+                    <span>₹</span>
+                    <input
+                      type="number"
+                      id="salePrice"
+                      name="salePrice"
+                      class="soft-input"
+                      placeholder="2499"
+                      value="<%= oldInput?.salePrice || '' %>"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SAVE / PUBLISH ACTIONS -->
+            <div class="figma-card figma-card--compact-actions">
+              <button
+                type="submit"
+                onclick="document.getElementById('publishActionHidden').value='publish'"
+                class="btn-save-product"
+                <%= !hasCategories ? 'disabled' : '' %>
+              >
+                Save &amp; Publish Product →
+              </button>
+              <button
+                type="submit"
+                onclick="document.getElementById('publishActionHidden').value='draft'"
+                class="btn-draft-product"
+                <%= !hasCategories ? 'disabled' : '' %>
+              >
+                Save as Unpublished Draft
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </form>
-  </main>
+      </form>
+    </main>
+  </div>
 
   <!-- SAVED DRAFT PRODUCTS MODAL (Stays inside Add Product) -->
-  <div id="draftsModal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 200; align-items: center; justify-content: center; padding: 20px;">
-    <div style="background: #FFFFFF; border-radius: 24px; padding: 26px; width: 100%; max-width: 640px; max-height: 85vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;">
-      <div style="display: flex; justify-content: space-between; align-items: center;">
+  <div id="draftsModal" class="admin-modal-overlay">
+    <div class="admin-modal-panel">
+      <div class="admin-modal-header">
         <div>
-          <h3 style="font-weight: 900; font-size: 17px;">SAVED DRAFT PRODUCTS</h3>
-          <p style="font-size: 12px; color: #5F5E5E;">Review, publish, or remove draft products created here.</p>
+          <h3 class="admin-modal-title">SAVED DRAFT PRODUCTS</h3>
+          <p class="admin-modal-subtitle">Review, publish, or remove draft products created here.</p>
         </div>
-        <button type="button" onclick="document.getElementById('draftsModal').classList.remove('open')" style="width: 32px; height: 32px; border-radius: 9999px; border: none; background: #EDEEEF; cursor: pointer;">✕</button>
+        <button type="button" onclick="document.getElementById('draftsModal').classList.remove('open')" class="admin-modal-close">✕</button>
       </div>
 
       <% if (!draftProducts || draftProducts.length === 0) { %>
-        <p style="text-align: center; padding: 32px; color: #5F5E5E; font-size: 13px;">No draft products saved right now.</p>
+        <p class="draft-empty-msg">No draft products saved right now.</p>
       <% } else { %>
         <% draftProducts.forEach(dp => {
           const activeVars = (dp.variants || []).filter(v => !v.isDeleted);
           const firstImg = activeVars[0]?.images?.find(im => im.isThumbnail) || activeVars[0]?.images?.[0];
         %>
-          <div id="draft-card-<%= dp._id %>" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #E1E3E4; border-radius: 16px;">
-            <div style="display: flex; align-items: center; gap: 12px;">
+          <div id="draft-card-<%= dp._id %>" class="draft-card">
+            <div class="draft-card-info">
               <% if (firstImg) { %>
-                <img src="<%= firstImg.url %>" alt="<%= dp.name %>" style="width: 50px; height: 50px; border-radius: 10px; object-fit: cover;" />
+                <img src="<%= firstImg.url %>" alt="<%= dp.name %>" class="draft-card-thumb" />
               <% } %>
               <div>
-                <div style="font-weight: 800; font-size: 14px; color: #191C1D;"><%= dp.name %></div>
-                <div style="font-size: 11px; color: #5F5E5E;">
+                <div class="draft-card-title"><%= dp.name %></div>
+                <div class="draft-card-meta">
                   <%= dp.department %> → <%= dp.category %> → <%= dp.subCategory %> • <%= activeVars.length %> variant(s) • ₹<%= (dp.salePrice || dp.regularPrice).toLocaleString('en-IN') %>
                 </div>
               </div>
             </div>
-            <div style="display: flex; gap: 8px; flex-shrink: 0;">
+            <div class="draft-card-actions">
               <button type="button" class="btn-pick-crop-photo" onclick="publishDraftNow('<%= dp._id %>')">Publish</button>
               <button type="button" class="btn-remove-variant" onclick="deleteDraftNow('<%= dp._id %>')">Delete</button>
             </div>
@@ -611,20 +265,20 @@
   </div>
 
   <!-- ONE-BY-ONE 1:1 CROPPER MODAL -->
-  <div id="addCropperModal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); z-index: 260; align-items: center; justify-content: center; padding: 20px;">
-    <div style="background: #FFFFFF; border-radius: 24px; padding: 24px; width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 14px;">
-      <div style="display: flex; justify-content: space-between; align-items: center;">
+  <div id="addCropperModal" class="cropper-modal-overlay">
+    <div class="cropper-modal-panel">
+      <div class="admin-modal-header">
         <div>
-          <h3 style="font-weight: 800; font-size: 15px;">CROP PHOTO ONE BY ONE (1:1 • MAX 6)</h3>
-          <p id="addCropStatusText" style="font-size: 12px; color: #5F5E5E;">Adjust frame and crop photo</p>
+          <h3 class="cropper-modal-title">CROP PHOTO ONE BY ONE (1:1 • MAX 6)</h3>
+          <p id="addCropStatusText" class="admin-modal-subtitle">Adjust frame and crop photo</p>
         </div>
-        <button type="button" onclick="closeAddCropper()" style="width: 30px; height: 30px; border-radius: 9999px; border: none; background: #EDEEEF; cursor: pointer;">✕</button>
+        <button type="button" onclick="closeAddCropper()" class="cropper-modal-close">✕</button>
       </div>
-      <div style="width: 100%; height: 320px; background: #191C1D; border-radius: 16px; overflow: hidden;">
-        <img id="addCropperImg" style="max-width: 100%; display: block;" />
+      <div class="cropper-stage">
+        <img id="addCropperImg" alt="Cropper preview" />
       </div>
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <div style="display: flex; gap: 6px;">
+      <div class="cropper-modal-footer">
+        <div class="cropper-zoom-controls">
           <button type="button" onclick="addCropper && addCropper.zoom(0.1)" class="toolbar-pill-btn">+ Zoom</button>
           <button type="button" onclick="addCropper && addCropper.zoom(-0.1)" class="toolbar-pill-btn">− Zoom</button>
           <button type="button" onclick="addCropper && addCropper.reset()" class="toolbar-pill-btn">Reset</button>
@@ -704,7 +358,7 @@
 
       const sizeBoxesHtml = UK_SIZES.map(sz => `
         <label class="size-stock-box">
-          <span style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;">
+          <span class="size-stock-label">
             <input type="checkbox" checked onchange="toggleSizeQtyInput(this)" />
             <input type="hidden" name="variants[${idx}][sizes][]" value="${sz}" class="sz-name-input" />
             <span>${sz}</span>
@@ -719,8 +373,8 @@
       block.innerHTML = `
         <div class="variant-block-top">
           <span class="variant-badge">Colorway Variant #${idx + 1}</span>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <input type="checkbox" id="featuredHidden_${idx}" name="variants[${idx}][isFeatured]" style="display:none;" />
+          <div class="variant-actions-row">
+            <input type="checkbox" id="featuredHidden_${idx}" name="variants[${idx}][isFeatured]" class="hidden-file-input" />
             <button type="button" id="featuredBtn_${idx}" class="btn-featured-toggle" onclick="toggleVariantFeatured(${idx}, this)">
               ☆ Add to Featured Section
             </button>
@@ -735,7 +389,7 @@
           </div>
           <div>
             <div class="field-top"><label class="field-lbl">SWATCH COLOR</label></div>
-            <input type="color" name="variants[${idx}][colorHex]" value="#111827" style="width:52px;height:44px;border:none;background:none;cursor:pointer;" />
+            <input type="color" name="variants[${idx}][colorHex]" value="#111827" class="swatch-color-input" />
           </div>
         </div>
 
@@ -753,13 +407,13 @@
         <div>
           <div class="field-top">
             <label class="field-lbl">VARIANT PHOTOS (MIN 3 • MAX 6) *</label>
-            <div style="display:flex;align-items:center;gap:8px;">
+            <div class="photo-controls-row">
               <span class="field-hint" id="photoCountLabel_${idx}">0 / 6 cropped</span>
               <button type="button" class="btn-pick-crop-photo" onclick="triggerOneByOnePhotoPick(${idx})">+ Add &amp; Crop Photo</button>
             </div>
           </div>
-          <input type="file" id="rawPhotoPicker_${idx}" accept="image/png,image/jpeg,image/webp" multiple style="display:none;" />
-          <input type="file" id="croppedFinalInput_${idx}" name="variantImages_${idx}" multiple style="display:none;" />
+          <input type="file" id="rawPhotoPicker_${idx}" accept="image/png,image/jpeg,image/webp" multiple class="hidden-file-input" />
+          <input type="file" id="croppedFinalInput_${idx}" name="variantImages_${idx}" multiple class="hidden-file-input" />
           <input type="hidden" name="variants[${idx}][thumbnailIndex]" id="thumbIdx_${idx}" value="0" />
           <div class="photo-preview-row" id="photoPreview_${idx}"></div>
         </div>
@@ -816,7 +470,7 @@
 
     function openNextSingleCrop() {
       if (cropQueue.length === 0) {
-        document.getElementById('addCropperModal').style.display = 'none';
+        document.getElementById('addCropperModal').classList.remove('open');
         if (addCropper) { addCropper.destroy(); addCropper = null; }
         syncVariantPhotoInput(activeCropVariantIdx);
         return;
@@ -836,7 +490,7 @@
       if (addCropper) addCropper.destroy();
       const imgEl = document.getElementById('addCropperImg');
       imgEl.src = URL.createObjectURL(file);
-      document.getElementById('addCropperModal').style.display = 'flex';
+      document.getElementById('addCropperModal').classList.add('open');
       addCropper = new Cropper(imgEl, {
         aspectRatio: 1 / 1,
         viewMode: 1,
@@ -861,7 +515,7 @@
 
     function closeAddCropper() {
       cropQueue = [];
-      document.getElementById('addCropperModal').style.display = 'none';
+      document.getElementById('addCropperModal').classList.remove('open');
       if (addCropper) { addCropper.destroy(); addCropper = null; }
       if (activeCropVariantIdx !== null) {
         syncVariantPhotoInput(activeCropVariantIdx);
@@ -935,7 +589,6 @@
       const form = e.target;
       const formData = new FormData(form);
 
-      // Ensure explicit featured boolean values match each active variant block
       document.querySelectorAll('.variant-block').forEach((block) => {
         const idx = block.dataset.vIdx;
         const cb = document.getElementById(`featuredHidden_${idx}`);
@@ -956,7 +609,6 @@
         if (res.ok && data.success !== false) {
           window.location.href = data.redirect || '/admin/products';
         } else {
-          // Do NOT reset form or clear cropped photos on validation error
           showInlineBanner(data.message || 'Validation failed. Please check all required product & variant fields.', 'error');
           submitButtons.forEach(b => (b.disabled = false));
         }

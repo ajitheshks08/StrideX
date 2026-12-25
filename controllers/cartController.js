@@ -3,18 +3,25 @@ import Cart from '../models/Cart.js';
 import Wishlist from '../models/Wishlist.js';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
+import {
+  CART_ERRORS,
+  CART_MESSAGES,
+  HTTP_STATUS
+} from '../utils/errorConstants.js';
 
 const MAX_QTY_PER_ITEM = 5;
+const MIN_QTY_PER_ITEM = 1;
+const DEFAULT_SHIPPING_FEE = 0;
 
 // Helper: Inline backend validation for product, variant & size stock
 const resolveProductVariantSize = async (productId, variantId, size) => {
   if (!mongoose.Types.ObjectId.isValid(productId)) {
-    return { error: 'Invalid product selected.' };
+    return { error: CART_ERRORS.INVALID_PRODUCT };
   }
 
   const product = await Product.findOne({ _id: productId, isDeleted: false, isListed: true });
   if (!product) {
-    return { error: 'This product is currently unavailable or unlisted.' };
+    return { error: CART_ERRORS.PRODUCT_UNAVAILABLE };
   }
 
   const activeCategory = await Category.findOne({
@@ -25,7 +32,7 @@ const resolveProductVariantSize = async (productId, variantId, size) => {
     isListed: true
   });
   if (!activeCategory) {
-    return { error: 'This product category is currently unavailable.' };
+    return { error: CART_ERRORS.CATEGORY_UNAVAILABLE };
   }
 
   const variant = variantId
@@ -33,19 +40,19 @@ const resolveProductVariantSize = async (productId, variantId, size) => {
     : product.variants.find((v) => !v.isDeleted && !v.isDraft && v.isListed);
 
   if (!variant || variant.isDeleted || variant.isDraft || !variant.isListed) {
-    return { error: 'Selected colorway is no longer available.' };
+    return { error: CART_ERRORS.COLORWAY_UNAVAILABLE };
   }
 
   if (!size || !String(size).trim()) {
-    return { error: 'Please select a valid UK size.' };
+    return { error: CART_ERRORS.INVALID_SIZE };
   }
 
   const sizeObj = (variant.sizes || []).find((s) => s.size === String(size).trim());
   if (!sizeObj) {
-    return { error: 'Please select a valid UK size.' };
+    return { error: CART_ERRORS.INVALID_SIZE };
   }
   if ((sizeObj.stock || 0) <= 0) {
-    return { error: `Size ${size} in ${variant.colorName} is out of stock.` };
+    return { error: CART_ERRORS.outOfStockMessage(size, variant.colorName) };
   }
 
   return { product, variant, sizeObj };
@@ -72,8 +79,8 @@ export const getCartPage = async (req, res) => {
           enrichedItems.push({
             _id: item._id,
             unavailable: true,
-            reason: 'Product is no longer available',
-            name: 'Unavailable Item',
+            reason: CART_ERRORS.UNAVAILABLE_PRODUCT_REASON,
+            name: CART_ERRORS.UNAVAILABLE_ITEM_NAME,
             quantity: item.quantity
           });
           continue;
@@ -85,7 +92,7 @@ export const getCartPage = async (req, res) => {
           enrichedItems.push({
             _id: item._id,
             unavailable: true,
-            reason: 'Colorway is no longer available',
+            reason: CART_ERRORS.UNAVAILABLE_VARIANT_REASON,
             name: prod.name,
             quantity: item.quantity
           });
@@ -121,9 +128,9 @@ export const getCartPage = async (req, res) => {
           unavailable: availableStock <= 0,
           reason:
             availableStock <= 0
-              ? 'Out of Stock'
+              ? CART_ERRORS.OUT_OF_STOCK_REASON
               : item.quantity > availableStock
-                ? `Only ${availableStock} left`
+                ? CART_ERRORS.onlyLeftReason(availableStock)
                 : null,
           thumbnailUrl: thumbObj?.url || '/images/default-category.png',
           regularPrice: regPrice,
@@ -164,7 +171,7 @@ export const getCartPage = async (req, res) => {
       .slice(0, 4);
 
     const totalDiscount = Math.max(0, totalMrp - subtotal);
-    const shippingFee = 0;
+    const shippingFee = DEFAULT_SHIPPING_FEE;
     const grandTotal = subtotal + shippingFee;
 
     res.render('user/cart', {
@@ -180,7 +187,7 @@ export const getCartPage = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Cart Error:', error);
-    res.status(500).send('Failed to load shopping cart.');
+    res.status(HTTP_STATUS.SERVER_ERROR).send(CART_ERRORS.LOAD_FAILED);
   }
 };
 
@@ -188,27 +195,27 @@ export const getCartPage = async (req, res) => {
 export const postAddToCart = async (req, res) => {
   try {
     if (!req.session?.user?.id) {
-      return res.status(401).json({
+      return res.status(HTTP_STATUS.UNAUTHORIZED).json({
         success: false,
         redirect: '/login',
-        message: 'Please sign in to add items to your cart.'
+        message: CART_ERRORS.SIGN_IN_REQUIRED
       });
     }
 
     const userId = req.session.user.id;
     const { productId, variantId, size, fromWishlist, wishlistItemId } = req.body;
-    const requestedQty = parseInt(req.body.quantity, 10) || 1;
+    const requestedQty = parseInt(req.body.quantity, 10) || MIN_QTY_PER_ITEM;
 
-    if (requestedQty < 1 || requestedQty > MAX_QTY_PER_ITEM) {
-      return res.status(400).json({
+    if (requestedQty < MIN_QTY_PER_ITEM || requestedQty > MAX_QTY_PER_ITEM) {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({
         success: false,
-        message: `Quantity must be between 1 and ${MAX_QTY_PER_ITEM}.`
+        message: CART_ERRORS.invalidQtyRange(MAX_QTY_PER_ITEM)
       });
     }
 
     const { error, product, variant, sizeObj } = await resolveProductVariantSize(productId, variantId, size);
     if (error) {
-      return res.status(400).json({ success: false, message: error });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: error });
     }
 
     let cart = await Cart.findOne({ userId });
@@ -228,12 +235,9 @@ export const postAddToCart = async (req, res) => {
     const maxAllowed = Math.min(MAX_QTY_PER_ITEM, sizeObj.stock);
 
     if (newQty > maxAllowed) {
-      return res.status(400).json({
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({
         success: false,
-        message:
-          sizeObj.stock < MAX_QTY_PER_ITEM
-            ? `Only ${sizeObj.stock} pair(s) available in stock for ${sizeObj.size}.`
-            : `Maximum ${MAX_QTY_PER_ITEM} pairs allowed per item.`
+        message: CART_ERRORS.maxStockOrLimitMessage(sizeObj.stock, MAX_QTY_PER_ITEM, sizeObj.size)
       });
     }
 
@@ -266,14 +270,14 @@ export const postAddToCart = async (req, res) => {
     }
 
     const cartCount = cart.items.reduce((sum, i) => sum + i.quantity, 0);
-    return res.json({
+    return res.status(HTTP_STATUS.OK).json({
       success: true,
-      message: `Added ${product.name} (${variant.colorName}, ${sizeObj.size}) to your cart!`,
+      message: CART_MESSAGES.addedToCart(product.name, variant.colorName, sizeObj.size),
       cartCount
     });
   } catch (error) {
     console.error('Add to Cart Error:', error);
-    return res.status(500).json({ success: false, message: 'Could not add item to cart.' });
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: CART_ERRORS.ADD_FAILED });
   }
 };
 
@@ -285,46 +289,43 @@ export const patchCartItemQty = async (req, res) => {
     const action = req.body.action;
 
     if (!mongoose.Types.ObjectId.isValid(itemId)) {
-      return res.status(400).json({ success: false, message: 'Invalid cart item.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: CART_ERRORS.INVALID_ITEM });
     }
 
     if (!['inc', 'dec'].includes(action)) {
-      return res.status(400).json({ success: false, message: 'Invalid quantity action.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: CART_ERRORS.INVALID_ACTION });
     }
 
     const cart = await Cart.findOne({ userId });
-    if (!cart) return res.status(404).json({ success: false, message: 'Cart not found.' });
+    if (!cart) return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: CART_ERRORS.CART_NOT_FOUND });
 
     const item = cart.items.id(itemId);
-    if (!item) return res.status(404).json({ success: false, message: 'Cart item not found.' });
+    if (!item) return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: CART_ERRORS.ITEM_NOT_FOUND });
 
     if (action === 'dec') {
-      if (item.quantity <= 1) {
-        return res.status(400).json({ success: false, message: 'Minimum quantity is 1.' });
+      if (item.quantity <= MIN_QTY_PER_ITEM) {
+        return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: CART_ERRORS.MIN_QTY_REACHED });
       }
       item.quantity -= 1;
     } else if (action === 'inc') {
       const { error, sizeObj } = await resolveProductVariantSize(item.productId, item.variantId, item.size);
-      if (error) return res.status(400).json({ success: false, message: error });
+      if (error) return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: error });
 
       const maxAllowed = Math.min(MAX_QTY_PER_ITEM, sizeObj.stock);
       if (item.quantity >= maxAllowed) {
-        return res.status(400).json({
+        return res.status(HTTP_STATUS.BAD_REQUEST).json({
           success: false,
-          message:
-            sizeObj.stock < MAX_QTY_PER_ITEM
-              ? `Only ${sizeObj.stock} pair(s) available in stock.`
-              : `Maximum ${MAX_QTY_PER_ITEM} pairs allowed per item.`
+          message: CART_ERRORS.maxStockOrLimitMessage(sizeObj.stock, MAX_QTY_PER_ITEM)
         });
       }
       item.quantity += 1;
     }
 
     await cart.save();
-    return res.json({ success: true });
+    return res.status(HTTP_STATUS.OK).json({ success: true });
   } catch (error) {
     console.error('Update Cart Qty Error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to update quantity.' });
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: CART_ERRORS.UPDATE_QTY_FAILED });
   }
 };
 
@@ -335,13 +336,13 @@ export const deleteCartItem = async (req, res) => {
     const { itemId } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(itemId)) {
-      return res.status(400).json({ success: false, message: 'Invalid cart item.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: CART_ERRORS.INVALID_ITEM });
     }
 
     await Cart.updateOne({ userId }, { $pull: { items: { _id: itemId } } });
-    return res.json({ success: true });
+    return res.status(HTTP_STATUS.OK).json({ success: true });
   } catch (error) {
     console.error('Remove Cart Item Error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to remove item.' });
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: CART_ERRORS.REMOVE_ITEM_FAILED });
   }
 };

@@ -1,6 +1,7 @@
 import User from '../models/User.js';
+import { AUTH_ERRORS, HTTP_STATUS } from '../utils/errorConstants.js';
 
-//Customer Routes 
+// Customer Routes
 export const isUserLoggedIn = async (req, res, next) => {
   try {
     if (!req.session.user) {
@@ -24,4 +25,9 @@ export const isAdminLoggedIn = (req, res, next) => {
     return next();
   }
   res.redirect('/admin/login');
+};
+
+export const AUTH_MIDDLEWARE_CONSTANTS = {
+  UNAUTHORIZED_STATUS: HTTP_STATUS.UNAUTHORIZED,
+  SIGN_IN_REQUIRED: AUTH_ERRORS.SIGN_IN_REQUIRED || 'Please sign in first.'
 };

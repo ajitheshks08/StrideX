@@ -5,91 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StrideX | My Account</title>
   <link rel="stylesheet" href="/css/style.css" />
-  <style>
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.55);
-      z-index: 200;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal-card {
-      background: #FFFFFF;
-      border-radius: 16px;
-      padding: 32px;
-      width: 100%;
-      max-width: 500px;
-      box-shadow: 0px 20px 40px rgba(0, 0, 0, 0.15);
-    }
-    .modal-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .modal-field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .modal-field-label {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: #4B5563;
-      padding-left: 4px;
-    }
-    .nav-item-icon {
-      width: 18px;
-      height: 18px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #6B7280;
-      flex-shrink: 0;
-    }
-    .account-nav-item.active .nav-item-icon {
-      color: #000000;
-    }
-    .referral-box {
-      background: #F9FAFB;
-      border: 1px dashed #D1D5DB;
-      border-radius: 14px;
-      padding: 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .referral-code-text {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 22px;
-      font-weight: 900;
-      letter-spacing: 1.5px;
-      color: #111111;
-    }
-    .btn-copy-ref {
-      padding: 10px 20px;
-      border-radius: 9999px;
-      border: none;
-      background: #111111;
-      color: #FFFFFF;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-    .btn-copy-ref:hover {
-      background: #FFCC00;
-      color: #000000;
-    }
-  </style>
+  <link rel="stylesheet" href="/css/user-account.css" />
 </head>
 <body class="account-page" data-has-old-input="<%= (typeof oldInput !== 'undefined' && oldInput && Object.keys(oldInput).length > 0) ? 'true' : 'false' %>">
 
@@ -139,7 +55,7 @@
   <main class="account-main">
     <!-- Breadcrumb -->
     <nav class="account-breadcrumb">
-      <a href="/" style="color: #9CA3AF; text-decoration: none;">HOME</a>
+      <a href="/" class="account-breadcrumb-link">HOME</a>
       <span>/</span>
       <strong id="breadcrumbLabel">ACCOUNT OVERVIEW</strong>
     </nav>
@@ -234,7 +150,7 @@
               </span>
               <span>Addresses</span>
             </span>
-            <span style="display: flex; align-items: center; gap: 8px;">
+            <span class="account-nav-trailing">
               <span class="nav-count-pill"><%= addresses.length %></span>
               <span>›</span>
             </span>
@@ -252,7 +168,7 @@
             <span>›</span>
           </button>
 
-          <a href="/wishlist" class="account-nav-item" style="text-decoration: none;">
+          <a href="/wishlist" class="account-nav-item account-nav-link">
             <span class="nav-item-left">
               <span class="nav-item-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -261,7 +177,7 @@
               </span>
               <span>Wishlist</span>
             </span>
-            <span style="display: flex; align-items: center; gap: 8px;">
+            <span class="account-nav-trailing">
               <% if (typeof wishlistIds !== 'undefined' && wishlistIds.length > 0) { %>
                 <span class="nav-count-pill"><%= wishlistIds.length %></span>
               <% } %>
@@ -295,14 +211,13 @@
 
           <div class="account-nav-divider"></div>
 
-          <form action="/logout" method="POST" style="margin: 0; width: 100%;">
+          <form action="/logout" method="POST" class="account-logout-form">
             <button
               type="submit"
-              class="account-nav-item account-nav-logout"
-              style="width: 100%; border: none; background: transparent; font: inherit; text-align: left; cursor: pointer;"
+              class="account-nav-item account-nav-logout account-logout-btn"
             >
               <span class="nav-item-left">
-                <span class="nav-item-icon" style="color: #EF4444;">↪</span>
+                <span class="nav-item-icon account-logout-icon">↪</span>
                 <span>Log out</span>
               </span>
               <span>›</span>
@@ -324,30 +239,30 @@
           </div>
 
           <!-- Recent Orders -->
-          <div style="margin-bottom: 36px;">
-            <h3 style="font-size: 18px; font-weight: 700; color: #111111; margin-bottom: 8px;">Recent orders</h3>
-            <p style="font-size: 14px; color: #9CA3AF;">No orders yet.</p>
+          <div class="overview-orders-block">
+            <h3 class="overview-section-title">Recent orders</h3>
+            <p class="overview-muted-text">No orders yet.</p>
           </div>
 
           <!-- Saved Addresses Preview -->
           <div>
-            <h3 style="font-size: 18px; font-weight: 700; color: #111111; margin-bottom: 2px;">Saved addresses</h3>
-            <p style="font-size: 14px; color: #9CA3AF; margin-bottom: 16px;"><%= addresses.length %> saved addresses</p>
+            <h3 class="overview-section-title overview-section-title--tight">Saved addresses</h3>
+            <p class="overview-addr-subtitle"><%= addresses.length %> saved addresses</p>
 
             <% if (addresses.length === 0) { %>
               <div class="empty-state-card">
                 <div class="empty-icon-circle">📍</div>
-                <p style="font-size: 14px; font-weight: 500; color: #9CA3AF;">No saved addresses yet.</p>
+                <p class="overview-muted-text">No saved addresses yet.</p>
               </div>
             <% } else { %>
               <% const defaultAddr = addresses[0]; %>
               <div class="saved-address-card is-default">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <div class="addr-card-header">
                   <strong><%= defaultAddr.fullName %></strong>
                   <% if (defaultAddr.isDefault) { %><span class="default-tag-yellow">DEFAULT</span><% } %>
                 </div>
-                <p style="font-size: 14px; color: #4B5563;"><%= defaultAddr.street %>, <%= defaultAddr.city %>, <%= defaultAddr.state %> - <%= defaultAddr.pincode %></p>
-                <p style="font-size: 13px; color: #6B7280; margin-top: 4px;">Phone: <%= defaultAddr.phone %></p>
+                <p class="addr-card-line"><%= defaultAddr.street %>, <%= defaultAddr.city %>, <%= defaultAddr.state %> - <%= defaultAddr.pincode %></p>
+                <p class="addr-card-phone">Phone: <%= defaultAddr.phone %></p>
               </div>
             <% } %>
 
@@ -365,8 +280,8 @@
           </div>
           <div class="empty-state-card">
             <div class="empty-icon-circle">🛍</div>
-            <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">No orders placed yet.</h3>
-            <p style="font-size: 14px; color: #6B7280;">Explore the store to grab your first pair of StrideX sneakers.</p>
+            <h3 class="empty-state-title">No orders placed yet.</h3>
+            <p class="empty-state-desc">Explore the store to grab your first pair of StrideX sneakers.</p>
             <a href="/shop" class="btn-pill-white">Shop Sneakers</a>
           </div>
         </div>
@@ -381,8 +296,8 @@
           </div>
           <div class="empty-state-card">
             <div class="empty-icon-circle">🚚</div>
-            <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">No active shipments</h3>
-            <p style="font-size: 14px; color: #6B7280;">Once you place an order, live tracking updates will appear right here.</p>
+            <h3 class="empty-state-title">No active shipments</h3>
+            <p class="empty-state-desc">Once you place an order, live tracking updates will appear right here.</p>
             <a href="/shop" class="btn-pill-white">Browse Collection</a>
           </div>
         </div>
@@ -397,8 +312,8 @@
           </div>
           <div class="empty-state-card">
             <div class="empty-icon-circle">↺</div>
-            <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">No return requests</h3>
-            <p style="font-size: 14px; color: #6B7280;">Eligible delivered orders can be returned or exchanged for another UK size within 14 days.</p>
+            <h3 class="empty-state-title">No return requests</h3>
+            <p class="empty-state-desc">Eligible delivered orders can be returned or exchanged for another UK size within 14 days.</p>
           </div>
         </div>
 
@@ -416,28 +331,28 @@
           </div>
 
           <% if (addresses.length === 0) { %>
-            <div class="empty-state-card" style="min-height: 320px;">
-              <div class="empty-icon-circle" style="width: 56px; height: 56px;">🏠</div>
-              <h3 style="font-size: 20px; font-weight: 700; color: #111827; margin-bottom: 6px;">No saved addresses yet.</h3>
-              <p style="font-size: 14px; color: #6B7280;">Add one so checkout remembers where you live.</p>
+            <div class="empty-state-card empty-state-card--addr">
+              <div class="empty-icon-circle empty-icon-circle--lg">🏠</div>
+              <h3 class="empty-state-title empty-state-title--lg">No saved addresses yet.</h3>
+              <p class="empty-state-desc">Add one so checkout remembers where you live.</p>
             </div>
           <% } else { %>
             <div class="address-grid">
               <% addresses.forEach(addr => { %>
                 <div class="saved-address-card <%= addr.isDefault ? 'is-default' : '' %>">
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <strong style="font-size: 15px;"><%= addr.fullName %></strong>
+                  <div class="addr-card-header addr-card-header--spaced">
+                    <strong class="addr-card-name"><%= addr.fullName %></strong>
                     <% if (addr.isDefault) { %><span class="default-tag-yellow">DEFAULT</span><% } %>
                   </div>
-                  <p style="font-size: 13px; color: #4B5563; line-height: 19px;">
+                  <p class="addr-card-lines">
                     <%= addr.street %><br/>
                     <%= addr.city %>, <%= addr.state %> — <strong><%= addr.pincode %></strong>
                   </p>
-                  <p style="font-size: 12px; color: #6B7280; margin-top: 6px;">📞 <%= addr.phone %></p>
+                  <p class="addr-card-phone addr-card-phone--sm">📞 <%= addr.phone %></p>
 
                   <div class="address-actions-row">
                     <% if (!addr.isDefault) { %>
-                      <form action="/addresses/default/<%= addr._id %>" method="POST">
+                      <form action="/addresses/default/<%= addr._id %>" method="POST" class="addr-inline-form">
                         <button type="submit" class="btn-mini-pill">Set Default</button>
                       </form>
                     <% } %>
@@ -454,7 +369,7 @@
                       data-pincode="<%= addr.pincode %>"
                     >Edit</button>
 
-                    <form action="/addresses/delete/<%= addr._id %>" method="POST" onsubmit="return confirm('Delete this address?');">
+                    <form action="/addresses/delete/<%= addr._id %>" method="POST" class="addr-inline-form" onsubmit="return confirm('Delete this address?');">
                       <button type="submit" class="btn-mini-pill btn-mini-danger">Delete</button>
                     </form>
                   </div>
@@ -472,14 +387,14 @@
               <p class="panel-subtitle">Your StrideX wallet &amp; instant refund balance</p>
             </div>
           </div>
-          <div style="background: #111111; color: #FFFFFF; border-radius: 16px; padding: 28px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+          <div class="wallet-hero-card">
             <div>
-              <div style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #9CA3AF; text-transform: uppercase;">AVAILABLE BALANCE</div>
-              <div style="font-size: 36px; font-weight: 800; color: #FFCC00; margin-top: 4px;">₹<%= typeof user.walletBalance !== 'undefined' ? user.walletBalance.toLocaleString('en-IN') : '0' %></div>
+              <div class="wallet-balance-label">AVAILABLE BALANCE</div>
+              <div class="wallet-balance-value">₹<%= typeof user.walletBalance !== 'undefined' ? user.walletBalance.toLocaleString('en-IN') : '0' %></div>
             </div>
-            <a href="/shop" style="padding: 10px 20px; background: #FFFFFF; color: #111111; border-radius: 9999px; font-size: 12px; font-weight: 700; text-decoration: none;">Use at Checkout →</a>
+            <a href="/shop" class="wallet-use-cta">Use at Checkout →</a>
           </div>
-          <p style="font-size: 13px; color: #6B7280;">Store credits from cancelled orders, returns, or referral bonuses are automatically available at checkout.</p>
+          <p class="wallet-helper-note">Store credits from cancelled orders, returns, or referral bonuses are automatically available at checkout.</p>
         </div>
 
         <!-- TAB 7: COUPONS & OFFERS -->
@@ -492,8 +407,8 @@
           </div>
           <div class="empty-state-card">
             <div class="empty-icon-circle">🏷️</div>
-            <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">No active personal coupons right now</h3>
-            <p style="font-size: 14px; color: #6B7280;">Check back during seasonal launches or invite friends via your Referral code to unlock ₹300 off!</p>
+            <h3 class="empty-state-title">No active personal coupons right now</h3>
+            <p class="empty-state-desc">Check back during seasonal launches or invite friends via your Referral code to unlock ₹300 off!</p>
             <button type="button" class="btn-pill-white" onclick="switchTab('referral')">Go to Referral Program</button>
           </div>
         </div>
@@ -509,9 +424,9 @@
 
           <% const refCode = user.referralCode || ('STRIDE-' + user.name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() + String(user._id).slice(-4).toUpperCase()); %>
 
-          <div class="referral-box" style="margin-bottom: 24px;">
+          <div class="referral-box">
             <div>
-              <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.8px; color: #6B7280; text-transform: uppercase; margin-bottom: 4px;">
+              <div class="referral-label">
                 YOUR PERSONAL REFERRAL CODE
               </div>
               <div class="referral-code-text" id="myReferralCode"><%= refCode %></div>
@@ -519,18 +434,18 @@
             <button type="button" class="btn-copy-ref" id="copyRefBtn" onclick="copyReferralCode()">Copy Code</button>
           </div>
 
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
-            <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 14px; padding: 18px;">
-              <div style="font-size: 12px; font-weight: 700; color: #111827; margin-bottom: 4px;">1. Share Your Code</div>
-              <p style="font-size: 13px; color: #6B7280; line-height: 19px;">Send your referral code to friends who love performance sneakers.</p>
+          <div class="referral-steps-grid">
+            <div class="referral-step-card">
+              <div class="referral-step-title">1. Share Your Code</div>
+              <p class="referral-step-desc">Send your referral code to friends who love performance sneakers.</p>
             </div>
-            <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 14px; padding: 18px;">
-              <div style="font-size: 12px; font-weight: 700; color: #111827; margin-bottom: 4px;">2. Friend Gets ₹200 Off</div>
-              <p style="font-size: 13px; color: #6B7280; line-height: 19px;">They enter your code when signing up or on their first StrideX order.</p>
+            <div class="referral-step-card">
+              <div class="referral-step-title">2. Friend Gets ₹200 Off</div>
+              <p class="referral-step-desc">They enter your code when signing up or on their first StrideX order.</p>
             </div>
-            <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 14px; padding: 18px;">
-              <div style="font-size: 12px; font-weight: 700; color: #111827; margin-bottom: 4px;">3. You Earn ₹300 Credit</div>
-              <p style="font-size: 13px; color: #6B7280; line-height: 19px;">Once their order is delivered, ₹300 is added straight to your Store Credit.</p>
+            <div class="referral-step-card">
+              <div class="referral-step-title">3. You Earn ₹300 Credit</div>
+              <p class="referral-step-desc">Once their order is delivered, ₹300 is added straight to your Store Credit.</p>
             </div>
           </div>
         </div>
@@ -544,13 +459,13 @@
             </div>
           </div>
 
-          <form action="/profile/change-password" method="POST" style="max-width: 440px;">
+          <form action="/profile/change-password" method="POST" class="security-form-narrow">
             <div class="form-group">
-              <label class="form-label" style="display: block; margin-bottom: 8px;">CURRENT PASSWORD</label>
+              <label class="form-label security-field-label">CURRENT PASSWORD</label>
               <input type="password" name="currentPassword" class="form-input" placeholder="Enter current password" required />
             </div>
             <div class="form-group">
-              <label class="form-label" style="display: block; margin-bottom: 8px;">NEW PASSWORD</label>
+              <label class="form-label security-field-label">NEW PASSWORD</label>
               <input
                 type="password"
                 name="newPassword"
@@ -563,10 +478,10 @@
               />
             </div>
             <div class="form-group">
-              <label class="form-label" style="display: block; margin-bottom: 8px;">CONFIRM NEW PASSWORD</label>
+              <label class="form-label security-field-label">CONFIRM NEW PASSWORD</label>
               <input type="password" name="confirmPassword" class="form-input" placeholder="Re-enter new password" minlength="8" required />
             </div>
-            <button type="submit" class="btn-verify-pill" style="max-width: 240px;">UPDATE PASSWORD →</button>
+            <button type="submit" class="btn-verify-pill btn-verify-pill--compact">UPDATE PASSWORD →</button>
           </form>
         </div>
 
@@ -582,12 +497,12 @@
   <!-- ADD NEW ADDRESS MODAL -->
   <div id="addAddrModal" class="modal-backdrop">
     <div class="modal-card">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <h3 style="font-size: 20px; font-weight: 800;">Add New Address</h3>
-        <button type="button" onclick="document.getElementById('addAddrModal').classList.remove('open')" style="background: none; border: none; font-size: 20px; cursor: pointer;">✕</button>
+      <div class="addr-modal-header">
+        <h3 class="addr-modal-title">Add New Address</h3>
+        <button type="button" onclick="document.getElementById('addAddrModal').classList.remove('open')" class="addr-modal-close">✕</button>
       </div>
       <form action="/addresses/add" method="POST">
-        <div class="modal-grid-2" style="margin-bottom: 12px;">
+        <div class="modal-grid-2">
           <div class="modal-field-group">
             <label for="addFullName" class="modal-field-label">Full Name</label>
             <input
@@ -622,7 +537,7 @@
           </div>
         </div>
 
-        <div class="modal-field-group" style="margin-bottom: 12px;">
+        <div class="modal-field-group modal-field-group--spaced">
           <label for="addStreet" class="modal-field-label">Street / House / Area</label>
           <input
             type="text"
@@ -639,7 +554,7 @@
           />
         </div>
 
-        <div class="modal-grid-2" style="margin-bottom: 12px;">
+        <div class="modal-grid-2">
           <div class="modal-field-group">
             <label for="addCity" class="modal-field-label">City</label>
             <input
@@ -674,7 +589,7 @@
           </div>
         </div>
 
-        <div class="modal-field-group" style="margin-bottom: 14px;">
+        <div class="modal-field-group modal-field-group--pin-add">
           <label for="addPincode" class="modal-field-label">PIN Code</label>
           <input
             type="text"
@@ -691,7 +606,7 @@
           />
         </div>
 
-        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 20px; cursor: pointer;">
+        <label class="addr-default-check">
           <input type="checkbox" name="isDefault" <%= (typeof oldInput !== 'undefined' && oldInput && oldInput.isDefault === 'on') ? 'checked' : '' %> /> Set as default delivery address
         </label>
         <button type="submit" class="btn-verify-pill">SAVE ADDRESS →</button>
@@ -702,12 +617,12 @@
   <!-- EDIT ADDRESS MODAL -->
   <div id="editAddrModal" class="modal-backdrop">
     <div class="modal-card">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <h3 style="font-size: 20px; font-weight: 800;">Edit Address</h3>
-        <button type="button" onclick="document.getElementById('editAddrModal').classList.remove('open')" style="background: none; border: none; font-size: 20px; cursor: pointer;">✕</button>
+      <div class="addr-modal-header">
+        <h3 class="addr-modal-title">Edit Address</h3>
+        <button type="button" onclick="document.getElementById('editAddrModal').classList.remove('open')" class="addr-modal-close">✕</button>
       </div>
       <form id="editAddrForm" method="POST">
-        <div class="modal-grid-2" style="margin-bottom: 12px;">
+        <div class="modal-grid-2">
           <div class="modal-field-group">
             <label for="editFullName" class="modal-field-label">Full Name</label>
             <input
@@ -738,7 +653,7 @@
           </div>
         </div>
 
-        <div class="modal-field-group" style="margin-bottom: 12px;">
+        <div class="modal-field-group modal-field-group--spaced">
           <label for="editStreet" class="modal-field-label">Street / House / Area</label>
           <input
             type="text"
@@ -753,7 +668,7 @@
           />
         </div>
 
-        <div class="modal-grid-2" style="margin-bottom: 12px;">
+        <div class="modal-grid-2">
           <div class="modal-field-group">
             <label for="editCity" class="modal-field-label">City</label>
             <input
@@ -784,7 +699,7 @@
           </div>
         </div>
 
-        <div class="modal-field-group" style="margin-bottom: 20px;">
+        <div class="modal-field-group modal-field-group--pin-edit">
           <label for="editPincode" class="modal-field-label">PIN Code</label>
           <input
             type="text"
@@ -854,7 +769,6 @@
       });
     });
 
-    // Support direct tab opening via ?tab=... (e.g., from Wishlist sidebar)
     const initialTab = new URLSearchParams(window.location.search).get('tab');
     if (initialTab) {
       switchTab(initialTab);

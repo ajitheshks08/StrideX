@@ -1,0 +1,128 @@
+.error-page-body {
+  background: #F8F9FA;
+  color: #111827;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  min-height: 100vh;
+}
+
+.store-header-inner--centered {
+  justify-content: center;
+}
+
+.not-found-wrap,
+.error-wrap {
+  min-height: calc(100vh - 64px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+
+.not-found-card,
+.error-card {
+  width: 100%;
+  max-width: 500px;
+  background: #FFFFFF;
+  border: 1px solid rgba(229, 231, 235, 0.9);
+  border-radius: 20px;
+  padding: 44px 36px;
+  text-align: center;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+}
+
+.not-found-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: #FFC700;
+  color: #111111;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.error-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: #111111;
+  color: #FFC700;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.not-found-code,
+.error-code {
+  font-family: 'Anybody', sans-serif;
+  font-size: 72px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #111111;
+  margin-bottom: 12px;
+}
+
+.not-found-heading,
+.error-heading {
+  font-size: 22px;
+  font-weight: 800;
+  color: #111111;
+  margin-bottom: 8px;
+}
+
+.not-found-msg,
+.error-msg {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #6B7280;
+  margin-bottom: 28px;
+  overflow-wrap: anywhere;
+}
+
+.error-actions-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.error-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  max-width: 100%;
+  padding: 12px 24px;
+  border-radius: 9999px;
+  background: #111111;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.error-cta-btn:hover {
+  background: #FFC700;
+  color: #111111;
+}
+
+.error-cta-btn--ghost {
+  background: #FFFFFF;
+  color: #111111;
+  border: 1px solid #E5E7EB;
+}
+
+.error-cta-btn--ghost:hover {
+  background: #F3F4F6;
+  color: #111111;
+}

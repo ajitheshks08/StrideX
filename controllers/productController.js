@@ -4,6 +4,11 @@ import sharp from 'sharp';
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
+import {
+  HTTP_STATUS,
+  PRODUCT_ERRORS,
+  PRODUCT_MESSAGES
+} from '../utils/errorConstants.js';
 
 const removeFiles = (files = []) => {
   files.forEach((f) => {
@@ -181,7 +186,7 @@ export const getAddProduct = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Add Product Error:', error);
-    return res.status(500).send('Failed to load Add Product page.');
+    return res.status(HTTP_STATUS.SERVER_ERROR).send(PRODUCT_ERRORS.LOAD_ADD_PAGE_FAILED);
   }
 };
 
@@ -202,7 +207,7 @@ export const postAddProduct = async (req, res) => {
       variants
     } = req.body;
 
-    const fail = (msg, status = 400) => {
+    const fail = (msg, status = HTTP_STATUS.BAD_REQUEST) => {
       removeFiles(allFiles);
       if (wantsJson(req)) {
         return res.status(status).json({ success: false, message: msg });
@@ -213,27 +218,27 @@ export const postAddProduct = async (req, res) => {
     };
 
     if (!name || name.trim().length < 2 || name.trim().length > 80) {
-      return fail('Product name is required (2–80 characters).');
+      return fail(PRODUCT_ERRORS.INVALID_NAME);
     }
     if (!description || description.trim().length < 10) {
-      return fail('Product description must be at least 10 characters.');
+      return fail(PRODUCT_ERRORS.INVALID_DESCRIPTION);
     }
     if (!department || !category || !subCategory || subCategory.trim().length < 2) {
-      return fail('Department, Category, and Sub-Category (min 2 chars) are required.');
+      return fail(PRODUCT_ERRORS.MISSING_TAXONOMY);
     }
 
     const regPrice = parseFloat(regularPrice);
     const sPrice = salePrice !== undefined && salePrice !== '' ? parseFloat(salePrice) : regPrice;
     if (isNaN(regPrice) || regPrice <= 0) {
-      return fail('Base regular price must be greater than 0.');
+      return fail(PRODUCT_ERRORS.INVALID_BASE_REG_PRICE);
     }
     if (isNaN(sPrice) || sPrice < 0 || sPrice > regPrice) {
-      return fail('Base sale price must be between 0 and Regular price.');
+      return fail(PRODUCT_ERRORS.INVALID_BASE_SALE_PRICE);
     }
 
     const variantEntries = normalizeVariantEntries(variants);
     if (variantEntries.length === 0) {
-      return fail('Please configure at least 1 colorway variant with photos and size stock.');
+      return fail(PRODUCT_ERRORS.NO_VARIANTS);
     }
 
     const catCode = category.trim().slice(0, 3).toUpperCase();
@@ -247,12 +252,12 @@ export const postAddProduct = async (req, res) => {
     for (const [vKey, vData] of variantEntries) {
       const cleanColor = (vData?.colorName || '').trim();
       if (!cleanColor) {
-        return fail('Every variant must have a colorway name.');
+        return fail(PRODUCT_ERRORS.MISSING_COLOR_NAME);
       }
 
       const colorKey = cleanColor.toLowerCase();
       if (seenVariantNames.has(colorKey)) {
-        return fail(`Duplicate variant name "${cleanColor}" is not allowed on the same product.`);
+        return fail(PRODUCT_ERRORS.duplicateVariantInProduct(cleanColor));
       }
       seenVariantNames.add(colorKey);
 
@@ -264,15 +269,15 @@ export const postAddProduct = async (req, res) => {
         : sPrice;
 
       if (isNaN(vReg) || vReg <= 0) {
-        return fail(`Invalid regular price for variant "${cleanColor}".`);
+        return fail(PRODUCT_ERRORS.invalidVariantRegPriceForColor(cleanColor));
       }
       if (isNaN(vSale) || vSale < 0 || vSale > vReg) {
-        return fail(`Sale price cannot exceed regular price for variant "${cleanColor}".`);
+        return fail(PRODUCT_ERRORS.invalidVariantSalePriceForColor(cleanColor));
       }
 
       const variantFiles = allFiles.filter((f) => f.fieldname === `variantImages_${vKey}`);
       if (variantFiles.length < 3 || variantFiles.length > 6) {
-        return fail(`Please add between 3 and 6 photos for colorway "${cleanColor}".`);
+        return fail(PRODUCT_ERRORS.invalidVariantPhotoCountForColor(cleanColor));
       }
 
       const sizeArr = Array.isArray(vData.sizes) ? vData.sizes : vData.sizes ? [vData.sizes] : [];
@@ -285,7 +290,7 @@ export const postAddProduct = async (req, res) => {
         const qty = parseInt(stockArr[idx], 10);
         if (cleanSz) {
           if (isNaN(qty) || qty < 0) {
-            return fail(`Stock for size ${cleanSz} in "${cleanColor}" must be 0 or higher.`);
+            return fail(PRODUCT_ERRORS.invalidSizeStockForColor(cleanSz, cleanColor));
           }
           sizeEntries.push({
             size: cleanSz,
@@ -296,7 +301,7 @@ export const postAddProduct = async (req, res) => {
       }
 
       if (sizeEntries.length === 0) {
-        return fail(`Please select at least one UK size and enter its stock quantity for "${cleanColor}".`);
+        return fail(PRODUCT_ERRORS.noSizesForColor(cleanColor));
       }
 
       const processedImages = await processUploadedImages(variantFiles, vData.thumbnailIndex || 0);
@@ -341,11 +346,11 @@ export const postAddProduct = async (req, res) => {
     });
 
     const successMsg = saveAsDraft
-      ? `Product "${newProduct.name}" saved to Drafts! Click Drafts at the top to review or publish.`
-      : `Product "${newProduct.name}" with ${builtVariants.length} variant(s) published live!`;
+      ? PRODUCT_MESSAGES.draftSaved(newProduct.name)
+      : PRODUCT_MESSAGES.productPublished(newProduct.name, builtVariants.length);
 
     if (wantsJson(req)) {
-      return res.status(201).json({
+      return res.status(HTTP_STATUS.CREATED).json({
         success: true,
         message: successMsg,
         redirect: saveAsDraft ? '/admin/products/add' : '/admin/products'
@@ -358,9 +363,9 @@ export const postAddProduct = async (req, res) => {
     removeFiles(allFiles);
     console.error('Post Add Product Error:', error);
     if (wantsJson(req)) {
-      return res.status(500).json({ success: false, message: 'Failed to save product.' });
+      return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: PRODUCT_ERRORS.SAVE_FAILED });
     }
-    req.session.errorMessage = 'Failed to save product.';
+    req.session.errorMessage = PRODUCT_ERRORS.SAVE_FAILED;
     return res.redirect('/admin/products/add');
   }
 };
@@ -370,17 +375,17 @@ export const publishDraftProduct = async (req, res) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ success: false, message: 'Invalid draft ID.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: PRODUCT_ERRORS.INVALID_DRAFT_ID });
     }
 
     const product = await Product.findById(id);
     if (!product || product.isDeleted) {
-      return res.status(404).json({ success: false, message: 'Draft not found.' });
+      return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: PRODUCT_ERRORS.DRAFT_NOT_FOUND });
     }
 
     const activeVariants = (product.variants || []).filter((v) => !v.isDeleted);
     if (activeVariants.length === 0) {
-      return res.status(400).json({ success: false, message: 'Cannot publish a draft without variants.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: PRODUCT_ERRORS.PUBLISH_EMPTY_DRAFT });
     }
 
     product.variants.forEach((v) => {
@@ -392,10 +397,10 @@ export const publishDraftProduct = async (req, res) => {
     product.isListed = true;
     await product.save();
 
-    return res.status(200).json({ success: true });
+    return res.status(HTTP_STATUS.OK).json({ success: true });
   } catch (error) {
     console.error('Publish Draft Error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to publish draft.' });
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: PRODUCT_ERRORS.PUBLISH_DRAFT_FAILED });
   }
 };
 
@@ -498,7 +503,7 @@ export const getProductsList = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Products List Error:', error);
-    return res.status(500).send('Failed to load Product List.');
+    return res.status(HTTP_STATUS.SERVER_ERROR).send(PRODUCT_ERRORS.LOAD_LIST_FAILED);
   }
 };
 
@@ -507,7 +512,7 @@ export const postAddVariant = async (req, res) => {
   const files = Array.isArray(req.files) ? req.files : [];
   const { id } = req.params;
 
-  const fail = (msg, status = 400) => {
+  const fail = (msg, status = HTTP_STATUS.BAD_REQUEST) => {
     removeFiles(files);
     if (wantsJson(req)) {
       return res.status(status).json({ success: false, message: msg });
@@ -529,29 +534,29 @@ export const postAddVariant = async (req, res) => {
       stocks
     } = req.body;
 
-    if (!mongoose.Types.ObjectId.isValid(id)) return fail('Invalid product ID.');
+    if (!mongoose.Types.ObjectId.isValid(id)) return fail(PRODUCT_ERRORS.INVALID_PRODUCT_ID);
     const product = await Product.findById(id);
-    if (!product || product.isDeleted) return fail('Product not found.', 404);
+    if (!product || product.isDeleted) return fail(PRODUCT_ERRORS.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
 
     const cleanColor = colorName ? colorName.trim() : '';
-    if (!cleanColor) return fail('Please select or enter a colorway name.');
+    if (!cleanColor) return fail(PRODUCT_ERRORS.SELECT_COLOR_NAME);
 
     if (hasDuplicateVariantName(product.variants, cleanColor)) {
-      return fail(`Variant "${cleanColor}" already exists for this product.`);
+      return fail(PRODUCT_ERRORS.duplicateVariantExists(cleanColor));
     }
 
     if (files.length < 3 || files.length > 6) {
-      return fail('Please add between 3 and 6 cropped photos for this colorway variant.');
+      return fail(PRODUCT_ERRORS.INVALID_VARIANT_PHOTO_COUNT);
     }
 
     const regPrice = parseFloat(regularPrice);
     if (isNaN(regPrice) || regPrice <= 0) {
-      return fail('Variant regular price must be greater than 0.');
+      return fail(PRODUCT_ERRORS.INVALID_VARIANT_REG_PRICE);
     }
 
     const sPrice = salePrice !== undefined && salePrice !== '' ? parseFloat(salePrice) : regPrice;
     if (isNaN(sPrice) || sPrice < 0 || sPrice > regPrice) {
-      return fail('Variant sale price must be between 0 and regular price.');
+      return fail(PRODUCT_ERRORS.INVALID_VARIANT_SALE_PRICE);
     }
 
     const sizeArr = Array.isArray(sizes) ? sizes : sizes ? [sizes] : [];
@@ -564,7 +569,7 @@ export const postAddVariant = async (req, res) => {
       const qty = parseInt(stockArr[idx], 10);
       if (cleanSz) {
         if (isNaN(qty) || qty < 0) {
-          return fail(`Stock for size ${cleanSz} must be 0 or higher.`);
+          return fail(PRODUCT_ERRORS.invalidSizeStock(cleanSz));
         }
         sizeEntries.push({
           size: cleanSz,
@@ -574,7 +579,7 @@ export const postAddVariant = async (req, res) => {
       }
     }
 
-    if (sizeEntries.length === 0) return fail('Please select at least one UK size and enter its stock quantity.');
+    if (sizeEntries.length === 0) return fail(PRODUCT_ERRORS.NO_SIZES_SELECTED);
 
     const processedImages = await processUploadedImages(files, thumbnailIndex);
     const saveAsDraft = actionType === 'draft';
@@ -598,11 +603,11 @@ export const postAddVariant = async (req, res) => {
     await product.save();
 
     const successMsg = saveAsDraft
-      ? `Variant "${cleanColor}" saved as Unpublished Draft.`
-      : `Variant "${cleanColor}" published! ${product.name} is now live.`;
+      ? PRODUCT_MESSAGES.variantDraftSaved(cleanColor)
+      : PRODUCT_MESSAGES.variantPublished(cleanColor, product.name);
 
     if (wantsJson(req)) {
-      return res.status(201).json({ success: true, message: successMsg });
+      return res.status(HTTP_STATUS.CREATED).json({ success: true, message: successMsg });
     }
 
     req.session.successMessage = successMsg;
@@ -611,9 +616,9 @@ export const postAddVariant = async (req, res) => {
     removeFiles(files);
     console.error('Add Variant Error:', error);
     if (wantsJson(req)) {
-      return res.status(500).json({ success: false, message: 'Failed to add variant.' });
+      return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: PRODUCT_ERRORS.ADD_VARIANT_FAILED });
     }
-    req.session.errorMessage = 'Failed to add variant.';
+    req.session.errorMessage = PRODUCT_ERRORS.ADD_VARIANT_FAILED;
     return res.redirect('/admin/products');
   }
 };
@@ -623,7 +628,7 @@ export const postEditVariant = async (req, res) => {
   const files = Array.isArray(req.files) ? req.files : [];
   const { id, variantId } = req.params;
 
-  const fail = (msg, status = 400) => {
+  const fail = (msg, status = HTTP_STATUS.BAD_REQUEST) => {
     removeFiles(files);
     if (wantsJson(req)) {
       return res.status(status).json({ success: false, message: msg });
@@ -648,32 +653,32 @@ export const postEditVariant = async (req, res) => {
     } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(id) || !mongoose.Types.ObjectId.isValid(variantId)) {
-      return fail('Invalid product or variant ID.');
+      return fail(PRODUCT_ERRORS.INVALID_PRODUCT_OR_VARIANT_ID);
     }
 
     const product = await Product.findById(id);
     const variant = product?.variants.id(variantId);
     if (!product || !variant || variant.isDeleted) {
-      return fail('Variant not found.', 404);
+      return fail(PRODUCT_ERRORS.VARIANT_NOT_FOUND, HTTP_STATUS.NOT_FOUND);
     }
 
     const cleanColor = colorName ? colorName.trim() : '';
     if (!cleanColor) {
-      return fail('Colorway name is required.');
+      return fail(PRODUCT_ERRORS.COLOR_NAME_REQUIRED);
     }
 
     if (hasDuplicateVariantName(product.variants, cleanColor, variantId)) {
-      return fail(`Variant "${cleanColor}" already exists for this product.`);
+      return fail(PRODUCT_ERRORS.duplicateVariantExists(cleanColor));
     }
 
     const regPrice = parseFloat(regularPrice);
     if (isNaN(regPrice) || regPrice <= 0) {
-      return fail('Variant regular price must be greater than 0.');
+      return fail(PRODUCT_ERRORS.INVALID_VARIANT_REG_PRICE);
     }
 
     const sPrice = salePrice !== undefined && salePrice !== '' ? parseFloat(salePrice) : regPrice;
     if (isNaN(sPrice) || sPrice < 0 || sPrice > regPrice) {
-      return fail('Sale price must be between 0 and regular price.');
+      return fail(PRODUCT_ERRORS.INVALID_VARIANT_SALE_PRICE);
     }
 
     const keptUrls = Array.isArray(keepImageUrls)
@@ -690,7 +695,7 @@ export const postEditVariant = async (req, res) => {
     const combinedImages = [...retainedImages, ...newlyUploaded];
 
     if (combinedImages.length < 3 || combinedImages.length > 6) {
-      return fail('Each colorway variant must have between 3 and 6 photos.');
+      return fail(PRODUCT_ERRORS.INVALID_EDIT_PHOTO_COUNT);
     }
 
     const targetThumbIdx = Math.max(
@@ -712,7 +717,7 @@ export const postEditVariant = async (req, res) => {
       const qty = parseInt(stockArr[idx], 10);
       if (cleanSz) {
         if (isNaN(qty) || qty < 0) {
-          return fail(`Stock for size ${cleanSz} must be 0 or higher.`);
+          return fail(PRODUCT_ERRORS.invalidSizeStock(cleanSz));
         }
         updatedSizes.push({
           size: cleanSz,
@@ -723,7 +728,7 @@ export const postEditVariant = async (req, res) => {
     }
 
     if (updatedSizes.length === 0) {
-      return fail('Please select at least one UK size and stock quantity.');
+      return fail(PRODUCT_ERRORS.NO_SIZES_EDIT);
     }
     variant.sizes = updatedSizes;
 
@@ -741,9 +746,9 @@ export const postEditVariant = async (req, res) => {
 
     await product.save();
 
-    const successMsg = `Variant "${variant.colorName}" updated!`;
+    const successMsg = PRODUCT_MESSAGES.variantUpdated(variant.colorName);
     if (wantsJson(req)) {
-      return res.status(200).json({ success: true, message: successMsg });
+      return res.status(HTTP_STATUS.OK).json({ success: true, message: successMsg });
     }
 
     req.session.successMessage = successMsg;
@@ -752,9 +757,9 @@ export const postEditVariant = async (req, res) => {
     removeFiles(files);
     console.error('Edit Variant Error:', error);
     if (wantsJson(req)) {
-      return res.status(500).json({ success: false, message: 'Failed to update variant.' });
+      return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: PRODUCT_ERRORS.EDIT_VARIANT_FAILED });
     }
-    req.session.errorMessage = 'Failed to update variant.';
+    req.session.errorMessage = PRODUCT_ERRORS.EDIT_VARIANT_FAILED;
     return res.redirect('/admin/products');
   }
 };
@@ -766,27 +771,27 @@ export const quickUpdateVariantStock = async (req, res) => {
     const { sizeId, stock } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(id) || !mongoose.Types.ObjectId.isValid(variantId)) {
-      return res.status(400).json({ success: false, message: 'Invalid product or variant ID.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: PRODUCT_ERRORS.INVALID_PRODUCT_OR_VARIANT_ID });
     }
 
     const parsedStock = parseInt(stock, 10);
     if (isNaN(parsedStock) || parsedStock < 0) {
-      return res.status(400).json({ success: false, message: 'Stock must be 0 or greater.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: PRODUCT_ERRORS.INVALID_STOCK_VALUE });
     }
 
     const product = await Product.findById(id);
     const variant = product?.variants.id(variantId);
     const sizeObj = variant?.sizes.id(sizeId);
 
-    if (!sizeObj) return res.status(404).json({ success: false, message: 'Size entry not found.' });
+    if (!sizeObj) return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: PRODUCT_ERRORS.SIZE_NOT_FOUND });
 
     sizeObj.stock = parsedStock;
     await product.save();
 
-    return res.status(200).json({ success: true, stock: parsedStock });
+    return res.status(HTTP_STATUS.OK).json({ success: true, stock: parsedStock });
   } catch (error) {
     console.error('Quick Stock Update Error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to update stock.' });
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: PRODUCT_ERRORS.STOCK_UPDATE_FAILED });
   }
 };
 
@@ -795,13 +800,13 @@ export const toggleVariantStatus = async (req, res) => {
   try {
     const { id, variantId } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id) || !mongoose.Types.ObjectId.isValid(variantId)) {
-      return res.status(400).json({ success: false, message: 'Invalid product or variant ID.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: PRODUCT_ERRORS.INVALID_PRODUCT_OR_VARIANT_ID });
     }
 
     const product = await Product.findById(id);
     const variant = product?.variants.id(variantId);
 
-    if (!variant || variant.isDeleted) return res.status(404).json({ success: false, message: 'Variant not found.' });
+    if (!variant || variant.isDeleted) return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: PRODUCT_ERRORS.VARIANT_NOT_FOUND });
 
     variant.isListed = !variant.isListed;
     if (variant.isListed) variant.isDraft = false;
@@ -809,10 +814,10 @@ export const toggleVariantStatus = async (req, res) => {
     product.isListed = product.variants.some((v) => !v.isDeleted && !v.isDraft && v.isListed);
     await product.save();
 
-    return res.status(200).json({ success: true, isListed: variant.isListed });
+    return res.status(HTTP_STATUS.OK).json({ success: true, isListed: variant.isListed });
   } catch (error) {
     console.error('Toggle Variant Status Error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to update variant status.' });
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: PRODUCT_ERRORS.VARIANT_STATUS_FAILED });
   }
 };
 
@@ -821,23 +826,23 @@ export const softDeleteVariant = async (req, res) => {
   try {
     const { id, variantId } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id) || !mongoose.Types.ObjectId.isValid(variantId)) {
-      return res.status(400).json({ success: false, message: 'Invalid product or variant ID.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: PRODUCT_ERRORS.INVALID_PRODUCT_OR_VARIANT_ID });
     }
 
     const product = await Product.findById(id);
     const variant = product?.variants.id(variantId);
 
-    if (!variant) return res.status(404).json({ success: false, message: 'Variant not found.' });
+    if (!variant) return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: PRODUCT_ERRORS.VARIANT_NOT_FOUND });
 
     variant.isDeleted = true;
     variant.isListed = false;
     product.isListed = product.variants.some((v) => !v.isDeleted && !v.isDraft && v.isListed);
     await product.save();
 
-    return res.status(200).json({ success: true });
+    return res.status(HTTP_STATUS.OK).json({ success: true });
   } catch (error) {
     console.error('Soft Delete Variant Error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to delete variant.' });
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: PRODUCT_ERRORS.DELETE_VARIANT_FAILED });
   }
 };
 
@@ -845,7 +850,7 @@ export const softDeleteVariant = async (req, res) => {
 export const postEditProduct = async (req, res) => {
   const { id } = req.params;
 
-  const fail = (msg, status = 400) => {
+  const fail = (msg, status = HTTP_STATUS.BAD_REQUEST) => {
     if (wantsJson(req)) {
       return res.status(status).json({ success: false, message: msg });
     }
@@ -857,26 +862,26 @@ export const postEditProduct = async (req, res) => {
     const { name, department, category, subCategory, regularPrice, salePrice, description, highlights } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return fail('Invalid product ID.');
+      return fail(PRODUCT_ERRORS.INVALID_PRODUCT_ID);
     }
 
     const regPrice = parseFloat(regularPrice);
     const sPrice = salePrice !== undefined && salePrice !== '' ? parseFloat(salePrice) : regPrice;
 
     if (!name || name.trim().length < 2 || name.trim().length > 80) {
-      return fail('Product name must be between 2 and 80 characters.');
+      return fail(PRODUCT_ERRORS.INVALID_NAME_RANGE);
     }
     if (!description || description.trim().length < 10) {
-      return fail('Product description must be at least 10 characters.');
+      return fail(PRODUCT_ERRORS.INVALID_DESCRIPTION);
     }
     if (!department?.trim() || !category?.trim() || !subCategory?.trim() || subCategory.trim().length < 2) {
-      return fail('Department, Category, and Sub-Category (min 2 chars) are required.');
+      return fail(PRODUCT_ERRORS.MISSING_TAXONOMY);
     }
     if (isNaN(regPrice) || regPrice <= 0) {
-      return fail('Regular price must be greater than 0.');
+      return fail(PRODUCT_ERRORS.INVALID_REG_PRICE);
     }
     if (isNaN(sPrice) || sPrice < 0 || sPrice > regPrice) {
-      return fail('Sale price must be between 0 and regular price.');
+      return fail(PRODUCT_ERRORS.INVALID_SALE_PRICE);
     }
 
     const cleanDept = department.trim();
@@ -897,22 +902,22 @@ export const postEditProduct = async (req, res) => {
         description: description.trim(),
         highlights: highlights ? highlights.trim() : ''
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!updated) {
-      return fail('Product not found.', 404);
+      return fail(PRODUCT_ERRORS.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
     }
 
     if (wantsJson(req)) {
-      return res.status(200).json({ success: true, message: 'Product details updated successfully!' });
+      return res.status(HTTP_STATUS.OK).json({ success: true, message: PRODUCT_MESSAGES.PRODUCT_UPDATED });
     }
 
-    req.session.successMessage = 'Product details updated successfully!';
+    req.session.successMessage = PRODUCT_MESSAGES.PRODUCT_UPDATED;
     return res.redirect('/admin/products');
   } catch (error) {
     console.error('Edit Product Error:', error);
-    return fail('Failed to update product.', 500);
+    return fail(PRODUCT_ERRORS.EDIT_PRODUCT_FAILED, HTTP_STATUS.SERVER_ERROR);
   }
 };
 
@@ -921,27 +926,27 @@ export const toggleProductStatus = async (req, res) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ success: false, message: 'Invalid product ID.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: PRODUCT_ERRORS.INVALID_PRODUCT_ID });
     }
 
     const product = await Product.findById(id);
-    if (!product || product.isDeleted) return res.status(404).json({ success: false, message: 'Product not found.' });
+    if (!product || product.isDeleted) return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: PRODUCT_ERRORS.NOT_FOUND });
 
     const activeVariants = product.variants.filter((v) => !v.isDeleted && !v.isDraft);
     if (!product.isListed && activeVariants.length === 0) {
-      return res.status(400).json({
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({
         success: false,
-        message: 'Cannot publish an empty product. Add and publish at least 1 colorway variant first.'
+        message: PRODUCT_ERRORS.PUBLISH_EMPTY_PRODUCT
       });
     }
 
     product.isListed = !product.isListed;
     await product.save();
 
-    return res.status(200).json({ success: true, isListed: product.isListed });
+    return res.status(HTTP_STATUS.OK).json({ success: true, isListed: product.isListed });
   } catch (error) {
     console.error('Toggle Product Status Error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to update product status.' });
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: PRODUCT_ERRORS.PRODUCT_STATUS_FAILED });
   }
 };
 
@@ -950,7 +955,7 @@ export const softDeleteProduct = async (req, res) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ success: false, message: 'Invalid product ID.' });
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: PRODUCT_ERRORS.INVALID_PRODUCT_ID });
     }
 
     const updated = await Product.findOneAndUpdate(
@@ -958,12 +963,12 @@ export const softDeleteProduct = async (req, res) => {
       { isDeleted: true, isListed: false }
     );
     if (!updated) {
-      return res.status(404).json({ success: false, message: 'Product not found.' });
+      return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: PRODUCT_ERRORS.NOT_FOUND });
     }
 
-    return res.status(200).json({ success: true });
+    return res.status(HTTP_STATUS.OK).json({ success: true });
   } catch (error) {
     console.error('Soft Delete Product Error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to delete product.' });
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: PRODUCT_ERRORS.DELETE_PRODUCT_FAILED });
   }
 };

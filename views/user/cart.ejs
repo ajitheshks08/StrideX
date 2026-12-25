@@ -5,373 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StrideX | Your Shopping Cart</title>
   <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/user-cart.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body.store-page {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background: #F8F9FA;
-      color: #0A0A0A;
-    }
-
-    .cart-main {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 32px 32px 64px;
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-    }
-
-    /* Top Breadcrumb & Title Row */
-    .cart-header-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      flex-wrap: wrap;
-      gap: 16px;
-    }
-    .cart-breadcrumb {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      color: #737373;
-      margin-bottom: 8px;
-    }
-    .cart-breadcrumb a { color: #737373; text-decoration: none; }
-    .cart-breadcrumb span.current { color: #171717; font-weight: 700; }
-
-    .cart-title-group {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .cart-page-title {
-      font-weight: 800;
-      font-size: 36px;
-      line-height: 40px;
-      letter-spacing: -0.9px;
-      color: #0A0A0A;
-    }
-    .items-count-pill {
-      padding: 4px 12px;
-      background: rgba(229, 229, 229, 0.8);
-      border-radius: 9999px;
-      font-size: 14px;
-      font-weight: 600;
-      color: #404040;
-    }
-    .continue-shop-link {
-      font-size: 14px;
-      font-weight: 600;
-      color: #525252;
-      text-decoration: none;
-    }
-    .continue-shop-link:hover { color: #000000; }
-
-    /* Inline Error Banner */
-    .cart-inline-alert {
-      display: none;
-      padding: 12px 16px;
-      background: #FEF2F2;
-      border: 1px solid #FECACA;
-      color: #991B1B;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .cart-inline-alert.show { display: block; }
-
-    /* 2-Column Cart Grid */
-    .cart-two-col {
-      display: grid;
-      grid-template-columns: 1fr 382px;
-      gap: 34px;
-      align-items: start;
-    }
-
-    /* Left Cart Table Card */
-    .cart-table-card {
-      background: #FFFFFF;
-      border: 1px solid #E5E5E5;
-      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
-      border-radius: 16px;
-      overflow: hidden;
-    }
-    .cart-table-head {
-      background: #2B2B2B;
-      height: 48px;
-      padding: 0 24px;
-      display: grid;
-      grid-template-columns: 2.3fr 1fr 1fr 1fr;
-      align-items: center;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      color: #FFFFFF;
-    }
-    .cart-row {
-      padding: 24px;
-      display: grid;
-      grid-template-columns: 2.3fr 1fr 1fr 1fr;
-      align-items: center;
-      border-top: 1px solid #F5F5F5;
-    }
-    .cart-row:first-child { border-top: none; }
-
-    .cart-prod-cell {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-    .btn-remove-row {
-      width: 28px;
-      height: 28px;
-      border-radius: 9999px;
-      border: none;
-      background: transparent;
-      color: #A3A3A3;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-remove-row:hover { background: #FEF2F2; color: #DC2626; }
-
-    .cart-thumb-box {
-      width: 80px;
-      height: 80px;
-      border-radius: 12px;
-      background: #F5F5F5;
-      border: 1px solid #E5E5E5;
-      padding: 4px;
-      flex-shrink: 0;
-    }
-    .cart-thumb-box img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
-
-    .cart-item-title {
-      font-weight: 700;
-      font-size: 17px;
-      color: #171717;
-      text-decoration: none;
-    }
-    .cart-item-meta { font-size: 12px; font-weight: 500; color: #737373; margin-top: 3px; }
-    .badge-in-stock {
-      display: inline-block;
-      margin-top: 6px;
-      padding: 2px 8px;
-      background: #ECFDF5;
-      color: #047857;
-      border-radius: 4px;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-    }
-    .badge-oos {
-      display: inline-block;
-      margin-top: 6px;
-      padding: 2px 8px;
-      background: #FEF2F2;
-      color: #DC2626;
-      border-radius: 4px;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-    }
-
-    .qty-stepper {
-      display: inline-flex;
-      align-items: center;
-      justify-content: space-between;
-      width: 94px;
-      height: 34px;
-      padding: 4px 8px;
-      background: #FFFFFF;
-      border: 1px solid #D4D4D4;
-      border-radius: 9999px;
-    }
-    .qty-stepper button {
-      width: 24px;
-      height: 24px;
-      border-radius: 9999px;
-      border: none;
-      background: transparent;
-      font-weight: 700;
-      color: #737373;
-      cursor: pointer;
-    }
-    .qty-stepper button:hover { background: #F5F5F5; color: #000000; }
-
-    .cart-table-footer {
-      padding: 18px 24px;
-      background: #FAFAFA;
-      border-top: 1px solid #E5E5E5;
-      display: flex;
-      gap: 20px;
-      font-size: 12px;
-      font-weight: 500;
-      color: #737373;
-    }
-
-    /* Right Cart Total Card */
-    .cart-summary-card {
-      background: #FFFFFF;
-      border: 1px solid #E5E5E5;
-      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
-      border-radius: 16px;
-      overflow: hidden;
-    }
-    .summary-header-bar {
-      background: #2B2B2B;
-      padding: 16px 24px;
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.7px;
-      text-transform: uppercase;
-      color: #FFFFFF;
-    }
-    .summary-body {
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .summary-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      color: #525252;
-    }
-    .summary-total-row {
-      padding-top: 16px;
-      border-top: 1px solid #E5E5E5;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-    }
-    .btn-proceed-checkout {
-      width: 100%;
-      height: 52px;
-      background: #111111;
-      color: #FFFFFF;
-      border: none;
-      border-radius: 12px;
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.7px;
-      text-transform: uppercase;
-      text-decoration: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      cursor: pointer;
-    }
-    .btn-proceed-checkout.disabled {
-      opacity: 0.45;
-      pointer-events: none;
-    }
-    .payment-pills {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      opacity: 0.7;
-    }
-    .pay-tag {
-      padding: 2px 8px;
-      background: #FAFAFA;
-      border: 1px solid #E5E7EB;
-      border-radius: 4px;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 1px;
-    }
-
-    /* You May Also Like Section */
-    .rec-section { padding-top: 32px; }
-    .rec-grid-4 {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 24px;
-      margin-top: 24px;
-    }
-    .rec-card {
-      background: #FFFFFF;
-      border: 1px solid #E5E5E5;
-      border-radius: 16px;
-      overflow: hidden;
-      text-decoration: none;
-      color: inherit;
-      display: flex;
-      flex-direction: column;
-    }
-    .rec-img-stage {
-      position: relative;
-      height: 240px;
-      background: #F5F5F5;
-    }
-    .rec-img-stage img { width: 100%; height: 100%; object-fit: cover; }
-    .rec-off-badge {
-      position: absolute;
-      top: 14px;
-      left: 14px;
-      background: #DC2626;
-      color: #FFFFFF;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 6px;
-    }
-
-    /* Dark Footer */
-    .cart-footer {
-      background: #1B1B1B;
-      border-top: 1px solid #262626;
-      color: #A3A3A3;
-      margin-top: 48px;
-    }
-    .prefooter-bar {
-      background: #141414;
-      border-bottom: 1px solid #262626;
-      padding: 24px 48px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 16px;
-    }
-    .footer-cols-wrap {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 56px 48px;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 32px;
-    }
-    .footer-cols-wrap h4 { color: #FFFFFF; font-size: 12px; font-weight: 800; letter-spacing: 1.2px; margin-bottom: 14px; }
-    .footer-cols-wrap ul { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 12px; }
-    .footer-cols-wrap a { color: #A3A3A3; text-decoration: none; }
-
-    @media (max-width: 1024px) {
-      .cart-two-col { grid-template-columns: 1fr; }
-      .rec-grid-4 { grid-template-columns: repeat(2, 1fr); }
-      .footer-cols-wrap { grid-template-columns: repeat(2, 1fr); }
-    }
-  </style>
 </head>
-<body class="store-page">
+<body class="store-page cart-page-body">
 
   <!-- Yellow Store Header -->
   <header class="store-header">
@@ -442,10 +81,10 @@
         <!-- Left Cart Table Card -->
         <section class="cart-table-card">
           <div class="cart-table-head">
-            <div style="padding-left: 44px;">PRODUCT</div>
-            <div style="text-align: center;">PRICE</div>
-            <div style="text-align: center;">QUANTITY</div>
-            <div style="text-align: right; padding-right: 8px;">TOTAL</div>
+            <div class="cart-head-product">PRODUCT</div>
+            <div class="cart-head-center">PRICE</div>
+            <div class="cart-head-center">QUANTITY</div>
+            <div class="cart-head-total">TOTAL</div>
           </div>
 
           <div>
@@ -467,19 +106,19 @@
                   </div>
                 </div>
 
-                <div style="text-align: center; font-weight: 600; font-size: 16px; color: #404040;">
+                <div class="cart-price-cell">
                   ₹<%= (item.salePrice || 0).toLocaleString('en-IN') %>
                 </div>
 
-                <div style="display: flex; justify-content: center;">
+                <div class="cart-qty-cell">
                   <div class="qty-stepper">
                     <button type="button" onclick="updateCartQty('<%= item._id %>', 'dec')">-</button>
-                    <span style="font-weight: 700; font-size: 14px;"><%= item.quantity %></span>
+                    <span class="qty-value-text"><%= item.quantity %></span>
                     <button type="button" onclick="updateCartQty('<%= item._id %>', 'inc')">+</button>
                   </div>
                 </div>
 
-                <div style="text-align: right; padding-right: 8px; font-weight: 800; font-size: 18px; color: #0A0A0A;">
+                <div class="cart-line-total">
                   ₹<%= (item.lineTotal || 0).toLocaleString('en-IN') %>
                 </div>
               </div>
@@ -487,8 +126,8 @@
           </div>
 
           <div class="cart-table-footer">
-            <span><strong style="color: #059669;">✓</strong> Free Standard Delivery</span>
-            <span><strong style="color: #059669;">✓</strong> 14-Day Free Returns</span>
+            <span><strong class="cart-check-icon">✓</strong> Free Standard Delivery</span>
+            <span><strong class="cart-check-icon">✓</strong> 14-Day Free Returns</span>
           </div>
         </section>
 
@@ -498,29 +137,29 @@
           <div class="summary-body">
             <div class="summary-row">
               <span>SUBTOTAL</span>
-              <strong style="font-size: 14px; color: #171717;">₹<%= subtotal.toLocaleString('en-IN') %></strong>
+              <strong class="summary-subtotal-val">₹<%= subtotal.toLocaleString('en-IN') %></strong>
             </div>
             <div class="summary-row">
               <span>DISCOUNT</span>
-              <strong style="font-size: 14px; color: <%= totalDiscount > 0 ? '#059669' : '#A3A3A3' %>;">
+              <strong class="summary-discount-val <%= totalDiscount > 0 ? 'summary-discount-val--active' : '' %>">
                 <%= totalDiscount > 0 ? '-₹' + totalDiscount.toLocaleString('en-IN') : '—' %>
               </strong>
             </div>
             <div class="summary-row">
               <span>SHIPPING</span>
-              <strong style="color: #059669;">FREE</strong>
+              <strong class="summary-shipping-val">FREE</strong>
             </div>
 
             <div class="summary-total-row">
-              <strong style="font-size: 14px; font-weight: 800; letter-spacing: 0.7px;">TOTAL</strong>
-              <div style="text-align: right;">
-                <div style="font-size: 24px; font-weight: 800; letter-spacing: -0.6px;">₹<%= grandTotal.toLocaleString('en-IN') %></div>
-                <div style="font-size: 11px; color: #737373;">Inclusive of all taxes</div>
+              <strong class="summary-total-label">TOTAL</strong>
+              <div class="summary-total-right">
+                <div class="summary-grand-total">₹<%= grandTotal.toLocaleString('en-IN') %></div>
+                <div class="summary-tax-note">Inclusive of all taxes</div>
               </div>
             </div>
 
             <% if (hasStockIssue) { %>
-              <div style="font-size: 12px; color: #DC2626; font-weight: 600;">
+              <div class="cart-stock-warning">
                 Please remove out-of-stock items or adjust quantities before checkout.
               </div>
             <% } %>
@@ -530,9 +169,9 @@
               <span>→</span>
             </a>
 
-            <div style="border-top: 1px solid #F5F5F5; padding-top: 16px; display: flex; flex-direction: column; gap: 12px;">
-              <div style="text-align: center; font-size: 12px; font-weight: 600; color: #737373;">
-                <span style="color: #059669;">🔒</span> 100% Encrypted &amp; Secure Checkout
+            <div class="summary-security-wrap">
+              <div class="summary-security-text">
+                <span class="summary-lock-icon">🔒</span> 100% Encrypted &amp; Secure Checkout
               </div>
               <div class="payment-pills">
                 <span class="pay-tag">UPI</span>
@@ -545,22 +184,22 @@
         </aside>
       </div>
     <% } else { %>
-      <div style="background: #FFFFFF; border: 1px solid #E5E5E5; border-radius: 16px; padding: 64px 24px; text-align: center;">
-        <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 8px;">Your shopping cart is empty</h2>
-        <p style="font-size: 14px; color: #737373; margin-bottom: 24px;">Looks like you haven't added any sneakers to your bag yet.</p>
-        <a href="/shop" style="display: inline-block; padding: 14px 32px; background: #111111; color: #FFFFFF; border-radius: 9999px; font-size: 13px; font-weight: 700; text-decoration: none;">EXPLORE FOOTWEAR →</a>
+      <div class="cart-empty-card">
+        <h2 class="cart-empty-title">Your shopping cart is empty</h2>
+        <p class="cart-empty-desc">Looks like you haven't added any sneakers to your bag yet.</p>
+        <a href="/shop" class="cart-empty-cta">EXPLORE FOOTWEAR →</a>
       </div>
     <% } %>
 
     <!-- You May Also Like Section -->
     <% if (typeof recommendedProducts !== 'undefined' && recommendedProducts.length > 0) { %>
       <section class="rec-section">
-        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;">
+        <div class="rec-header-bar">
           <div>
-            <h2 style="font-size: 30px; font-weight: 800; letter-spacing: -0.75px;">You May Also Like</h2>
-            <p style="font-size: 14px; color: #737373; margin-top: 4px;">Handpicked footwear recommendations engineered for everyday comfort and athletic style.</p>
+            <h2 class="rec-heading">You May Also Like</h2>
+            <p class="rec-subtext">Handpicked footwear recommendations engineered for everyday comfort and athletic style.</p>
           </div>
-          <a href="/shop" style="font-size: 12px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #262626; text-decoration: none;">VIEW ALL SHOES ›</a>
+          <a href="/shop" class="rec-view-all">VIEW ALL SHOES ›</a>
         </div>
 
         <div class="rec-grid-4">
@@ -572,19 +211,19 @@
                 <% } %>
                 <img src="<%= rec.thumbnailUrl %>" alt="<%= rec.name %>" />
               </div>
-              <div style="padding: 18px 20px;">
-                <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.55px; color: #A3A3A3; text-transform: uppercase;">
+              <div class="rec-card-body">
+                <div class="rec-card-meta">
                   <%= rec.department %> • <%= rec.subCategory %>
                 </div>
-                <div style="font-size: 16px; font-weight: 700; color: #171717; margin-top: 4px;"><%= rec.name %></div>
-                <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #F5F5F5; display: flex; justify-content: space-between; align-items: center;">
+                <div class="rec-card-title"><%= rec.name %></div>
+                <div class="rec-card-price-row">
                   <div>
-                    <strong style="font-size: 18px; font-weight: 800;">₹<%= rec.displaySalePrice.toLocaleString('en-IN') %></strong>
+                    <strong class="rec-sale-price">₹<%= rec.displaySalePrice.toLocaleString('en-IN') %></strong>
                     <% if (rec.displayRegularPrice > rec.displaySalePrice) { %>
-                      <span style="font-size: 12px; color: #A3A3A3; text-decoration: line-through; margin-left: 6px;">₹<%= rec.displayRegularPrice.toLocaleString('en-IN') %></span>
+                      <span class="rec-reg-price">₹<%= rec.displayRegularPrice.toLocaleString('en-IN') %></span>
                     <% } %>
                   </div>
-                  <span style="width: 34px; height: 34px; border-radius: 9999px; background: #F5F5F5; display: inline-flex; align-items: center; justify-content: center; font-weight: 700;">+</span>
+                  <span class="rec-plus-btn">+</span>
                 </div>
               </div>
             </a>
@@ -597,14 +236,14 @@
   <!-- Dark Footer -->
   <footer class="cart-footer">
     <div class="prefooter-bar">
-      <div style="display: flex; align-items: center; gap: 16px;">
-        <strong style="font-size: 24px; font-weight: 800; letter-spacing: 2.4px; color: #FFFFFF;">STRIDEX</strong>
-        <span style="color: #737373;">|</span>
-        <span style="font-size: 12px; color: #A3A3A3;">Performance Footwear &amp; Urban Streetwear</span>
+      <div class="prefooter-brand-group">
+        <strong class="prefooter-wordmark">STRIDEX</strong>
+        <span class="prefooter-divider">|</span>
+        <span class="prefooter-tagline">Performance Footwear &amp; Urban Streetwear</span>
       </div>
-      <div style="display: flex; gap: 24px; font-size: 12px; font-weight: 600; color: #D4D4D4;">
-        <span><strong style="color: #FFC700;">●</strong> 100% AUTHENTIC PRODUCTS</span>
-        <span><strong style="color: #FFC700;">●</strong> EXPRESS PAN-INDIA DELIVERY</span>
+      <div class="prefooter-badges">
+        <span><strong class="prefooter-dot">●</strong> 100% AUTHENTIC PRODUCTS</span>
+        <span><strong class="prefooter-dot">●</strong> EXPRESS PAN-INDIA DELIVERY</span>
       </div>
     </div>
 
@@ -653,7 +292,7 @@
       </div>
     </div>
 
-    <div style="text-align: center; padding: 24px; border-top: 1px solid rgba(38,38,38,0.8); font-size: 12px; color: #737373;">
+    <div class="cart-copyright-bar">
       Copyright © 2026 StrideX. All rights reserved.
     </div>
   </footer>

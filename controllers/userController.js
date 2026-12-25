@@ -4,11 +4,20 @@ import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import sendEmail from '../utils/mailer.js';
 import {
+  AUTH_ERRORS,
+  AUTH_MESSAGES,
+  EMAIL_TEMPLATES,
+  HTTP_STATUS
+} from '../utils/errorConstants.js';
+import {
   isValidName,
   isValidEmail,
   isStrongPassword,
   isValidOtp
 } from '../utils/validator.js';
+
+const OTP_TTL_MS = 60 * 1000;
+const BCRYPT_SALT_ROUNDS = 10;
 
 // Generate random 6-digit OTP
 const generateOTP = () => {
@@ -103,26 +112,26 @@ export const postRegister = async (req, res) => {
     const { name, email, password, confirmPassword } = req.body;
 
     if (!isValidName(name)) {
-      return res.status(400).render('user/register', {
-        error: 'Enter a valid name (2–50 letters only).',
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/register', {
+        error: AUTH_ERRORS.INVALID_NAME,
         oldInput: req.body
       });
     }
     if (!isValidEmail(email)) {
-      return res.status(400).render('user/register', {
-        error: 'Please enter a valid email address.',
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/register', {
+        error: AUTH_ERRORS.INVALID_EMAIL,
         oldInput: req.body
       });
     }
     if (!isStrongPassword(password)) {
-      return res.status(400).render('user/register', {
-        error: 'Password must be at least 8 characters with uppercase, lowercase, number, and special character.',
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/register', {
+        error: AUTH_ERRORS.WEAK_PASSWORD,
         oldInput: req.body
       });
     }
     if (password !== confirmPassword) {
-      return res.status(400).render('user/register', {
-        error: 'Passwords do not match.',
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/register', {
+        error: AUTH_ERRORS.PASSWORD_MISMATCH,
         oldInput: req.body
       });
     }
@@ -132,16 +141,16 @@ export const postRegister = async (req, res) => {
 
     const existingUser = await User.findOne({ email: cleanEmail });
     if (existingUser) {
-      return res.status(409).render('user/register', {
-        error: 'Email is already registered.',
+      return res.status(HTTP_STATUS.CONFLICT).render('user/register', {
+        error: AUTH_ERRORS.EMAIL_ALREADY_REGISTERED,
         oldInput: req.body
       });
     }
 
     // Hash password & generate 6-digit OTP
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
     const otp = generateOTP();
-    const otpExpiry = Date.now() + 60 * 1000;
+    const otpExpiry = Date.now() + OTP_TTL_MS;
 
     // Store temporarily in session until OTP is verified
     req.session.tempUser = {
@@ -155,7 +164,7 @@ export const postRegister = async (req, res) => {
     // Send OTP Email
     await sendEmail(
       cleanEmail,
-      'StrideX - Verify Your Account OTP',
+      EMAIL_TEMPLATES.SIGNUP_OTP_SUBJECT,
       `<h3>Welcome to StrideX, ${cleanName}!</h3>
        <p>Your verification OTP is: <strong>${otp}</strong></p>
        <p>This code expires in 60 seconds.</p>`
@@ -164,8 +173,8 @@ export const postRegister = async (req, res) => {
     res.redirect('/verify-otp');
   } catch (error) {
     console.error('Register OTP Error:', error);
-    res.status(500).render('user/register', {
-      error: 'Failed to send OTP. Check email settings.',
+    res.status(HTTP_STATUS.SERVER_ERROR).render('user/register', {
+      error: AUTH_ERRORS.OTP_SEND_FAILED,
       oldInput: req.body
     });
   }
@@ -199,20 +208,20 @@ export const postVerifyOtp = async (req, res) => {
     }
 
     if (Date.now() > tempUser.otpExpiry) {
-      return res.status(400).render('user/verifyOtp', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/verifyOtp', {
         email: tempUser.email,
         remainingSeconds: 0,
-        error: 'OTP has expired. Please click Resend OTP.',
+        error: AUTH_ERRORS.OTP_EXPIRED,
         message: null
       });
     }
 
     if (!isValidOtp(otp) || otp !== tempUser.otp) {
       const remainingSeconds = Math.max(0, Math.floor((tempUser.otpExpiry - Date.now()) / 1000));
-      return res.status(400).render('user/verifyOtp', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/verifyOtp', {
         email: tempUser.email,
         remainingSeconds,
-        error: 'Invalid 6-digit OTP. Please try again.',
+        error: AUTH_ERRORS.INVALID_OTP,
         message: null
       });
     }
@@ -221,7 +230,7 @@ export const postVerifyOtp = async (req, res) => {
     const alreadyExists = await User.findOne({ email: tempUser.email });
     if (alreadyExists) {
       req.session.tempUser = null;
-      req.session.errorMessage = 'Account already exists. Please log in.';
+      req.session.errorMessage = AUTH_ERRORS.ACCOUNT_ALREADY_EXISTS;
       return res.redirect('/login');
     }
 
@@ -233,7 +242,7 @@ export const postVerifyOtp = async (req, res) => {
     });
 
     req.session.tempUser = null;
-    req.session.successMessage = 'Account verified! Please sign in.';
+    req.session.successMessage = AUTH_MESSAGES.ACCOUNT_VERIFIED;
     res.redirect('/login');
   } catch (error) {
     console.error('Verify OTP Error:', error);
@@ -251,16 +260,16 @@ export const resendOtp = async (req, res) => {
 
     const newOtp = generateOTP();
     tempUser.otp = newOtp;
-    tempUser.otpExpiry = Date.now() + 60 * 1000;
+    tempUser.otpExpiry = Date.now() + OTP_TTL_MS;
 
     await sendEmail(
       tempUser.email,
-      'StrideX - New Verification OTP',
+      EMAIL_TEMPLATES.RESEND_SIGNUP_OTP_SUBJECT,
       `<p>Your new StrideX verification OTP is: <strong>${newOtp}</strong></p>
        <p>This code expires in 60 seconds.</p>`
     );
 
-    req.session.successMessage = 'A new OTP has been sent to your email!';
+    req.session.successMessage = AUTH_MESSAGES.OTP_RESENT;
     res.redirect('/verify-otp');
   } catch (error) {
     console.error('Resend OTP Error:', error);
@@ -283,8 +292,8 @@ export const postLogin = async (req, res) => {
     const { email, password } = req.body;
 
     if (!isValidEmail(email) || !password || typeof password !== 'string') {
-      return res.status(400).render('user/login', {
-        error: 'Please enter a valid email and password.',
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/login', {
+        error: AUTH_ERRORS.INVALID_EMAIL_PASSWORD,
         message: null,
         oldInput: req.body
       });
@@ -293,22 +302,22 @@ export const postLogin = async (req, res) => {
     const user = await User.findOne({ email: email.trim().toLowerCase() });
 
     if (!user || user.role !== 'user') {
-      return res.status(401).render('user/login', {
-        error: 'Invalid email or password.',
+      return res.status(HTTP_STATUS.UNAUTHORIZED).render('user/login', {
+        error: AUTH_ERRORS.INVALID_CREDENTIALS,
         message: null,
         oldInput: req.body
       });
     }
     if (user.isBlocked) {
-      return res.status(403).render('user/login', {
-        error: 'Your account has been blocked by the administrator.',
+      return res.status(HTTP_STATUS.FORBIDDEN).render('user/login', {
+        error: AUTH_ERRORS.ACCOUNT_BLOCKED,
         message: null,
         oldInput: req.body
       });
     }
     if (!user.password) {
-      return res.status(400).render('user/login', {
-        error: 'This account uses Google Sign-In. Please click "Sign in with Google".',
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/login', {
+        error: AUTH_ERRORS.GOOGLE_ONLY_ACCOUNT,
         message: null,
         oldInput: req.body
       });
@@ -316,8 +325,8 @@ export const postLogin = async (req, res) => {
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return res.status(401).render('user/login', {
-        error: 'Invalid email or password.',
+      return res.status(HTTP_STATUS.UNAUTHORIZED).render('user/login', {
+        error: AUTH_ERRORS.INVALID_CREDENTIALS,
         message: null,
         oldInput: req.body
       });
@@ -333,8 +342,8 @@ export const postLogin = async (req, res) => {
     res.redirect('/');
   } catch (error) {
     console.error('Login Error:', error);
-    res.status(500).render('user/login', {
-      error: 'Login failed.',
+    res.status(HTTP_STATUS.SERVER_ERROR).render('user/login', {
+      error: AUTH_ERRORS.LOGIN_FAILED,
       message: null,
       oldInput: req.body
     });
@@ -352,8 +361,8 @@ export const postForgotPassword = async (req, res) => {
     const { email } = req.body;
 
     if (!isValidEmail(email)) {
-      return res.status(400).render('user/forgotPassword', {
-        error: 'Please enter a valid email address.',
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/forgotPassword', {
+        error: AUTH_ERRORS.INVALID_EMAIL,
         oldInput: req.body
       });
     }
@@ -361,8 +370,8 @@ export const postForgotPassword = async (req, res) => {
     const user = await User.findOne({ email: email.trim().toLowerCase(), role: 'user' });
 
     if (!user) {
-      return res.status(404).render('user/forgotPassword', {
-        error: 'No customer account found with that email address.',
+      return res.status(HTTP_STATUS.NOT_FOUND).render('user/forgotPassword', {
+        error: AUTH_ERRORS.CUSTOMER_NOT_FOUND,
         oldInput: req.body
       });
     }
@@ -371,13 +380,13 @@ export const postForgotPassword = async (req, res) => {
     req.session.resetSession = {
       email: user.email,
       otp,
-      otpExpiry: Date.now() + 60 * 1000,
+      otpExpiry: Date.now() + OTP_TTL_MS,
       isOtpVerified: false
     };
 
     await sendEmail(
       user.email,
-      'StrideX - Password Reset OTP',
+      EMAIL_TEMPLATES.RESET_OTP_SUBJECT,
       `<h3>Password Reset Request</h3>
        <p>Your OTP to reset your StrideX password is: <strong>${otp}</strong></p>
        <p>This code expires in 60 seconds.</p>`
@@ -386,8 +395,8 @@ export const postForgotPassword = async (req, res) => {
     res.redirect('/reset-password');
   } catch (error) {
     console.error('Forgot Password Error:', error);
-    res.status(500).render('user/forgotPassword', {
-      error: 'Failed to send OTP. Try again.',
+    res.status(HTTP_STATUS.SERVER_ERROR).render('user/forgotPassword', {
+      error: AUTH_ERRORS.OTP_SEND_RETRY,
       oldInput: req.body
     });
   }
@@ -424,22 +433,22 @@ export const postVerifyResetOtp = (req, res) => {
   }
 
   if (Date.now() > resetSession.otpExpiry) {
-    return res.status(400).render('user/resetPassword', {
+    return res.status(HTTP_STATUS.BAD_REQUEST).render('user/resetPassword', {
       email: resetSession.email,
       isOtpVerified: false,
       remainingSeconds: 0,
-      error: 'OTP expired. Please click Resend OTP.',
+      error: AUTH_ERRORS.RESET_OTP_EXPIRED,
       message: null
     });
   }
 
   if (!isValidOtp(otp) || otp !== resetSession.otp) {
     const remainingSeconds = Math.max(0, Math.floor((resetSession.otpExpiry - Date.now()) / 1000));
-    return res.status(400).render('user/resetPassword', {
+    return res.status(HTTP_STATUS.BAD_REQUEST).render('user/resetPassword', {
       email: resetSession.email,
       isOtpVerified: false,
       remainingSeconds,
-      error: 'Invalid 6-digit OTP. Please try again.',
+      error: AUTH_ERRORS.INVALID_OTP,
       message: null
     });
   }
@@ -451,7 +460,7 @@ export const postVerifyResetOtp = (req, res) => {
     isOtpVerified: true,
     remainingSeconds: 0,
     error: null,
-    message: 'OTP Verified! Create your new password below.'
+    message: AUTH_MESSAGES.RESET_OTP_VERIFIED
   });
 };
 
@@ -465,16 +474,16 @@ export const resendResetOtp = async (req, res) => {
 
     const newOtp = generateOTP();
     resetSession.otp = newOtp;
-    resetSession.otpExpiry = Date.now() + 60 * 1000;
+    resetSession.otpExpiry = Date.now() + OTP_TTL_MS;
 
     await sendEmail(
       resetSession.email,
-      'StrideX - New Password Reset OTP',
+      EMAIL_TEMPLATES.RESEND_RESET_OTP_SUBJECT,
       `<p>Your new password reset OTP is: <strong>${newOtp}</strong></p>
        <p>This code expires in 60 seconds.</p>`
     );
 
-    req.session.successMessage = 'A new OTP has been sent to your email!';
+    req.session.successMessage = AUTH_MESSAGES.OTP_RESENT;
     res.redirect('/reset-password');
   } catch (error) {
     console.error('Resend Reset OTP Error:', error);
@@ -493,33 +502,33 @@ export const postResetPassword = async (req, res) => {
     }
 
     if (!isStrongPassword(password)) {
-      return res.status(400).render('user/resetPassword', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/resetPassword', {
         email: resetSession.email,
         isOtpVerified: true,
         remainingSeconds: 0,
-        error: 'Password must be at least 8 characters with uppercase, lowercase, number, and special character.',
+        error: AUTH_ERRORS.WEAK_PASSWORD,
         message: null
       });
     }
 
     if (password !== confirmPassword) {
-      return res.status(400).render('user/resetPassword', {
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('user/resetPassword', {
         email: resetSession.email,
         isOtpVerified: true,
         remainingSeconds: 0,
-        error: 'Passwords do not match.',
+        error: AUTH_ERRORS.PASSWORD_MISMATCH,
         message: null
       });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
     await User.updateOne(
       { email: resetSession.email },
       { $set: { password: hashedPassword } }
     );
 
     req.session.resetSession = null;
-    req.session.successMessage = 'Password changed successfully! Please log in with your new password.';
+    req.session.successMessage = AUTH_MESSAGES.PASSWORD_CHANGED;
     res.redirect('/login');
   } catch (error) {
     console.error('Save New Password Error:', error);

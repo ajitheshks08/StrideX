@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX | Order <%= order.orderNumber %></title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/orders-checkout.css" />
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body class="store-page">
+  <header class="store-header">
+    <div class="store-header-inner">
+      <a href="/orders" class="header-icon-btn">← Orders</a>
+      <a href="/" class="store-logo">STRIDEX</a>
+      <a href="/orders/<%= order._id %>/invoice" class="btn-outline-pill">Download Invoice (PDF)</a>
+    </div>
+  </header>
+
+  <main class="orders-page-shell" style="max-width:920px;">
+    <% if (error) { %><div class="alert-error"><%= error %></div><% } %>
+    <% if (message) { %><div class="alert-success"><%= message %></div><% } %>
+
+    <section class="surface-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h1 style="font-size:22px;font-weight:900;">Order #<%= order.orderNumber %></h1>
+          <div style="font-size:13px;color:#6B7280;">
+            <%= order.paymentMethod %> • Payment: <strong><%= order.paymentStatus %></strong>
+          </div>
+        </div>
+        <span class="status-chip"><%= order.orderStatus %></span>
+      </div>
+
+      <% const stages = ['Confirmed', 'Shipped', 'Out for Delivery', 'Delivered']; %>
+      <div class="stepper-track">
+        <% stages.forEach(st => {
+          const isCurrent = order.orderStatus === st;
+          const isDone = stages.indexOf(order.orderStatus) > stages.indexOf(st);
+        %>
+          <div class="stepper-node <%= isCurrent ? 'is-current' : (isDone ? 'is-done' : '') %>"><%= st %></div>
+        <% }) %>
+      </div>
+
+      <% order.items.forEach(item => { %>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid #F3F4F6;">
+          <div style="display:flex;gap:12px;align-items:center;">
+            <img src="<%= item.imageUrl %>" alt="<%= item.productName %>" style="width:60px;height:60px;border-radius:10px;object-fit:cover;" />
+            <div>
+              <strong><%= item.productName %></strong>
+              <div style="font-size:12px;color:#6B7280;"><%= item.colorName %> | <%= item.size %> • Qty <%= item.quantity %></div>
+            </div>
+          </div>
+          <strong>₹<%= item.lineTotal.toLocaleString('en-IN') %></strong>
+        </div>
+      <% }) %>
+
+      <div class="checkout-grid" style="margin-top:18px;padding-top:18px;border-top:1px solid #E5E7EB;">
+        <div>
+          <div style="font-size:12px;font-weight:800;text-transform:uppercase;margin-bottom:6px;">Delivery Address</div>
+          <div style="font-size:14px;color:#374151;">
+            <%= order.shippingAddress.fullName %><br/>
+            <%= order.shippingAddress.street %>, <%= order.shippingAddress.city %><br/>
+            <%= order.shippingAddress.state %> - <%= order.shippingAddress.pincode %><br/>
+            Phone: <%= order.shippingAddress.phone %>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:800;text-transform:uppercase;margin-bottom:6px;">Payment Summary</div>
+          <div class="order-summary-row"><span>Subtotal</span><span>₹<%= order.pricing.subtotal.toLocaleString('en-IN') %></span></div>
+          <div class="order-summary-row"><span>Discount</span><span>-₹<%= order.pricing.discount.toLocaleString('en-IN') %></span></div>
+          <div class="order-summary-row"><span>Shipping</span><span>₹<%= order.pricing.shippingCharge.toLocaleString('en-IN') %></span></div>
+          <div class="order-summary-total"><span>Total</span><span>₹<%= order.pricing.payableAmount.toLocaleString('en-IN') %></span></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;">
+        <% if (order.paymentMethod === 'RAZORPAY' && order.paymentStatus !== 'Paid' && order.orderStatus !== 'Cancelled') { %>
+          <button type="button" class="btn-yellow-pill" onclick="retryOrderPayment('<%= order._id %>')">Retry Razorpay Payment</button>
+        <% } %>
+
+        <% if (['Pending', 'Confirmed'].includes(order.orderStatus)) { %>
+          <form action="/orders/<%= order._id %>/cancel" method="POST" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" name="reason" class="form-input" style="width:240px;" placeholder="Cancellation reason (optional)" />
+            <button type="submit" class="btn-danger-pill">Cancel Order</button>
+          </form>
+        <% } %>
+
+        <% if (order.orderStatus === 'Delivered' && order.returnRequest?.status === 'None') { %>
+          <form action="/orders/<%= order._id %>/return" method="POST" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" name="reason" class="form-input" style="width:260px;" placeholder="Return reason (required)" required />
+            <button type="submit" class="btn-outline-pill">Request Return</button>
+          </form>
+        <% } else if (order.returnRequest?.status !== 'None') { %>
+          <span class="status-chip">Return: <%= order.returnRequest.status %></span>
+        <% } %>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    async function retryOrderPayment(orderId) {
+      const res = await fetch(`/orders/${orderId}/retry-razorpay`, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) return alert(data.message || 'Retry failed.');
+
+      const rzp = new window.Razorpay({
+        key: data.keyId,
+        amount: data.amount,
+        currency: data.currency,
+        name: 'StrideX',
+        description: `Retry Order ${data.orderNumber}`,
+        order_id: data.razorpayOrderId,
+        prefill: data.customer,
+        handler: async function (response) {
+          const vRes = await fetch('/checkout/razorpay/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+              orderId: data.orderId,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature
+            })
+          });
+          const vData = await vRes.json().catch(() => ({}));
+          window.location.href = vData.redirectUrl || `/orders/${orderId}`;
+        }
+      });
+      rzp.open();
+    }
+  </script>
+</body>
+</html>

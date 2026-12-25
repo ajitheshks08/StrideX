@@ -5,466 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StrideX Admin | Categories</title>
   <link rel="stylesheet" href="/css/style.css" />
-  <style>
-    .discover-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .count-pill {
-      background: #EDEEEF;
-      color: #4F4632;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      padding: 5px 14px;
-      border-radius: 9999px;
-      text-transform: uppercase;
-    }
-    .btn-add-category {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 22px;
-      background: #2E3132;
-      color: #F8F9FA;
-      border: none;
-      border-radius: 9999px;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      cursor: pointer;
-    }
-    .btn-add-category .plus-gold { color: #FFC700; font-size: 16px; font-weight: 800; }
-
-    .inline-page-notice {
-      display: none;
-      margin-bottom: 16px;
-      padding: 12px 16px;
-      border-radius: 14px;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .inline-page-notice.error {
-      display: block;
-      background: #FEF2F2;
-      border: 1px solid #FECACA;
-      color: #991B1B;
-    }
-    .inline-page-notice.success {
-      display: block;
-      background: #ECFDF5;
-      border: 1px solid #A7F3D0;
-      color: #065F46;
-    }
-
-    .dept-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    .dept-card {
-      background: #FFFFFF;
-      border-radius: 28px;
-      padding: 16px;
-      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      text-decoration: none;
-      color: inherit;
-      border: 2px solid transparent;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    .dept-card:hover { border-color: #D4D4D8; }
-    .dept-card.selected {
-      border-color: #2E3132;
-      box-shadow: 0 0 0 3px rgba(46, 49, 50, 0.14);
-    }
-    .dept-img-box {
-      position: relative;
-      height: 136px;
-      background: #F3F4F5;
-      border-radius: 16px;
-      overflow: hidden;
-      margin-bottom: 12px;
-    }
-    .dept-img-box img { width: 100%; height: 100%; object-fit: cover; }
-    .dept-num-badge {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      background: rgba(255, 255, 255, 0.92);
-      color: #5F5E5E;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 9999px;
-    }
-    .dept-no-banner-top {
-      display: flex;
-      justify-content: flex-end;
-      margin-bottom: 8px;
-    }
-    .dept-no-banner-badge {
-      background: #F3F4F5;
-      color: #5F5E5E;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 9999px;
-    }
-    .dept-card-footer { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
-    .dept-title { font-weight: 800; font-size: 16px; color: #191C1D; }
-    .dept-sub { font-size: 12px; color: #5F5E5E; margin-top: 2px; }
-    .dept-arrow-circle {
-      width: 32px;
-      height: 32px;
-      border-radius: 9999px;
-      background: #EDEEEF;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #191C1D;
-      flex-shrink: 0;
-    }
-    .dept-card.selected .dept-arrow-circle {
-      background: #2E3132;
-      color: #FFC700;
-    }
-
-    .selected-dept-banner-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 14px;
-      margin-bottom: 14px;
-      border-bottom: 1px solid #EDEEEF;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .selected-dept-heading {
-      font-size: 14px;
-      font-weight: 800;
-      color: #191C1D;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-    .bar-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .filter-pills-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
-    .filter-pill {
-      padding: 8px 18px;
-      border-radius: 9999px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      text-decoration: none;
-      background: #EDEEEF;
-      color: #4F4632;
-    }
-    .filter-pill.active { background: #2E3132; color: #F8F9FA; }
-
-    .subcat-tags-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-top: 6px;
-    }
-    .subcat-chip {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 9px;
-      border-radius: 9999px;
-      background: #F3F4F5;
-      border: 1px solid #E1E3E4;
-      color: #191C1D;
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .subcat-empty-text {
-      font-size: 11px;
-      color: #6B7280;
-      font-style: italic;
-    }
-
-    .row-actions {
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-    }
-    .row-action-btn {
-      height: 30px;
-      padding: 0 10px;
-      border-radius: 9999px;
-      border: 1px solid #E1E3E4;
-      background: #FFFFFF;
-      color: #191C1D;
-      font-size: 11px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      cursor: pointer;
-    }
-    .row-action-btn:hover { background: #F3F4F5; }
-    .row-action-btn.delete {
-      border-color: #FECACA;
-      background: #FEF2F2;
-      color: #BA1A1A;
-    }
-    .row-action-btn.delete:hover { background: #FFDAD6; }
-
-    /* Modal Styles */
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.6);
-      backdrop-filter: blur(4px);
-      z-index: 100;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      overflow-y: auto;
-    }
-    .modal-overlay.open { display: flex; }
-    .figma-modal {
-      background: #FFFFFF;
-      border: 1px solid #E1E3E4;
-      box-shadow: 0px 25px 50px -12px rgba(0, 0, 0, 0.25);
-      border-radius: 24px;
-      padding: 28px 32px;
-      width: 100%;
-      max-width: 560px;
-      max-height: 92vh;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .modal-inline-err {
-      display: none;
-      padding: 10px 14px;
-      border-radius: 12px;
-      background: #FEF2F2;
-      border: 1px solid #FECACA;
-      color: #991B1B;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .modal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-    .modal-title { font-weight: 900; font-size: 18px; text-transform: uppercase; color: #111111; }
-    .modal-subtitle { font-size: 12px; color: #5F5E5E; margin-top: 4px; }
-    .modal-close-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 9999px;
-      background: #EDEEEF;
-      border: none;
-      color: #5F5E5E;
-      font-size: 16px;
-      cursor: pointer;
-    }
-    .label-with-edit {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .field-label {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.55px;
-      text-transform: uppercase;
-      color: #4F4632;
-    }
-    .btn-edit-options {
-      background: #F3F4F5;
-      border: 1px solid #E1E3E4;
-      color: #191C1D;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 9999px;
-      cursor: pointer;
-    }
-    .btn-edit-options:hover { background: #2E3132; color: #FFC700; border-color: #2E3132; }
-
-    .inline-add-option-box {
-      display: none;
-      gap: 8px;
-      margin-top: 8px;
-      background: #F8F9FA;
-      padding: 8px;
-      border-radius: 14px;
-      border: 1px dashed #D4D4D8;
-    }
-    .inline-add-option-box.open { display: flex; }
-
-    .parent-pills-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .parent-pill {
-      padding: 8px 16px;
-      border-radius: 9999px;
-      border: 1px solid #E1E3E4;
-      background: #FFFFFF;
-      color: #191C1D;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .parent-pill.selected { background: #2E3132; border-color: #2E3132; color: #FFC700; font-weight: 700; }
-
-    .info-callout {
-      background: rgba(255, 199, 0, 0.2);
-      border: 1px solid rgba(255, 199, 0, 0.25);
-      border-radius: 14px;
-      padding: 9px 14px;
-      font-size: 11px;
-      line-height: 16px;
-      color: #4F4632;
-      margin-top: 8px;
-    }
-    .pill-input, .pill-select {
-      width: 100%;
-      height: 40px;
-      background: #FFFFFF;
-      border: 1px solid #E1E3E4;
-      border-radius: 9999px;
-      padding: 0 16px;
-      font-size: 13px;
-      color: #191C1D;
-      outline: none;
-    }
-    .pill-textarea {
-      width: 100%;
-      min-height: 60px;
-      background: #FFFFFF;
-      border: 1px solid #E1E3E4;
-      border-radius: 18px;
-      padding: 10px 16px;
-      font-size: 13px;
-      color: #191C1D;
-      resize: vertical;
-      outline: none;
-    }
-    .banner-dropzone {
-      background: rgba(243, 244, 245, 0.6);
-      border: 2px dashed #E1E3E4;
-      border-radius: 16px;
-      padding: 14px;
-      text-align: center;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-    .dropzone-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 9999px;
-      background: rgba(255, 199, 0, 0.2);
-      color: #765B00;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 2px;
-    }
-    .publish-box {
-      background: #F3F4F5;
-      border: 1px solid #EDEEEF;
-      border-radius: 16px;
-      padding: 12px 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-    }
-    .toggle-switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
-    .toggle-switch input { opacity: 0; width: 0; height: 0; }
-    .toggle-slider {
-      position: absolute;
-      inset: 0;
-      background: #D4D4D8;
-      border-radius: 9999px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .toggle-slider::before {
-      content: '';
-      position: absolute;
-      width: 20px;
-      height: 20px;
-      left: 2px;
-      top: 2px;
-      background: #FFFFFF;
-      border-radius: 9999px;
-      transition: 0.2s;
-    }
-    .toggle-switch input:checked + .toggle-slider { background: #2E3132; }
-    .toggle-switch input:checked + .toggle-slider::before { transform: translateX(20px); background: #FFC700; }
-    .modal-footer {
-      border-top: 1px solid #EDEEEF;
-      padding-top: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .modal-footer-right {
-      display: flex;
-      gap: 10px;
-      margin-left: auto;
-    }
-    .btn-cancel {
-      padding: 10px 20px;
-      border-radius: 9999px;
-      border: 1px solid #E1E3E4;
-      background: #FFFFFF;
-      color: #5F5E5E;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-delete-entity {
-      padding: 10px 16px;
-      border-radius: 9999px;
-      border: 1px solid #FECACA;
-      background: #FEF2F2;
-      color: #BA1A1A;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-delete-entity:hover { background: #FFDAD6; }
-    .btn-publish {
-      padding: 10px 24px;
-      border-radius: 9999px;
-      border: none;
-      background: #2E3132;
-      color: #FFC700;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-  </style>
+  <link rel="stylesheet" href="/css/admin-categories.css" />
+  <link rel="stylesheet" href="/css/admin-layout.css" />
 </head>
 <body
   class="admin-dash-body"
@@ -481,8 +23,8 @@
     <!-- SHARED TOP HEADER -->
     <%- include('../partials/adminHeader', { pageTitle: 'Categories' }) %>
 
-    <% if (message) { %><div class="alert-success" style="margin-bottom: 16px;"><%= message %></div><% } %>
-    <% if (error) { %><div class="alert-error" style="margin-bottom: 16px;"><%= error %></div><% } %>
+    <% if (message) { %><div class="alert-success cat-page-alert"><%= message %></div><% } %>
+    <% if (error) { %><div class="alert-error cat-page-alert"><%= error %></div><% } %>
 
     <div id="categoryPageNotice" class="inline-page-notice"></div>
 
@@ -545,12 +87,12 @@
 
     <!-- DISCOVER HEADER -->
     <div class="discover-header">
-      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <div class="discover-header-left">
         <span class="count-pill">
           <%= totalDepartmentsCount %> DEPARTMENTS • <%= totalCategoriesCount %> CATEGORIES • <%= totalAllCount %> SUB-CATEGORIES
         </span>
         <% if (deptFilter) { %>
-          <a href="/admin/categories" class="count-pill" style="text-decoration: none; background: #2E3132; color: #FFC700;">
+          <a href="/admin/categories" class="count-pill count-pill--selected">
             SELECTED: <%= deptFilter.toUpperCase() %> ✕
           </a>
         <% } %>
@@ -613,7 +155,7 @@
             <button type="button" class="btn-delete-entity" onclick="deleteDepartmentByName('<%= deptFilter %>')">
               Delete <%= deptFilter %> Department
             </button>
-            <a href="/admin/categories" class="toolbar-pill-btn" style="text-decoration: none;">Show All Departments</a>
+            <a href="/admin/categories" class="toolbar-pill-btn show-all-link">Show All Departments</a>
           <% } %>
         </div>
       </div>
@@ -669,13 +211,13 @@
               <th>DEPARTMENT</th>
               <th>CREATED DATE</th>
               <th>STATUS</th>
-              <th style="text-align: right;">ACTION</th>
+              <th class="cat-action-th">ACTION</th>
             </tr>
           </thead>
           <tbody>
             <% if (records.length === 0) { %>
               <tr>
-                <td colspan="6" style="text-align: center; padding: 48px 16px; color: #5F5E5E;">
+                <td colspan="6" class="cat-empty-cell">
                   No categories found<%= deptFilter ? ` for ${deptFilter}` : '' %>. Click <strong>+ Add Category</strong> to create one.
                 </td>
               </tr>
@@ -808,15 +350,15 @@
 
       <div id="addCatModalError" class="modal-inline-err"></div>
 
-      <form id="addCategoryForm" action="/admin/categories/add" method="POST" enctype="multipart/form-data" novalidate style="display: flex; flex-direction: column; gap: 15px;">
+      <form id="addCategoryForm" action="/admin/categories/add" method="POST" enctype="multipart/form-data" novalidate class="cat-modal-form">
 
         <!-- 1. DEPARTMENT -->
         <div>
           <div class="label-with-edit">
             <label class="field-label">1. DEPARTMENT *</label>
-            <div style="display: flex; gap: 6px;">
+            <div class="dept-toolbar-actions">
               <button type="button" class="btn-edit-options" onclick="document.getElementById('newDeptBox').classList.toggle('open')">+ Add Dept</button>
-              <button type="button" class="btn-delete-entity" style="padding: 3px 10px; font-size: 11px;" onclick="deleteDepartmentByName(document.getElementById('addDeptInput').value)">Delete Dept</button>
+              <button type="button" class="btn-delete-entity btn-delete-dept-sm" onclick="deleteDepartmentByName(document.getElementById('addDeptInput').value)">Delete Dept</button>
             </div>
           </div>
 
@@ -831,8 +373,8 @@
           </div>
 
           <div id="newDeptBox" class="inline-add-option-box">
-            <input type="text" id="newDeptNameInput" class="pill-input" style="height: 34px;" placeholder="Type new department (e.g. Athletes)" />
-            <button type="button" class="btn-publish" style="padding: 6px 14px;" onclick="addNewDepartmentOption()">+ Add</button>
+            <input type="text" id="newDeptNameInput" class="pill-input pill-input--compact" placeholder="Type new department (e.g. Athletes)" />
+            <button type="button" class="btn-publish btn-publish--compact" onclick="addNewDepartmentOption()">+ Add</button>
           </div>
         </div>
 
@@ -846,8 +388,8 @@
           <select id="addCategorySelect" name="category" class="pill-select"></select>
 
           <div id="newCatOptionBox" class="inline-add-option-box">
-            <input type="text" id="newCatOptionInput" class="pill-input" style="height: 34px;" placeholder="Type new category name (e.g. Trail Footwear)" />
-            <button type="button" class="btn-publish" style="padding: 6px 14px;" onclick="addNewCategoryOption()">+ Add</button>
+            <input type="text" id="newCatOptionInput" class="pill-input pill-input--compact" placeholder="Type new category name (e.g. Trail Footwear)" />
+            <button type="button" class="btn-publish btn-publish--compact" onclick="addNewCategoryOption()">+ Add</button>
           </div>
 
           <div class="info-callout">
@@ -860,9 +402,9 @@
           <label class="field-label">3. DEPARTMENT BANNER (OPTIONAL)</label>
           <label for="addBannerInput" class="banner-dropzone">
             <div class="dropzone-icon">☁</div>
-            <strong style="font-size: 13px; color: #191C1D;" id="addBannerLabel">Drag &amp; drop department banner, or browse (optional)</strong>
-            <span style="font-size: 10px; color: #5F5E5E;">Shows on the department card above; if skipped, department card renders clean without banner.</span>
-            <input type="file" id="addBannerInput" name="bannerImage" accept="image/png,image/jpeg,image/webp" style="display: none;" />
+            <strong class="dropzone-title" id="addBannerLabel">Drag &amp; drop department banner, or browse (optional)</strong>
+            <span class="dropzone-hint">Shows on the department card above; if skipped, department card renders clean without banner.</span>
+            <input type="file" id="addBannerInput" name="bannerImage" accept="image/png,image/jpeg,image/webp" class="hidden-file-input" />
           </label>
         </div>
 
@@ -880,8 +422,8 @@
         <!-- PUBLISH SWITCH -->
         <div class="publish-box">
           <div>
-            <div style="font-size: 12px; font-weight: 700; color: #191C1D;">Publish Immediately</div>
-            <div style="font-size: 10px; color: #5F5E5E; margin-top: 2px;">Available in Add Product and storefront filters immediately.</div>
+            <div class="publish-box-title">Publish Immediately</div>
+            <div class="publish-box-desc">Available in Add Product and storefront filters immediately.</div>
           </div>
           <label class="toggle-switch">
             <input type="checkbox" name="isListed" checked />
@@ -912,7 +454,7 @@
 
       <div id="editCatModalError" class="modal-inline-err"></div>
 
-      <form id="editCategoryForm" method="PATCH" novalidate style="display: flex; flex-direction: column; gap: 15px;">
+      <form id="editCategoryForm" method="PATCH" novalidate class="cat-modal-form">
         <div>
           <label for="editDeptSelect" class="field-label">DEPARTMENT *</label>
           <select id="editDeptSelect" name="department" class="pill-select">
@@ -934,8 +476,8 @@
 
         <div class="publish-box">
           <div>
-            <div style="font-size: 12px; font-weight: 700; color: #191C1D;">Active on Storefront</div>
-            <div style="font-size: 10px; color: #5F5E5E; margin-top: 2px;">Visible in product setup and catalog filters.</div>
+            <div class="publish-box-title">Active on Storefront</div>
+            <div class="publish-box-desc">Visible in product setup and catalog filters.</div>
           </div>
           <label class="toggle-switch">
             <input type="checkbox" id="editCatListedCheck" name="isListed" />
@@ -961,13 +503,13 @@
       const box = document.getElementById(elId);
       if (!box) return;
       box.textContent = msg;
-      box.style.display = 'block';
+      box.classList.add('visible');
     }
     function clearCatModalErr(elId) {
       const box = document.getElementById(elId);
       if (!box) return;
       box.textContent = '';
-      box.style.display = 'none';
+      box.classList.remove('visible');
     }
     function showCatPageNotice(msg, type = 'error') {
       const box = document.getElementById('categoryPageNotice');

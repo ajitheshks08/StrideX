@@ -1,0 +1,32 @@
+.verify-email-body {
+  font-family: Arial, sans-serif;
+  max-width: 400px;
+  margin: 60px auto;
+  padding: 20px;
+}
+
+.verify-email-input {
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0;
+  font-size: 18px;
+  letter-spacing: 4px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.verify-email-btn {
+  width: 100%;
+  padding: 10px;
+  background: #111111;
+  color: #FFFFFF;
+  border: none;
+  cursor: pointer;
+}
+
+.verify-email-error {
+  color: red;
+  background: #FFE6E6;
+  padding: 10px;
+  margin-bottom: 10px;
+}

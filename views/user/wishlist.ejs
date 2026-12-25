@@ -5,245 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StrideX | My Wishlist</title>
   <link rel="stylesheet" href="/css/style.css" />
-  <style>
-    .wishlist-content-card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 610px;
-    }
-    .wishlist-top-bar {
-      padding-bottom: 24px;
-      border-bottom: 1px solid #F3F4F6;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .wishlist-pill-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 8px 16px;
-      background: #000000;
-      color: #FFFFFF;
-      border-radius: 9999px;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.3px;
-    }
-    .inline-status-msg {
-      display: none;
-      margin-top: 16px;
-      padding: 12px 16px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .inline-status-msg.success { display: block; background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46; }
-    .inline-status-msg.error { display: block; background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; }
-
-    /* Uniform Fixed-Size Wishlist Cards */
-    .saved-items-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
-      gap: 20px;
-      margin-top: 24px;
-    }
-    .wish-item-card {
-      height: 415px;
-      border: 1px solid #E5E7EB;
-      border-radius: 16px;
-      overflow: hidden;
-      background: #FFFFFF;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.04);
-    }
-    .wish-img-wrap {
-      position: relative;
-      height: 185px;
-      min-height: 185px;
-      max-height: 185px;
-      background: #F3F4F6;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    .wish-img-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .btn-remove-wish {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      width: 30px;
-      height: 30px;
-      border-radius: 9999px;
-      border: 1px solid #E5E7EB;
-      background: rgba(255, 255, 255, 0.95);
-      color: #DC2626;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .btn-remove-wish:hover {
-      background: #FEF2F2;
-      border-color: #FECACA;
-    }
-    .wish-card-body {
-      padding: 14px 16px 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      flex: 1;
-      min-height: 0;
-    }
-    .wish-info-top {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .wish-cat-eyebrow {
-      font-size: 10px;
-      font-weight: 700;
-      color: #9CA3AF;
-      text-transform: uppercase;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .wish-prod-title {
-      text-decoration: none;
-      color: #111827;
-      font-weight: 700;
-      font-size: 14px;
-      line-height: 19px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      min-height: 38px;
-    }
-    .wish-prod-title:hover {
-      color: #765B00;
-    }
-    .wish-variant-tag {
-      font-size: 11px;
-      font-weight: 600;
-      color: #4B5563;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .wish-actions-bottom {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .size-mini-select {
-      width: 100%;
-      height: 34px;
-      border-radius: 8px;
-      border: 1px solid #E5E7EB;
-      padding: 0 10px;
-      font-size: 12px;
-      font-weight: 600;
-      background: #F9FAFB;
-      color: #111827;
-    }
-    .saved-size-pill {
-      width: 100%;
-      height: 34px;
-      border-radius: 8px;
-      border: 1px solid #E5E7EB;
-      padding: 0 10px;
-      font-size: 12px;
-      font-weight: 700;
-      background: #F3F4F6;
-      color: #111827;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .low-stock-tag {
-      font-size: 11px;
-      font-weight: 700;
-      color: #B45309;
-    }
-    .btn-move-cart {
-      width: 100%;
-      height: 38px;
-      border: none;
-      border-radius: 9999px;
-      background: #000000;
-      color: #FFFFFF;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-    .btn-move-cart:hover:not(:disabled) {
-      background: #1F2937;
-    }
-
-    /* Profile Avatar Image Styling */
-    .avatar-circle-badge img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      border-radius: 9999px;
-      display: block;
-    }
-
-    .empty-wishlist-box {
-      padding: 80px 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-    }
-    .empty-heart-circle {
-      width: 64px;
-      height: 64px;
-      border-radius: 9999px;
-      background: #F3F4F6;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 20px;
-    }
-    .btn-start-browsing {
-      margin-top: 28px;
-      padding: 12px 32px;
-      background: #1E60FF;
-      color: #FFFFFF;
-      border-radius: 9999px;
-      font-size: 14px;
-      font-weight: 500;
-      text-decoration: none;
-      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
-    }
-    .nav-item-icon {
-      width: 18px;
-      height: 18px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #6B7280;
-      flex-shrink: 0;
-    }
-    .account-nav-item.active .nav-item-icon {
-      color: #000000;
-    }
-  </style>
+  <link rel="stylesheet" href="/css/user-account.css" />
 </head>
 <body class="account-page">
 
@@ -293,7 +55,7 @@
   <main class="account-main">
     <!-- Breadcrumb -->
     <nav class="account-breadcrumb">
-      <a href="/profile" style="color: #9CA3AF; text-decoration: none;">ACCOUNT</a>
+      <a href="/profile" class="account-breadcrumb-link">ACCOUNT</a>
       <span>/</span>
       <strong>WISHLIST</strong>
     </nav>
@@ -328,7 +90,7 @@
 
         <!-- Unified Account Navigation -->
         <nav class="account-nav">
-          <a href="/profile?tab=overview" class="account-nav-item" style="text-decoration: none;">
+          <a href="/profile?tab=overview" class="account-nav-item account-nav-link">
             <span class="nav-item-left">
               <span class="nav-item-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -340,7 +102,7 @@
             <span>›</span>
           </a>
 
-          <a href="/profile?tab=orders" class="account-nav-item" style="text-decoration: none;">
+          <a href="/profile?tab=orders" class="account-nav-item account-nav-link">
             <span class="nav-item-left">
               <span class="nav-item-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -352,7 +114,7 @@
             <span>›</span>
           </a>
 
-          <a href="/profile?tab=track" class="account-nav-item" style="text-decoration: none;">
+          <a href="/profile?tab=track" class="account-nav-item account-nav-link">
             <span class="nav-item-left">
               <span class="nav-item-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -364,7 +126,7 @@
             <span>›</span>
           </a>
 
-          <a href="/profile?tab=returns" class="account-nav-item" style="text-decoration: none;">
+          <a href="/profile?tab=returns" class="account-nav-item account-nav-link">
             <span class="nav-item-left">
               <span class="nav-item-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -376,7 +138,7 @@
             <span>›</span>
           </a>
 
-          <a href="/profile?tab=addresses" class="account-nav-item" style="text-decoration: none;">
+          <a href="/profile?tab=addresses" class="account-nav-item account-nav-link">
             <span class="nav-item-left">
               <span class="nav-item-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -388,7 +150,7 @@
             <span>›</span>
           </a>
 
-          <a href="/profile?tab=credit" class="account-nav-item" style="text-decoration: none;">
+          <a href="/profile?tab=credit" class="account-nav-item account-nav-link">
             <span class="nav-item-left">
               <span class="nav-item-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -400,7 +162,7 @@
             <span>›</span>
           </a>
 
-          <a href="/wishlist" class="account-nav-item active" style="text-decoration: none;">
+          <a href="/wishlist" class="account-nav-item active account-nav-link">
             <span class="nav-item-left">
               <span class="nav-item-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -409,13 +171,13 @@
               </span>
               <span>Wishlist</span>
             </span>
-            <span style="display: flex; align-items: center; gap: 8px;">
+            <span class="account-nav-trailing">
               <span class="nav-count-pill" id="sidebarWishCount"><%= wishlistProducts.length %></span>
               <span>›</span>
             </span>
           </a>
 
-          <a href="/profile?tab=coupons" class="account-nav-item" style="text-decoration: none;">
+          <a href="/profile?tab=coupons" class="account-nav-item account-nav-link">
             <span class="nav-item-left">
               <span class="nav-item-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -427,7 +189,7 @@
             <span>›</span>
           </a>
 
-          <a href="/profile?tab=referral" class="account-nav-item" style="text-decoration: none;">
+          <a href="/profile?tab=referral" class="account-nav-item account-nav-link">
             <span class="nav-item-left">
               <span class="nav-item-icon">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -441,14 +203,13 @@
 
           <div class="account-nav-divider"></div>
 
-          <form action="/logout" method="POST" style="margin: 0; width: 100%;">
+          <form action="/logout" method="POST" class="account-logout-form">
             <button
               type="submit"
-              class="account-nav-item account-nav-logout"
-              style="width: 100%; border: none; background: transparent; font: inherit; text-align: left; cursor: pointer;"
+              class="account-nav-item account-nav-logout account-logout-btn"
             >
               <span class="nav-item-left">
-                <span class="nav-item-icon" style="color: #EF4444;">↪</span>
+                <span class="nav-item-icon account-logout-icon">↪</span>
                 <span>Log out</span>
               </span>
               <span>›</span>
@@ -462,7 +223,7 @@
         <div>
           <div class="wishlist-top-bar">
             <span class="wishlist-pill-badge" id="topWishBadge">My Wishlist <%= wishlistProducts.length %></span>
-            <a href="/shop" style="font-size: 12px; font-weight: 700; color: #111827; text-decoration: none;">+ Explore More Footwear</a>
+            <a href="/shop" class="wishlist-explore-link">+ Explore More Footwear</a>
           </div>
 
           <div id="wishInlineMsg" class="inline-status-msg"></div>
@@ -501,9 +262,9 @@
                       </div>
                       <div>
                         <% if (item.displayRegularPrice > item.displaySalePrice) { %>
-                          <span style="font-size: 12px; color: #9CA3AF; text-decoration: line-through; margin-right: 6px;">₹<%= item.displayRegularPrice.toLocaleString('en-IN') %></span>
+                          <span class="wish-strike-price">₹<%= item.displayRegularPrice.toLocaleString('en-IN') %></span>
                         <% } %>
-                        <strong style="font-size: 15px;">₹<%= item.displaySalePrice.toLocaleString('en-IN') %></strong>
+                        <strong class="wish-sale-price">₹<%= item.displaySalePrice.toLocaleString('en-IN') %></strong>
                       </div>
                     </div>
 
@@ -525,10 +286,10 @@
                             Move to Cart
                           </button>
                         <% } else { %>
-                          <div class="saved-size-pill" style="color: #991B1B; background: #FEF2F2; border-color: #FECACA;">
+                          <div class="saved-size-pill saved-size-pill--oos">
                             <span>Size: <%= item.savedSize %> (Out of Stock)</span>
                           </div>
-                          <button type="button" class="btn-move-cart" disabled style="opacity: 0.45; cursor: not-allowed;">
+                          <button type="button" class="btn-move-cart btn-move-cart--disabled" disabled>
                             Out of Stock
                           </button>
                         <% } %>
@@ -548,8 +309,8 @@
                           Move to Cart
                         </button>
                       <% } else { %>
-                        <div class="saved-size-pill" style="color: #991B1B;">Currently Unavailable</div>
-                        <button type="button" class="btn-move-cart" disabled style="opacity: 0.45; cursor: not-allowed;">
+                        <div class="saved-size-pill saved-size-pill--unavail">Currently Unavailable</div>
+                        <button type="button" class="btn-move-cart btn-move-cart--disabled" disabled>
                           Out of Stock
                         </button>
                       <% } %>
@@ -565,8 +326,8 @@
                   <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.7-7.7 1.1-1.1a5.5 5.5 0 0 0 0-7.8z"/>
                 </svg>
               </div>
-              <h2 style="font-size: 24px; font-weight: 700; color: #111827; letter-spacing: -0.6px;">Your wishlist is empty</h2>
-              <p style="font-size: 14px; color: #6B7280; margin-top: 8px;">Tap the heart on any product to save it here.</p>
+              <h2 class="empty-wishlist-title">Your wishlist is empty</h2>
+              <p class="empty-wishlist-desc">Tap the heart on any product to save it here.</p>
               <a href="/shop" class="btn-start-browsing">Start browsing</a>
             </div>
           <% } %>

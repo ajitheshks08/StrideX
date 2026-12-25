@@ -4,7 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StrideX Admin | Customers</title>
-  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@800;900&family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/admin-layout.css" />
+  <link rel="stylesheet" href="/css/admin-users.css" />
 </head>
 <body class="admin-dash-body">
 
@@ -36,7 +40,6 @@
           />
         </div>
 
-        <!-- Search Submit Button -->
         <button type="submit" class="btn-toolbar-search">
           <span>Search</span>
         </button>
@@ -45,14 +48,12 @@
           <a href="/admin/users" class="toolbar-pill-btn">✕ Clear</a>
         <% } %>
 
-        <!-- Status Filter Pill -->
         <select name="status" class="toolbar-pill-select" onchange="document.getElementById('filterForm').submit()">
           <option value="all" <%= status === 'all' ? 'selected' : '' %>>Filter: All</option>
           <option value="active" <%= status === 'active' ? 'selected' : '' %>>Filter: Active</option>
           <option value="inactive" <%= status === 'inactive' ? 'selected' : '' %>>Filter: Inactive</option>
         </select>
 
-        <!-- Sort Pill -->
         <select name="sort" class="toolbar-pill-select" onchange="document.getElementById('filterForm').submit()">
           <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Sort: Newest</option>
           <option value="oldest" <%= sort === 'oldest' ? 'selected' : '' %>>Sort: Oldest</option>
@@ -75,7 +76,7 @@
           <tbody>
             <% if (users.length === 0) { %>
               <tr>
-                <td colspan="5" style="text-align: center; padding: 48px 16px; color: #5F5E5E;">
+                <td colspan="5" class="prod-empty-cell">
                   No customers found matching your criteria.
                 </td>
               </tr>
@@ -121,7 +122,7 @@
                     <% } %>
                   </td>
 
-                  <td style="text-align: right;">
+                  <td class="prod-right-th">
                     <button
                       type="button"
                       id="action-btn-<%= user._id %>"
@@ -184,7 +185,7 @@
       }
 
       btn.disabled = true;
-      btn.style.opacity = '0.6';
+      btn.classList.add('is-submitting');
 
       try {
         const response = await fetch(`/admin/users/${userId}/toggle-block`, {
@@ -229,7 +230,7 @@
         alert('Network error while updating user status.');
       } finally {
         btn.disabled = false;
-        btn.style.opacity = '1';
+        btn.classList.remove('is-submitting');
       }
     }
   </script>

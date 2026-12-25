@@ -3,12 +3,24 @@ import mongoose from 'mongoose';
 import User from '../models/User.js';
 import sendEmail from '../utils/mailer.js';
 import {
+  AUTH_ERRORS,
+  AUTH_MESSAGES,
+  COMMON_ERRORS,
+  EMAIL_TEMPLATES,
+  HTTP_STATUS
+} from '../utils/errorConstants.js';
+import {
   isValidEmail,
   isStrongPassword,
   isValidOtp
 } from '../utils/validator.js';
-const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const OTP_TTL_MS = 60 * 1000;
+const BCRYPT_SALT_ROUNDS = 10;
+const DEFAULT_USERS_LIMIT = 6;
+const MAX_SEARCH_LENGTH = 100;
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Render Admin Login Page
 export const getAdminLogin = (req, res) => {
@@ -28,8 +40,8 @@ export const postAdminLogin = async (req, res) => {
     const { email, password } = req.body;
 
     if (!isValidEmail(email) || !password || typeof password !== 'string') {
-      return res.status(400).render('admin/adminLogin', {
-        error: 'Please enter a valid admin email and password.',
+      return res.status(HTTP_STATUS.BAD_REQUEST).render('admin/adminLogin', {
+        error: AUTH_ERRORS.INVALID_ADMIN_EMAIL_PASSWORD,
         message: null,
         oldInput: req.body
       });
@@ -37,8 +49,8 @@ export const postAdminLogin = async (req, res) => {
 
     const admin = await User.findOne({ email: email.trim().toLowerCase(), role: 'admin' });
     if (!admin || !admin.password) {
-      return res.status(401).render('admin/adminLogin', {
-        error: 'Invalid admin credentials.',
+      return res.status(HTTP_STATUS.UNAUTHORIZED).render('admin/adminLogin', {
+        error: AUTH_ERRORS.INVALID_ADMIN_CREDENTIALS,
         message: null,
         oldInput: req.body
       });
@@ -46,8 +58,8 @@ export const postAdminLogin = async (req, res) => {
 
     const isMatch = await bcrypt.compare(password, admin.password);
     if (!isMatch) {
-      return res.status(401).render('admin/adminLogin', {
-        error: 'Invalid admin credentials.',
+      return res.status(HTTP_STATUS.UNAUTHORIZED).render('admin/adminLogin', {
+        error: AUTH_ERRORS.INVALID_ADMIN_CREDENTIALS,
         message: null,
         oldInput: req.body
       });
@@ -64,8 +76,8 @@ export const postAdminLogin = async (req, res) => {
     res.redirect('/admin/users');
   } catch (error) {
     console.error('Admin Login Error:', error);
-    res.status(500).render('admin/adminLogin', {
-      error: 'Something went wrong.',
+    res.status(HTTP_STATUS.SERVER_ERROR).render('admin/adminLogin', {
+      error: COMMON_ERRORS.SOMETHING_WENT_WRONG,
       message: null,
       oldInput: req.body
     });
@@ -79,7 +91,7 @@ export const toggleBlockUser = async (req, res) => {
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       if (req.headers.accept?.includes('application/json')) {
-        return res.status(400).json({ success: false, message: 'Invalid customer ID.' });
+        return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: AUTH_ERRORS.INVALID_CUSTOMER_ID });
       }
       return res.redirect('/admin/users');
     }
@@ -87,7 +99,7 @@ export const toggleBlockUser = async (req, res) => {
     const user = await User.findOne({ _id: id, role: 'user' });
     if (!user) {
       if (req.headers.accept?.includes('application/json')) {
-        return res.status(404).json({ success: false, message: 'Customer not found.' });
+        return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: AUTH_ERRORS.CUSTOMER_NOT_FOUND_BY_ID });
       }
       return res.redirect('/admin/users');
     }
@@ -95,9 +107,8 @@ export const toggleBlockUser = async (req, res) => {
     user.isBlocked = !user.isBlocked;
     await user.save();
 
-    // Return JSON if called via AJAX (fetch)
     if (req.headers.accept && req.headers.accept.includes('application/json')) {
-      return res.json({
+      return res.status(HTTP_STATUS.OK).json({
         success: true,
         isBlocked: user.isBlocked,
         message: `${user.name} has been ${user.isBlocked ? 'blocked' : 'unblocked'}.`
@@ -107,7 +118,7 @@ export const toggleBlockUser = async (req, res) => {
     res.redirect('/admin/users');
   } catch (error) {
     console.error('Toggle Block Error:', error);
-    res.status(500).json({ success: false, message: 'Server error' });
+    res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: COMMON_ERRORS.SERVER_ERROR });
   }
 };
 
@@ -132,7 +143,7 @@ export const postAdminForgotPassword = async (req, res) => {
       return res.render('admin/adminForgotPassword', {
         step: 'email',
         email: '',
-        error: 'Please enter a valid email address.',
+        error: AUTH_ERRORS.INVALID_EMAIL,
         message: null
       });
     }
@@ -143,7 +154,7 @@ export const postAdminForgotPassword = async (req, res) => {
       return res.render('admin/adminForgotPassword', {
         step: 'email',
         email: '',
-        error: 'No administrator account found with that email.',
+        error: AUTH_ERRORS.ADMIN_NOT_FOUND,
         message: null
       });
     }
@@ -152,12 +163,12 @@ export const postAdminForgotPassword = async (req, res) => {
     req.session.adminReset = {
       email: admin.email,
       otp,
-      otpExpiry: Date.now() + 60 * 1000
+      otpExpiry: Date.now() + OTP_TTL_MS
     };
 
     await sendEmail(
       admin.email,
-      'StrideX Admin - Key Recovery OTP',
+      EMAIL_TEMPLATES.ADMIN_RECOVERY_OTP_SUBJECT,
       `<h3>Administrator Key Recovery</h3>
        <p>Your 6-digit recovery OTP is: <strong>${otp}</strong></p>
        <p>This code expires in 60 seconds.</p>`
@@ -167,14 +178,14 @@ export const postAdminForgotPassword = async (req, res) => {
       step: 'verify',
       email: admin.email,
       error: null,
-      message: 'OTP sent to your administrator email!'
+      message: AUTH_MESSAGES.ADMIN_OTP_SENT
     });
   } catch (error) {
     console.error('Admin Forgot Key Error:', error);
     res.render('admin/adminForgotPassword', {
       step: 'email',
       email: '',
-      error: 'Failed to send recovery email.',
+      error: AUTH_ERRORS.ADMIN_OTP_SEND_FAILED,
       message: null
     });
   }
@@ -193,7 +204,7 @@ export const postAdminResetPassword = async (req, res) => {
       return res.render('admin/adminForgotPassword', {
         step: 'verify',
         email: adminReset.email,
-        error: 'Invalid or expired 6-digit OTP.',
+        error: AUTH_ERRORS.INVALID_OR_EXPIRED_OTP,
         message: null
       });
     }
@@ -202,18 +213,19 @@ export const postAdminResetPassword = async (req, res) => {
       return res.render('admin/adminForgotPassword', {
         step: 'verify',
         email: adminReset.email,
-        error: 'New key must be at least 8 characters with uppercase, lowercase, number, and special character.',
+        error: AUTH_ERRORS.WEAK_ADMIN_KEY,
         message: null
       });
     }
 
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const hashedPassword = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
     await User.updateOne({ email: adminReset.email, role: 'admin' }, { $set: { password: hashedPassword } });
     req.session.adminReset = null;
 
     res.render('admin/adminLogin', {
       error: null,
-      message: 'Admin key updated! Please sign in.'
+      message: AUTH_MESSAGES.ADMIN_KEY_UPDATED,
+      oldInput: {}
     });
   } catch (error) {
     console.error('Admin Reset Key Error:', error);
@@ -224,15 +236,14 @@ export const postAdminResetPassword = async (req, res) => {
 // Render Customer Listing with Search, Status Filter, Sort & Pagination
 export const getUsersList = async (req, res) => {
   try {
-    const search = req.query.search ? req.query.search.trim().slice(0, 100) : '';
+    const search = req.query.search ? req.query.search.trim().slice(0, MAX_SEARCH_LENGTH) : '';
     const allowedStatus = ['all', 'active', 'inactive'];
     const allowedSort = ['newest', 'oldest', 'name'];
 
     const status = allowedStatus.includes(req.query.status) ? req.query.status : 'all';
     const sort = allowedSort.includes(req.query.sort) ? req.query.sort : 'newest';
-    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limit = 6;
-    const skip = (page - 1) * limit;
+    const requestedPage = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.max(1, parseInt(req.query.limit, 10) || DEFAULT_USERS_LIMIT);
 
     // Build Query: Exclude admin accounts
     const query = { role: 'user' };
@@ -255,6 +266,8 @@ export const getUsersList = async (req, res) => {
 
     const totalUsers = await User.countDocuments(query);
     const totalPages = Math.max(1, Math.ceil(totalUsers / limit));
+    const currentPage = Math.min(requestedPage, totalPages);
+    const skip = (currentPage - 1) * limit;
 
     const users = await User.find(query)
       .sort(sortOption)
@@ -266,7 +279,7 @@ export const getUsersList = async (req, res) => {
       search,
       status,
       sort,
-      currentPage: page,
+      currentPage,
       totalPages,
       totalUsers,
       skipCount: skip,
@@ -274,6 +287,6 @@ export const getUsersList = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Users Error:', error);
-    res.status(500).send('Server Error');
+    res.status(HTTP_STATUS.SERVER_ERROR).send(COMMON_ERRORS.SERVER_ERROR);
   }
 };
