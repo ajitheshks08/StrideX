@@ -38,10 +38,6 @@ const isStandaloneTxError = (err) =>
     err?.message || ''
   );
 
-/**
- * Runs work inside a MongoDB transaction when supported (Atlas / replica set),
- * and automatically falls back to non-transactional writes on standalone mongod.
- */
 async function runWithOptionalTransaction(work) {
   const session = await mongoose.startSession();
   try {
@@ -60,7 +56,57 @@ async function runWithOptionalTransaction(work) {
   }
 }
 
-// Build & validate live cart items + pricing (MRP vs Sale savings, coupon, ₹1,999 free shipping, handling fee)
+export const hydrateOrdersWithProducts = async (orders = []) => {
+  const isArray = Array.isArray(orders);
+  const list = isArray ? orders : orders ? [orders] : [];
+  if (!list.length) return isArray ? [] : null;
+
+  const productIds = [
+    ...new Set(
+      list.flatMap((ord) =>
+        (ord?.items || [])
+          .map((item) => (item?.productId ? String(item.productId) : ''))
+          .filter(Boolean)
+      )
+    )
+  ];
+
+  if (!productIds.length) {
+    return isArray ? list : list[0];
+  }
+
+  const products = await Product.find({ _id: { $in: productIds } })
+    .select('name sku variants')
+    .lean();
+
+  const productMap = new Map(products.map((p) => [String(p._id), p]));
+
+  const hydrated = list.map((ord) => ({
+    ...ord,
+    items: (ord?.items || []).map((item) => {
+      const prod = item?.productId ? productMap.get(String(item.productId)) : null;
+      const variant = prod?.variants?.find((v) => String(v._id) === String(item.variantId));
+      const sizeObj = variant?.sizes?.find((s) => s.size === item.size);
+      const thumb =
+        variant?.images?.find((img) => img.isThumbnail)?.url ||
+        variant?.images?.[0]?.url ||
+        item.imageUrl;
+
+      const resolvedName = prod?.name || item.productName;
+      return {
+        ...item,
+        productName: resolvedName,
+        displayName: resolvedName,
+        colorName: variant?.colorName || item.colorName,
+        sku: sizeObj?.sku || prod?.sku || item.sku || '',
+        imageUrl: thumb || '/images/default-category.png'
+      };
+    })
+  }));
+
+  return isArray ? hydrated : hydrated[0];
+};
+
 const resolveCheckoutCartAndPricing = async (userId, couponCode = '', session = null) => {
   const cart = await withSession(Cart.findOne({ userId }), session);
   if (!cart || !Array.isArray(cart.items) || cart.items.length === 0) {
@@ -187,7 +233,6 @@ const resolveCheckoutCartAndPricing = async (userId, couponCode = '', session = 
   };
 };
 
-// Atomic stock decrement (idempotent per orderItem)
 const deductOrderItemsStock = async (items, session = null) => {
   for (const item of items) {
     if (item.stockDeducted) continue;
@@ -226,7 +271,6 @@ const deductOrderItemsStock = async (items, session = null) => {
   }
 };
 
-// Atomic stock restore (idempotent per orderItem)
 export const restoreOrderItemsStock = async (items, session = null) => {
   for (const item of items) {
     if (!item.stockDeducted || item.stockRestored) continue;
@@ -248,7 +292,6 @@ export const restoreOrderItemsStock = async (items, session = null) => {
   }
 };
 
-// GET /checkout
 export const getCheckoutPage = async (req, res) => {
   try {
     const userId = req.session.user.id;
@@ -286,7 +329,6 @@ export const getCheckoutPage = async (req, res) => {
   }
 };
 
-// POST /checkout/apply-coupon (JSON)
 export const applyCheckoutCoupon = async (req, res) => {
   try {
     const userId = req.session.user.id;
@@ -314,7 +356,6 @@ export const applyCheckoutCoupon = async (req, res) => {
   }
 };
 
-// POST /checkout/place-order (COD, WALLET, or Razorpay order creation)
 export const placeOrder = async (req, res) => {
   try {
     const userId = req.session.user.id;
@@ -517,7 +558,6 @@ export const placeOrder = async (req, res) => {
       });
     }
 
-    // Create Test Mode Razorpay Order
     const razorpay = getRazorpayClient();
     const rzpOrder = await razorpay.orders.create({
       amount: Math.round(createdOrder.pricing.payableAmount * 100),
@@ -576,7 +616,6 @@ export const placeOrder = async (req, res) => {
   }
 };
 
-// POST /checkout/razorpay/verify (Idempotent signature + gateway verification)
 export const verifyRazorpayPayment = async (req, res) => {
   try {
     const userId = req.session.user.id;
@@ -705,7 +744,6 @@ export const verifyRazorpayPayment = async (req, res) => {
   }
 };
 
-// POST /checkout/razorpay/failed (Record failed payment without duplicating order)
 export const markRazorpayPaymentFailed = async (req, res) => {
   try {
     const userId = req.session.user.id;
@@ -721,7 +759,10 @@ export const markRazorpayPaymentFailed = async (req, res) => {
 
     if (order.paymentStatus !== PAYMENT_STATUSES.PAID) {
       order.paymentStatus = PAYMENT_STATUSES.FAILED;
-      order.razorpay.lastError = reason || ORDER_MESSAGES.PAYMENT_FAILED;
+      order.razorpay = {
+        ...(order.razorpay || {}),
+        lastError: reason || ORDER_MESSAGES.PAYMENT_FAILED
+      };
       await order.save();
 
       await Payment.create({
@@ -730,7 +771,7 @@ export const markRazorpayPaymentFailed = async (req, res) => {
         method: 'RAZORPAY',
         amount: order.pricing.payableAmount,
         status: PAYMENT_STATUSES.FAILED,
-        razorpayOrderId: razorpayOrderId || order.razorpay.razorpayOrderId,
+        razorpayOrderId: razorpayOrderId || order.razorpay?.razorpayOrderId,
         failureReason: reason || ORDER_MESSAGES.PAYMENT_FAILED
       });
     }
@@ -748,14 +789,12 @@ export const markRazorpayPaymentFailed = async (req, res) => {
   }
 };
 
-// GET /checkout/success/:orderId
 export const getOrderSuccessPage = async (req, res) => {
   const order = await Order.findOne({ _id: req.params.orderId, userId: req.session.user.id }).lean();
   if (!order) return res.redirect('/orders');
   return res.render('user/orderSuccess', { user: req.session.user, order });
 };
 
-// GET /checkout/failed/:orderId
 export const getOrderFailedPage = async (req, res) => {
   const order = await Order.findOne({ _id: req.params.orderId, userId: req.session.user.id }).lean();
   if (!order) return res.redirect('/orders');
@@ -766,7 +805,6 @@ export const getOrderFailedPage = async (req, res) => {
   });
 };
 
-// POST /orders/:orderId/retry-razorpay (Idempotent retry on existing order)
 export const retryRazorpayPayment = async (req, res) => {
   try {
     const userId = req.session.user.id;
@@ -798,7 +836,10 @@ export const retryRazorpayPayment = async (req, res) => {
       notes: { orderId: order._id.toString(), retry: 'true' }
     });
 
-    order.razorpay.razorpayOrderId = rzpOrder.id;
+    order.razorpay = {
+      ...(order.razorpay || {}),
+      razorpayOrderId: rzpOrder.id
+    };
     order.paymentStatus = PAYMENT_STATUSES.PENDING;
     await order.save();
 
@@ -834,7 +875,6 @@ export const retryRazorpayPayment = async (req, res) => {
   }
 };
 
-// GET /orders (User order listing + search)
 export const getUserOrders = async (req, res) => {
   const userId = req.session.user.id;
   const search = (req.query.search || '').trim();
@@ -852,7 +892,9 @@ export const getUserOrders = async (req, res) => {
     ];
   }
 
-  const orders = await Order.find(query).sort({ createdAt: -1 }).lean();
+  const rawOrders = await Order.find(query).sort({ createdAt: -1 }).lean();
+  const orders = await hydrateOrdersWithProducts(rawOrders);
+
   return res.render('user/orders', {
     user: req.session.user,
     orders,
@@ -863,18 +905,21 @@ export const getUserOrders = async (req, res) => {
   });
 };
 
-// GET /orders/:orderId
 export const getUserOrderDetail = async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.orderId)) {
     return res.redirect('/orders');
   }
-  const order = await Order.findOne({ _id: req.params.orderId, userId: req.session.user.id }).lean();
-  if (!order) {
+  const rawOrder = await Order.findOne({ _id: req.params.orderId, userId: req.session.user.id }).lean();
+  if (!rawOrder) {
     req.session.errorMessage = ORDER_ERRORS.ORDER_NOT_FOUND;
     return res.redirect('/orders');
   }
 
-  const payments = await Payment.find({ orderId: order._id }).sort({ createdAt: -1 }).lean();
+  const [order, payments] = await Promise.all([
+    hydrateOrdersWithProducts(rawOrder),
+    Payment.find({ orderId: rawOrder._id }).sort({ createdAt: -1 }).lean()
+  ]);
+
   return res.render('user/orderDetail', {
     user: req.session.user,
     order,
@@ -885,11 +930,19 @@ export const getUserOrderDetail = async (req, res) => {
   });
 };
 
-// POST /orders/:orderId/cancel
 export const cancelUserOrder = async (req, res) => {
   try {
     const userId = req.session.user.id;
-    const reason = (req.body.reason || '').trim();
+    const itemId = req.body.itemId ? String(req.body.itemId).trim() : '';
+    const reason = String(req.body.reason || '').trim();
+
+    if (!reason) {
+      req.session.errorMessage = 'Please select or enter a cancellation reason.';
+      return res.redirect(`/orders/${req.params.orderId}`);
+    }
+
+    let updatedWalletBalance = null;
+    let refundedAmount = 0;
 
     await runWithOptionalTransaction(async (session) => {
       const sessionOpt = session ? { session } : {};
@@ -899,30 +952,137 @@ export const cancelUserOrder = async (req, res) => {
       );
       if (!order) throw new Error('NOT_FOUND');
 
-      if (![ORDER_STATUSES.PENDING, ORDER_STATUSES.CONFIRMED].includes(order.orderStatus)) {
+      const allowedOrderStatuses = [
+        ORDER_STATUSES.PENDING,
+        ORDER_STATUSES.CONFIRMED,
+        ORDER_STATUSES.PARTIALLY_CANCELLED || 'PARTIALLY_CANCELLED'
+      ];
+      if (!allowedOrderStatuses.includes(order.orderStatus)) {
         throw new Error('NOT_CANCELABLE');
       }
 
-      await restoreOrderItemsStock(order.items, session);
+      const targets = itemId
+        ? order.items.filter((i) => String(i._id) === itemId)
+        : order.items.filter((i) => i.itemStatus !== 'CANCELLED' && i.itemStatus !== 'RETURNED');
 
-      order.orderStatus = ORDER_STATUSES.CANCELLED;
+      if (targets.length === 0) {
+        throw new Error('NOT_CANCELABLE');
+      }
+      if (itemId && ['CANCELLED', 'RETURNED', 'DELIVERED'].includes(targets[0].itemStatus)) {
+        throw new Error('NOT_CANCELABLE');
+      }
+
+      const orderSubtotal = Number(order.pricing?.subtotal || 0);
+      const totalCouponDiscount = Number(order.pricing?.discount || 0);
+
+      const alreadyDiscounted = order.items.reduce(
+        (sum, i) => sum + Number(i.proratedDiscount || 0),
+        0
+      );
+      const remainingDiscount = Math.max(0, totalCouponDiscount - alreadyDiscounted);
+
+      let activeItemsLeft = order.items.filter(
+        (i) => i.itemStatus !== 'CANCELLED' && i.itemStatus !== 'RETURNED'
+      ).length;
+
+      let batchRefund = 0;
+
+      for (const item of targets) {
+        if (item.itemStatus === 'CANCELLED') continue;
+
+        let itemCouponShare = 0;
+        if (totalCouponDiscount > 0 && orderSubtotal > 0) {
+          if (activeItemsLeft === 1) {
+            itemCouponShare = Math.min(remainingDiscount, item.lineTotal);
+          } else {
+            itemCouponShare = Math.round(
+              (item.lineTotal / orderSubtotal) * totalCouponDiscount
+            );
+            itemCouponShare = Math.min(itemCouponShare, remainingDiscount, item.lineTotal);
+          }
+        }
+
+        const itemRefund = Math.max(0, Number(item.lineTotal || 0) - itemCouponShare);
+
+        item.itemStatus = 'CANCELLED';
+        item.proratedDiscount = itemCouponShare;
+        item.refundAmount = itemRefund;
+        item.cancelledAt = new Date();
+        item.cancelReason = reason;
+
+        batchRefund += itemRefund;
+        activeItemsLeft -= 1;
+      }
+
+      await restoreOrderItemsStock(targets, session);
+
+      const remainingActive = order.items.filter(
+        (i) => i.itemStatus !== 'CANCELLED' && i.itemStatus !== 'RETURNED'
+      );
+      const isFullCancel = remainingActive.length === 0;
+
+      if (isFullCancel) {
+        const extraFees =
+          Number(order.pricing?.shippingCharge || 0) +
+          Number(order.pricing?.handlingFee || 0);
+        const alreadyRefundedTotal = Number(order.refundedAmount || 0);
+        const maxRefundable = Math.max(
+          0,
+          Number(order.pricing?.payableAmount || 0) - alreadyRefundedTotal
+        );
+        batchRefund = Math.min(batchRefund + extraFees, maxRefundable);
+      }
+
+      order.orderStatus = isFullCancel
+        ? ORDER_STATUSES.CANCELLED
+        : ORDER_STATUSES.PARTIALLY_CANCELLED || 'PARTIALLY_CANCELLED';
+
       order.cancellation = {
         reason,
         cancelledAt: new Date(),
         cancelledBy: 'user'
       };
-      if (order.paymentStatus === PAYMENT_STATUSES.PAID) {
-        order.paymentStatus = PAYMENT_STATUSES.REFUND_INITIATED;
+
+      const isPaidOnlineOrWallet =
+        order.paymentStatus === PAYMENT_STATUSES.PAID ||
+        order.paymentStatus === 'PARTIALLY_REFUNDED' ||
+        order.paymentMethod === 'WALLET';
+
+      if (isPaidOnlineOrWallet && batchRefund > 0) {
+        const userDoc = await User.findByIdAndUpdate(
+          userId,
+          { $inc: { storeCredit: batchRefund } },
+          { returnDocument: 'after', ...sessionOpt }
+        );
+        if (userDoc) {
+          updatedWalletBalance = Number(userDoc.storeCredit || 0);
+        }
+
+        order.refundedAmount = Number(order.refundedAmount || 0) + batchRefund;
+        order.paymentStatus = isFullCancel
+          ? PAYMENT_STATUSES.REFUNDED || 'REFUNDED'
+          : PAYMENT_STATUSES.PARTIALLY_REFUNDED || 'PARTIALLY_REFUNDED';
+        refundedAmount = batchRefund;
       }
+
       order.statusHistory.push({
-        status: ORDER_STATUSES.CANCELLED,
-        note: reason || 'Cancelled by customer'
+        status: order.orderStatus,
+        note: itemId
+          ? `Item cancelled (${targets[0].productName}, ${targets[0].size}) — ${reason}${refundedAmount > 0 ? ` • ₹${refundedAmount} credited to wallet` : ''}`
+          : `Cancelled by customer — ${reason}${refundedAmount > 0 ? ` • ₹${refundedAmount} credited to wallet` : ''}`
       });
 
       await order.save(sessionOpt);
     });
 
-    req.session.successMessage = ORDER_MESSAGES.ORDER_CANCELLED;
+    if (updatedWalletBalance != null && req.session.user) {
+      req.session.user.storeCredit = updatedWalletBalance;
+    }
+
+    req.session.successMessage =
+      refundedAmount > 0
+        ? `Cancelled successfully. ₹${refundedAmount} credited to your wallet.`
+        : ORDER_MESSAGES.ORDER_CANCELLED;
     return res.redirect(`/orders/${req.params.orderId}`);
   } catch (error) {
     if (error.message === 'NOT_CANCELABLE') {
@@ -937,7 +1097,6 @@ export const cancelUserOrder = async (req, res) => {
   }
 };
 
-// POST /orders/:orderId/return (Mandatory reason on delivered orders)
 export const requestOrderReturn = async (req, res) => {
   try {
     const userId = req.session.user.id;
@@ -954,12 +1113,29 @@ export const requestOrderReturn = async (req, res) => {
       return res.redirect(`/orders/${order._id}`);
     }
 
+    const deliveredEntry = [...(order.statusHistory || [])]
+      .reverse()
+      .find((h) => h.status === ORDER_STATUSES.DELIVERED);
+    const deliveredAt =
+      order.deliveredAt ||
+      deliveredEntry?.timestamp ||
+      deliveredEntry?.createdAt ||
+      order.updatedAt;
+    const daysSinceDelivery =
+      (Date.now() - new Date(deliveredAt).getTime()) / (1000 * 60 * 60 * 24);
+
+    if (daysSinceDelivery > 14) {
+      req.session.errorMessage =
+        'Return window expired. Returns are only allowed within 14 days of delivery.';
+      return res.redirect(`/orders/${order._id}`);
+    }
+
     if (!reason) {
       req.session.errorMessage = ORDER_ERRORS.RETURN_REASON_REQUIRED;
       return res.redirect(`/orders/${order._id}`);
     }
 
-    if (order.returnRequest?.status !== RETURN_STATUSES.NONE) {
+    if (order.returnRequest?.status && order.returnRequest.status !== RETURN_STATUSES.NONE) {
       req.session.errorMessage = ORDER_ERRORS.RETURN_ALREADY_PROCESSED;
       return res.redirect(`/orders/${order._id}`);
     }
@@ -982,11 +1158,22 @@ export const requestOrderReturn = async (req, res) => {
   }
 };
 
-// GET /orders/:orderId/invoice
 export const downloadOrderInvoice = async (req, res) => {
   const order = await Order.findOne({ _id: req.params.orderId, userId: req.session.user.id }).lean();
   if (!order) {
     return res.status(HTTP_STATUS.NOT_FOUND).send(ORDER_ERRORS.ORDER_NOT_FOUND);
+  }
+
+  const isCod = order.paymentMethod === 'COD';
+  const canDownload = isCod
+    ? order.orderStatus === ORDER_STATUSES.DELIVERED
+    : [PAYMENT_STATUSES.PAID, 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(order.paymentStatus);
+
+  if (!canDownload) {
+    req.session.errorMessage = isCod
+      ? 'Invoice for COD orders is available only after delivery.'
+      : 'Invoice is available once payment is completed.';
+    return res.redirect(`/orders/${order._id}`);
   }
 
   const doc = new PDFDocument({ margin: 48 });
@@ -1011,8 +1198,9 @@ export const downloadOrderInvoice = async (req, res) => {
   doc.moveDown();
 
   order.items.forEach((item) => {
+    const statusTag = item.itemStatus === 'CANCELLED' ? ' [CANCELLED]' : '';
     doc.fontSize(10).text(
-      `${item.productName} (${item.colorName}, ${item.size}) x${item.quantity} — ₹${item.lineTotal}`
+      `${item.productName} (${item.colorName}, ${item.size}) x${item.quantity}${statusTag} — ₹${item.lineTotal}`
     );
   });
 
@@ -1027,6 +1215,9 @@ export const downloadOrderInvoice = async (req, res) => {
     `Shipping: ${order.pricing.shippingCharge === 0 ? 'FREE' : `₹${order.pricing.shippingCharge}`}`
   );
   doc.text(`Handling Fee: ₹${order.pricing.handlingFee || 0}`);
+  if (Number(order.refundedAmount || 0) > 0) {
+    doc.text(`Refunded to Wallet: ₹${order.refundedAmount}`);
+  }
   doc.fontSize(13).text(`Total Paid / Payable: ₹${order.pricing.payableAmount}`);
 
   doc.end();

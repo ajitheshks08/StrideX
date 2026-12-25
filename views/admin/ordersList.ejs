@@ -17,21 +17,31 @@
     <main style="padding:24px;">
       <div class="surface-card">
         <% if (message) { %><div class="alert-success"><%= message %></div><% } %>
-        <% if (error) { %><div class="alert-error"><%= error %></div><% } %>  
+        <% if (error) { %><div class="alert-error"><%= error %></div><% } %>
 
+        <% const filterStatuses = ['all', 'Pending', 'Confirmed', 'Shipped', 'Out for Delivery', 'Delivered', 'Partially Cancelled', 'Cancelled']; %>
         <div class="order-filter-bar">
-          <% ['all', 'Pending', 'Confirmed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'].forEach(st => { %>
-            <a href="/admin/orders?status=<%= st %>&sort=<%= sort %>" class="pill-filter-btn <%= statusFilter === st ? 'active' : '' %>">
+          <% filterStatuses.forEach(st => { %>
+            <a
+              href="/admin/orders?status=<%= encodeURIComponent(st) %>&sort=<%= encodeURIComponent(sort) %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+              class="pill-filter-btn <%= statusFilter === st ? 'active' : '' %>"
+            >
               <%= st === 'all' ? 'All Orders' : st %>
             </a>
           <% }) %>
-          <a href="/admin/orders?returnStatus=Requested" class="pill-filter-btn <%= returnFilter === 'Requested' ? 'active' : '' %>">
+          <a
+            href="/admin/orders?returnStatus=Requested&sort=<%= encodeURIComponent(sort) %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
+            class="pill-filter-btn <%= returnFilter === 'Requested' ? 'active' : '' %>"
+          >
             Returns Requested
           </a>
         </div>
 
         <form action="/admin/orders" method="GET" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
           <input type="hidden" name="status" value="<%= statusFilter %>" />
+          <% if (returnFilter && returnFilter !== 'all') { %>
+            <input type="hidden" name="returnStatus" value="<%= returnFilter %>" />
+          <% } %>
           <input type="text" name="search" class="form-input" style="width:260px;" placeholder="Order ID, customer, phone..." value="<%= search %>" />
           <select name="sort" class="sort-select" onchange="this.form.submit()">
             <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Newest First</option>
@@ -75,10 +85,17 @@
           </table>
         </div>
 
+        <%
+          const baseQuery =
+            `status=${encodeURIComponent(statusFilter)}` +
+            `&sort=${encodeURIComponent(sort)}` +
+            (returnFilter && returnFilter !== 'all' ? `&returnStatus=${encodeURIComponent(returnFilter)}` : '') +
+            (search ? `&search=${encodeURIComponent(search)}` : '');
+        %>
         <div class="customers-pagination" style="margin-top:16px;">
-          <a href="/admin/orders?page=<%= currentPage - 1 %>&status=<%= statusFilter %>&sort=<%= sort %>" class="page-nav-link <%= currentPage <= 1 ? 'disabled' : '' %>">← Previous</a>
+          <a href="/admin/orders?page=<%= currentPage - 1 %>&<%= baseQuery %>" class="page-nav-link <%= currentPage <= 1 ? 'disabled' : '' %>">← Previous</a>
           <span>Page <%= currentPage %> of <%= totalPages %></span>
-          <a href="/admin/orders?page=<%= currentPage + 1 %>&status=<%= statusFilter %>&sort=<%= sort %>" class="page-nav-link <%= currentPage >= totalPages ? 'disabled' : '' %>">Next →</a>
+          <a href="/admin/orders?page=<%= currentPage + 1 %>&<%= baseQuery %>" class="page-nav-link <%= currentPage >= totalPages ? 'disabled' : '' %>">Next →</a>
         </div>
       </div>
     </main>

@@ -284,6 +284,7 @@ export const ORDER_STATUSES = {
   SHIPPED: 'Shipped',
   OUT_FOR_DELIVERY: 'Out for Delivery',
   DELIVERED: 'Delivered',
+  PARTIALLY_CANCELLED: 'Partially Cancelled',
   CANCELLED: 'Cancelled'
 };
 
@@ -292,6 +293,7 @@ export const PAYMENT_STATUSES = {
   PAID: 'Paid',
   FAILED: 'Failed',
   REFUND_INITIATED: 'Refund Initiated',
+  PARTIALLY_REFUNDED: 'Partially Refunded',
   REFUNDED: 'Refunded'
 };
 
@@ -308,7 +310,7 @@ export const ORDER_ERRORS = {
   STOCK_ISSUE_IN_CART: 'Some items in your cart are out of stock or exceed available quantity.',
   INVALID_ADDRESS: 'Please select a valid delivery address.',
   ADDRESS_NOT_FOUND: 'Selected delivery address was not found.',
-  INVALID_PAYMENT_METHOD: 'Please select a valid payment method (COD or Razorpay).',
+  INVALID_PAYMENT_METHOD: 'Please select a valid payment method (COD, Razorpay, or Wallet).',
   INVALID_COUPON: 'Invalid or expired coupon code.',
   COUPON_MIN_ORDER: (minAmt) => `Minimum order amount of ₹${minAmt} is required for this coupon.`,
   INSUFFICIENT_STOCK: (name, size) => `Insufficient stock for ${name} (${size}).`,

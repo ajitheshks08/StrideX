@@ -3,6 +3,8 @@ import bcrypt from 'bcrypt';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Address from '../models/Address.js';
+import Order from '../models/Order.js';
+import { hydrateOrdersWithProducts } from './orderController.js';
 import sendEmail from '../utils/mailer.js';
 import {
   AUTH_ERRORS,
@@ -31,19 +33,25 @@ const removeUploadedFile = (file) => {
   }
 };
 
-// View Profile Page (Details + Image + All Addresses)
 export const getProfile = async (req, res) => {
   try {
     const user = await User.findById(req.session.user.id);
     if (!user) return res.redirect('/login');
 
-    const addresses = await Address.find({ userId: user._id }).sort({ isDefault: -1, createdAt: -1 });
+    const [addresses, rawOrders] = await Promise.all([
+      Address.find({ userId: user._id }).sort({ isDefault: -1, createdAt: -1 }).lean(),
+      Order.find({ userId: user._id }).sort({ createdAt: -1 }).lean()
+    ]);
+
+    const orders = await hydrateOrdersWithProducts(rawOrders);
+
     const oldAddressInput = req.session.oldAddressInput || null;
     delete req.session.oldAddressInput;
 
     res.render('user/profile', {
       user,
       addresses,
+      orders,
       oldInput: oldAddressInput,
       message: res.locals.successMessage,
       error: res.locals.errorMessage
@@ -54,7 +62,6 @@ export const getProfile = async (req, res) => {
   }
 };
 
-// Render Edit Profile Page
 export const getEditProfile = async (req, res) => {
   try {
     const id = req.session.user?.id || req.session.user?._id || req.session.userId;
@@ -75,7 +82,6 @@ export const getEditProfile = async (req, res) => {
   }
 };
 
-// Handle Edit Profile Submission (Name, Phone, Image + OTP if Email Changed)
 export const postEditProfile = async (req, res) => {
   try {
     const { name, phone, email } = req.body;
@@ -129,7 +135,6 @@ export const postEditProfile = async (req, res) => {
       }
     }
 
-    // Update name, phone, and profile image (if a new file was uploaded)
     user.name = name.trim();
     user.phone = phone ? phone.trim() : '';
     if (req.file) {
@@ -167,7 +172,6 @@ export const postEditProfile = async (req, res) => {
   }
 };
 
-// Render Email Change OTP Verification Page
 export const getVerifyEmailChange = (req, res) => {
   if (!req.session.emailChange) {
     return res.redirect('/profile');
@@ -183,7 +187,6 @@ export const getVerifyEmailChange = (req, res) => {
   });
 };
 
-// Verify Email Change OTP & Update Email in DB
 export const postVerifyEmailChange = async (req, res) => {
   try {
     const otp = req.body.otp?.trim();
@@ -221,7 +224,6 @@ export const postVerifyEmailChange = async (req, res) => {
   }
 };
 
-// Change Password (Inside Edit Profile)
 export const postChangePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword, confirmPassword } = req.body;
@@ -295,7 +297,6 @@ export const postChangePassword = async (req, res) => {
   }
 };
 
-// Add New Address
 export const postAddAddress = async (req, res) => {
   try {
     const { fullName, phone, street, city, state, pincode, isDefault } = req.body;
@@ -341,7 +342,6 @@ export const postAddAddress = async (req, res) => {
   }
 };
 
-// Edit Existing Address
 export const postEditAddress = async (req, res) => {
   try {
     const { id } = req.params;
@@ -390,7 +390,6 @@ export const postEditAddress = async (req, res) => {
   }
 };
 
-// Delete Address (DELETE /addresses/:id)
 export const deleteAddress = async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -405,7 +404,6 @@ export const deleteAddress = async (req, res) => {
   }
 };
 
-// Set Default Address (PATCH /addresses/:id/default)
 export const setDefaultAddress = async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {

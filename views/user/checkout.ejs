@@ -734,7 +734,7 @@
   </footer>
 
   <script>
-    const RAZORPAY_KEY_ID = '<%= razorpayKeyId || "" %>';
+    const RAZORPAY_KEY_ID = <%- JSON.stringify(razorpayKeyId || '') %>;
     let currentWalletBalance = <%= Number(walletBalance || 0) %>;
     let currentPayableAmount = <%= Number(pricing.payableAmount || 0) %>;
     let currentStep = 1;
@@ -882,7 +882,7 @@
       btn.disabled = true;
       try {
         if (addToAddresses) {
-          const res = await fetch('/profile/addresses', {
+          const res = await fetch('/addresses/add', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify({ ...payload, isDefault: false })
@@ -1129,7 +1129,7 @@
 
     function openOrderModal(data) {
       const backdrop = document.getElementById('orderSuccessModal');
-      document.getElementById('coSuccessDetailsLink').href = `/orders/${data.orderId}`;
+      document.getElementById('coSuccessDetailsLink').href = `/checkout/success/${data.orderId}`;
       document.getElementById('coSuccessSub').textContent = `Order #${data.orderNumber} is in your account history.`;
       backdrop.classList.add('is-open');
       backdrop.setAttribute('aria-hidden', 'false');

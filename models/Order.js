@@ -9,9 +9,20 @@ const orderItemSchema = new mongoose.Schema(
     colorName: { type: String, required: true, trim: true },
     size: { type: String, required: true, trim: true },
     imageUrl: { type: String, default: '/images/default-category.png' },
+    regularPrice: { type: Number, default: 0, min: 0 },
     unitPrice: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: 1, max: 5 },
     lineTotal: { type: Number, required: true, min: 0 },
+    itemSavings: { type: Number, default: 0, min: 0 },
+    itemStatus: {
+      type: String,
+      enum: ['ACTIVE', 'CANCELLED', 'RETURNED', 'DELIVERED'],
+      default: 'ACTIVE'
+    },
+    proratedDiscount: { type: Number, default: 0, min: 0 },
+    refundAmount: { type: Number, default: 0, min: 0 },
+    cancelledAt: { type: Date, default: null },
+    cancelReason: { type: String, default: '', trim: true },
     stockDeducted: { type: Boolean, default: false },
     stockRestored: { type: Boolean, default: false }
   },
@@ -35,7 +46,22 @@ const statusHistorySchema = new mongoose.Schema(
   {
     status: {
       type: String,
-      enum: ['Pending', 'Confirmed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'],
+      enum: [
+        'Pending',
+        'Confirmed',
+        'Shipped',
+        'Out for Delivery',
+        'Delivered',
+        'Cancelled',
+        'Partially Cancelled',
+        'PENDING',
+        'CONFIRMED',
+        'SHIPPED',
+        'OUT_FOR_DELIVERY',
+        'DELIVERED',
+        'CANCELLED',
+        'PARTIALLY_CANCELLED'
+      ],
       required: true
     },
     note: { type: String, default: '', trim: true },
@@ -54,29 +80,64 @@ const orderSchema = new mongoose.Schema(
     },
     shippingAddress: { type: shippingAddressSnapshotSchema, required: true },
     pricing: {
+      regularSubtotal: { type: Number, default: 0, min: 0 },
+      productSavings: { type: Number, default: 0, min: 0 },
       subtotal: { type: Number, required: true, min: 0 },
       discount: { type: Number, default: 0, min: 0 },
+      totalSaved: { type: Number, default: 0, min: 0 },
       couponCode: { type: String, default: '', trim: true, uppercase: true },
       shippingCharge: { type: Number, default: 0, min: 0 },
+      handlingFee: { type: Number, default: 0, min: 0 },
+      freeShippingThreshold: { type: Number, default: 1999, min: 0 },
       taxAmount: { type: Number, default: 0, min: 0 },
       payableAmount: { type: Number, required: true, min: 0 }
     },
     paymentMethod: {
       type: String,
-      enum: ['COD', 'RAZORPAY'],
+      enum: ['COD', 'RAZORPAY', 'WALLET'],
       required: true
     },
     paymentStatus: {
       type: String,
-      enum: ['Pending', 'Paid', 'Failed', 'Refund Initiated', 'Refunded'],
+      enum: [
+        'Pending',
+        'Paid',
+        'Failed',
+        'Refund Initiated',
+        'Partially Refunded',
+        'Refunded',
+        'PENDING',
+        'PAID',
+        'FAILED',
+        'REFUND_INITIATED',
+        'PARTIALLY_REFUNDED',
+        'REFUNDED'
+      ],
       default: 'Pending'
     },
     orderStatus: {
       type: String,
-      enum: ['Pending', 'Confirmed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'],
+      enum: [
+        'Pending',
+        'Confirmed',
+        'Shipped',
+        'Out for Delivery',
+        'Delivered',
+        'Cancelled',
+        'Partially Cancelled',
+        'PENDING',
+        'CONFIRMED',
+        'SHIPPED',
+        'OUT_FOR_DELIVERY',
+        'DELIVERED',
+        'CANCELLED',
+        'PARTIALLY_CANCELLED'
+      ],
       default: 'Pending',
       index: true
     },
+    refundedAmount: { type: Number, default: 0, min: 0 },
+    deliveredAt: { type: Date, default: null },
     razorpay: {
       razorpayOrderId: { type: String, default: '', index: true },
       razorpayPaymentId: { type: String, default: '' },

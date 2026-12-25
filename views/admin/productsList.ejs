@@ -6,10 +6,10 @@
   <title>StrideX Admin | Product List & Variants</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@800;900&family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/admin-products-list.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
   <link rel="stylesheet" href="/css/admin-layout.css" />
+  <link rel="stylesheet" href="/css/admin-products-list.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
 </head>
 <body
@@ -87,7 +87,7 @@
         <input
           type="text"
           name="search"
-          class="customer-search-input prod-search-input"
+          class="prod-search-input"
           placeholder="Search shoe or SKU..."
           value="<%= search %>"
         />
@@ -103,7 +103,6 @@
         <table class="customers-table">
           <thead>
             <tr>
-              <th class="prod-center-th">VARIANTS</th>
               <th>SHOE MODEL &amp; SKU</th>
               <th>TAXONOMY</th>
               <th>BASE PRICE</th>
@@ -115,7 +114,7 @@
           <tbody>
             <% if (products.length === 0) { %>
               <tr>
-                <td colspan="7" class="prod-empty-cell">
+                <td colspan="6" class="prod-empty-cell">
                   No products found. Click <strong>+ Add New Product</strong> to create a product with variants.
                 </td>
               </tr>
@@ -126,16 +125,12 @@
                   const thumbObj = firstVariant?.images?.find(img => img.isThumbnail) || firstVariant?.images?.[0];
                   const totalPairs = prod.variants.reduce((sum, v) => sum + v.sizes.reduce((s, sz) => s + (sz.stock || 0), 0), 0);
                 %>
-                <!-- MASTER PRODUCT ROW -->
-                <tr id="prod-row-<%= prod._id %>">
-                  <td class="prod-center-td">
-                    <button
-                      type="button"
-                      class="expand-circle-btn"
-                      onclick="toggleVariantDrawer('<%= prod._id %>', this)"
-                    >›</button>
-                  </td>
-
+                <!-- MASTER PRODUCT ROW (click row to expand/collapse variants) -->
+                <tr
+                  id="prod-row-<%= prod._id %>"
+                  class="prod-expandable-row"
+                  onclick="handleProductRowClick(event, '<%= prod._id %>')"
+                >
                   <td>
                     <div class="prod-item-flex">
                       <div class="prod-thumb-box">
@@ -146,7 +141,10 @@
                         <% } %>
                       </div>
                       <div>
-                        <div class="prod-title-upper"><%= prod.name %></div>
+                        <div class="prod-title-row">
+                          <span class="prod-title-upper"><%= prod.name %></span>
+                          <span class="prod-row-chevron" id="prod-chevron-<%= prod._id %>" aria-hidden="true">›</span>
+                        </div>
                         <div class="prod-sku-mono">SKU: <%= prod.sku %> • <%= prod.variants.length %> Colorway(s)</div>
                       </div>
                     </div>
@@ -227,7 +225,7 @@
 
                 <!-- COLLAPSED COLORWAY VARIANTS & PER-SIZE STOCK SUB-TABLE -->
                 <tr id="variant-drawer-<%= prod._id %>" class="variant-drawer-row">
-                  <td colspan="7" class="variant-drawer-cell">
+                  <td colspan="6" class="variant-drawer-cell">
                     <div class="variant-drawer-inner">
                       <div class="variant-header-bar">
                         <span>❖ COLORWAY VARIANTS (<%= prod.variants.length %>)</span>
@@ -566,11 +564,19 @@
       box.className = `inline-page-notice ${type}`;
     }
 
-    function toggleVariantDrawer(id, btn) {
+    function handleProductRowClick(event, id) {
+      if (event.target.closest('button, a, input, select, textarea, label, .row-actions')) {
+        return;
+      }
+      toggleVariantDrawer(id);
+    }
+
+    function toggleVariantDrawer(id) {
       const drawer = document.getElementById('variant-drawer-' + id);
+      const row = document.getElementById('prod-row-' + id);
+      if (!drawer) return;
       const isOpen = drawer.classList.toggle('open');
-      btn.classList.toggle('open', isOpen);
-      btn.textContent = isOpen ? '⌄' : '›';
+      if (row) row.classList.toggle('is-open', isOpen);
     }
 
     let allExpanded = false;
@@ -579,9 +585,8 @@
       document.querySelectorAll('.variant-drawer-row').forEach(row => {
         row.classList.toggle('open', allExpanded);
       });
-      document.querySelectorAll('.expand-circle-btn').forEach(btn => {
-        btn.classList.toggle('open', allExpanded);
-        btn.textContent = allExpanded ? '⌄' : '›';
+      document.querySelectorAll('.prod-expandable-row').forEach(row => {
+        row.classList.toggle('is-open', allExpanded);
       });
       document.getElementById('toggleAllDrawersBtn').textContent = allExpanded
         ? 'Collapse All Variants'

@@ -34,7 +34,7 @@ router.post('/verify-reset-otp', otpLimiter, userController.postVerifyResetOtp);
 router.post('/resend-reset-otp', otpLimiter, userController.resendResetOtp);
 router.post('/reset-password', userController.postResetPassword);
 
-// Profile & Email Verification (Protected by isUserLoggedIn!)
+// Profile & Email Verification (Protected by isUserLoggedIn)
 router.get('/profile', isUserLoggedIn, profileController.getProfile);
 router.get('/profile/edit', isUserLoggedIn, profileController.getEditProfile);
 router.post('/profile/edit', isUserLoggedIn, upload.single('profileImage'), profileController.postEditProfile);
@@ -42,7 +42,7 @@ router.get('/profile/verify-email', isUserLoggedIn, profileController.getVerifyE
 router.post('/profile/verify-email', isUserLoggedIn, profileController.postVerifyEmailChange);
 router.post('/profile/change-password', isUserLoggedIn, profileController.postChangePassword);
 
-// Address Management (Protected by isUserLoggedIn!)
+// Address Management (Protected by isUserLoggedIn)
 router.post('/addresses/add', isUserLoggedIn, profileController.postAddAddress);
 router.post('/addresses/edit/:id', isUserLoggedIn, profileController.postEditAddress);
 router.delete('/addresses/:id', isUserLoggedIn, profileController.deleteAddress);
@@ -52,13 +52,13 @@ router.patch('/addresses/:id/default', isUserLoggedIn, profileController.setDefa
 router.get('/shop', getShopPage);
 router.get('/product/:id', getProductDetail);
 
-// Cart Routes (Dedicated cartController)
+// Cart Routes
 router.get('/cart', isUserLoggedIn, cartController.getCartPage);
 router.post('/cart/add', cartController.postAddToCart);
 router.patch('/cart/update/:itemId', isUserLoggedIn, cartController.patchCartItemQty);
 router.delete('/cart/remove/:itemId', isUserLoggedIn, cartController.deleteCartItem);
 
-// Wishlist Routes (Dedicated wishlistController)
+// Wishlist Routes
 router.get('/wishlist', isUserLoggedIn, wishlistController.getWishlistPage);
 router.post(['/wishlist/add', '/wishlist/toggle'], wishlistController.postAddToWishlist);
 router.delete('/wishlist/remove/:itemId', isUserLoggedIn, wishlistController.deleteWishlistItem);

@@ -3,41 +3,80 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StrideX | Order Confirmed</title>
+  <title>StrideX | Order Confirmed #<%= order.orderNumber %></title>
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/orders-checkout.css" />
 </head>
 <body class="store-page">
-  <header class="store-header">
-    <div class="store-header-inner">
-      <a href="/" class="store-logo">STRIDEX</a>
-      <div class="header-actions">
-        <a href="/shop" class="header-icon-btn">Shop</a>
-        <a href="/orders" class="header-icon-btn">Orders</a>
-      </div>
-    </div>
-  </header>
+  <%
+    const isCod = order.paymentMethod === 'COD';
+    const canDownloadInvoice = isCod
+      ? order.orderStatus === 'Delivered'
+      : ['Paid', 'Partially Refunded', 'Refunded'].includes(order.paymentStatus);
+  %>
 
-  <main class="orders-page-shell" style="max-width:760px;">
-    <section class="surface-card" style="text-align:center;">
-      <span class="status-chip status-chip--confirmed">Order Confirmed</span>
-      <h1 style="font-size:28px;font-weight:900;margin:12px 0 6px;">Order Placed Successfully</h1>
-      <p style="color:#6B7280;margin-bottom:20px;">
-        Order <strong><%= order.orderNumber %></strong> • Payment: <strong><%= order.paymentMethod %> (<%= order.paymentStatus %>)</strong>
+  <%- include('../partials/userHeader') %>
+
+  <main class="orders-page-shell">
+    <section class="surface-card order-success-card">
+      <div class="order-success-badge">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+
+      <div class="order-success-eyebrow">Order Confirmed</div>
+      <h1 class="order-success-title">Order Placed Successfully</h1>
+      <p class="order-success-meta">
+        Order <strong>#<%= order.orderNumber %></strong>
+        • Payment: <strong><%= order.paymentMethod %> (<%= order.paymentStatus %>)</strong>
       </p>
 
-      <div class="order-summary-row"><span>Total Amount</span><strong>₹<%= order.pricing.payableAmount.toLocaleString('en-IN') %></strong></div>
-      <div class="order-summary-row">
-        <span>Deliver To</span>
-        <span><%= order.shippingAddress.fullName %>, <%= order.shippingAddress.city %> - <%= order.shippingAddress.pincode %></span>
+      <div class="order-success-summary">
+        <div class="order-summary-row">
+          <span>Total Amount</span>
+          <strong>₹<%= Number(order.pricing.payableAmount || 0).toLocaleString('en-IN') %></strong>
+        </div>
+
+        <div class="order-summary-row">
+          <span>Deliver To</span>
+          <strong>
+            <%= order.shippingAddress.fullName %>, <%= order.shippingAddress.city %> - <%= order.shippingAddress.pincode %>
+          </strong>
+        </div>
       </div>
 
-      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px;">
-        <a href="/orders/<%= order._id %>" class="btn-dark-pill">View Order Details</a>
-        <a href="/orders/<%= order._id %>/invoice" class="btn-outline-pill">Download PDF Invoice</a>
-        <a href="/shop" class="btn-yellow-pill">Continue Shopping</a>
+      <div class="order-success-actions">
+        <a href="/orders/<%= order._id %>" class="btn-dark-pill">
+          View Order Details
+        </a>
+
+        <% if (canDownloadInvoice) { %>
+          <a href="/orders/<%= order._id %>/invoice" class="btn-yellow-pill">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download PDF Invoice
+          </a>
+        <% } else { %>
+          <span
+            class="btn-outline-pill disabled"
+            aria-disabled="true"
+            title="<%= isCod ? 'Available after delivery' : 'Available after payment is completed' %>"
+          >
+            Invoice Locked
+          </span>
+        <% } %>
+
+        <a href="/shop" class="btn-outline-pill">
+          Continue Shopping
+        </a>
       </div>
     </section>
   </main>
+
+  <%- include('../partials/footer') %>
 </body>
 </html>

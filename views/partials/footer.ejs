@@ -1,75 +1,137 @@
-.stridex-footer-dark {
-  background: #1B1B1B;
-  color: #A3A3A3;
-  border-top: 1px solid #262626;
-  margin-top: 64px;
-  padding: 56px 24px 32px;
-}
-
-.stridex-footer-inner {
-  max-width: 1280px;
-  margin: 0 auto;
-}
-
-.stridex-footer-brand {
-  text-align: center;
-  padding-bottom: 40px;
-}
-
-.stridex-footer-brand a {
-  color: #FFFFFF;
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-.stridex-footer-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 32px;
-  padding-bottom: 48px;
-  border-bottom: 1px solid #262626;
-}
-
-.stridex-footer-grid h4 {
-  color: #FFFFFF;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  margin: 0 0 14px;
-}
-
-.stridex-footer-grid ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.stridex-footer-grid a {
-  color: #A3A3A3;
-  font-size: 12px;
-  text-decoration: none;
-}
-
-.stridex-footer-grid a:hover {
-  color: #FFC700;
-}
-
-.stridex-footer-copy {
-  text-align: center;
-  padding-top: 24px;
-  font-size: 12px;
-  color: #737373;
-}
-
-@media (max-width: 980px) {
-  .stridex-footer-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+<style>
+  .stridex-footer-dark {
+    background: #1B1B1B;
+    color: #A3A3A3;
+    border-top: 1px solid #262626;
+    margin-top: 64px;
+    padding: 56px 24px 32px;
   }
-}
+
+  .stridex-footer-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  .stridex-footer-brand {
+    text-align: center;
+    padding-bottom: 40px;
+  }
+
+  .stridex-footer-brand a {
+    color: #FFFFFF;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .stridex-footer-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 32px;
+    padding-bottom: 48px;
+    border-bottom: 1px solid #262626;
+  }
+
+  .stridex-footer-grid h4 {
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 0 0 14px;
+  }
+
+  .stridex-footer-grid ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .stridex-footer-grid a {
+    color: #A3A3A3;
+    font-size: 12px;
+    text-decoration: none;
+  }
+
+  .stridex-footer-grid a:hover {
+    color: #FFC700;
+  }
+
+  .stridex-footer-copy {
+    text-align: center;
+    padding-top: 24px;
+    font-size: 12px;
+    color: #737373;
+  }
+
+  @media (max-width: 980px) {
+    .stridex-footer-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
+
+<footer class="stridex-footer-dark">
+  <div class="stridex-footer-inner">
+    <div class="stridex-footer-brand">
+      <a href="/">STRIDEX</a>
+    </div>
+
+    <div class="stridex-footer-grid">
+      <div>
+        <h4>Shop</h4>
+        <ul>
+          <li><a href="/shop">All Footwear</a></li>
+          <li><a href="/shop?category=running">Running</a></li>
+          <li><a href="/shop?category=lifestyle">Lifestyle</a></li>
+          <li><a href="/shop?category=training">Training</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Orders</h4>
+        <ul>
+          <li><a href="/orders">My Orders</a></li>
+          <li><a href="/cart">Shopping Cart</a></li>
+          <li><a href="/wishlist">Wishlist</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Account</h4>
+        <ul>
+          <li><a href="/profile">My Profile</a></li>
+          <li><a href="/addresses">Saved Addresses</a></li>
+          <li><a href="/wallet">Wallet</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Support</h4>
+        <ul>
+          <li><a href="/returns-policy">Returns &amp; Refunds</a></li>
+          <li><a href="/shipping-info">Shipping Info</a></li>
+          <li><a href="/contact">Contact Us</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>StrideX</h4>
+        <ul>
+          <li><a href="/about">About Us</a></li>
+          <li><a href="/terms">Terms &amp; Conditions</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="stridex-footer-copy">
+      &copy; <%= new Date().getFullYear() %> StrideX. All rights reserved.
+    </div>
+  </div>
+</footer>

@@ -3,71 +3,230 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StrideX Admin | Order <%= order.orderNumber %></title>
+  <title>StrideX | Order <%= order.orderNumber %></title>
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/orders-checkout.css" />
-  <link rel="stylesheet" href="/css/admin-layout.css" />
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </head>
-<body class="admin-layout">
-  <%- include('../partials/adminSidebar', { activePage: 'orders', adminEmail }) %>
+<body class="store-page">
+  <%
+    const isCod = order.paymentMethod === 'COD';
+    const canDownloadInvoice = isCod
+      ? order.orderStatus === 'Delivered'
+      : ['Paid', 'Partially Refunded', 'Refunded'].includes(order.paymentStatus);
 
-  <div class="admin-main-shell">
-    <%- include('../partials/adminHeader', { pageTitle: 'Order ' + order.orderNumber }) %>
+    const deliveredEntry = [...(order.statusHistory || [])]
+      .reverse()
+      .find((h) => h.status === 'Delivered');
+    const deliveredAt =
+      order.deliveredAt ||
+      deliveredEntry?.changedAt ||
+      deliveredEntry?.timestamp ||
+      deliveredEntry?.createdAt ||
+      order.updatedAt;
+    const daysSinceDelivery =
+      (Date.now() - new Date(deliveredAt).getTime()) / (1000 * 60 * 60 * 24);
+    const isWithinReturnWindow = order.orderStatus === 'Delivered' && daysSinceDelivery <= 14;
+    const returnStatus = order.returnRequest?.status || 'None';
 
-    <main style="padding:24px;max-width:960px;">
-      <% if (message) { %><div class="alert-success"><%= message %></div><% } %>
-      <% if (error) { %><div class="alert-error"><%= error %></div><% } %>
+    const pricing = order.pricing || {};
+    const subtotal = Number(pricing.subtotal || 0);
+    const discount = Number(pricing.discount || 0);
+    const shippingCharge = Number(pricing.shippingCharge || 0);
+    const handlingFee = Number(pricing.handlingFee || 0);
+    const payableAmount = Number(pricing.payableAmount || 0);
+    const refundedAmount = Number(order.refundedAmount || 0);
 
-      <section class="surface-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-          <div>
-            <h2 style="font-size:20px;font-weight:900;">#<%= order.orderNumber %></h2>
-            <div style="font-size:13px;color:#6B7280;">
-              <%= order.shippingAddress.fullName %> • <%= order.shippingAddress.phone %> • <%= order.paymentMethod %> (<%= order.paymentStatus %>)
-            </div>
+    const stages = ['Confirmed', 'Shipped', 'Out for Delivery', 'Delivered'];
+    const currentIdx = stages.indexOf(order.orderStatus);
+  %>
+
+  <%- include('../partials/userHeader') %>
+
+  <main class="orders-page-shell" style="max-width:960px;">
+    <% if (error) { %><div class="alert-error"><%= error %></div><% } %>
+    <% if (message) { %><div class="alert-success"><%= message %></div><% } %>
+
+    <div class="order-detail-topbar">
+      <a href="/orders" class="btn-outline-pill">&larr; Orders</a>
+      <% if (canDownloadInvoice) { %>
+        <a href="/orders/<%= order._id %>/invoice" class="btn-yellow-pill">Download Invoice (PDF)</a>
+      <% } else { %>
+        <span
+          class="btn-outline-pill disabled"
+          aria-disabled="true"
+          title="<%= isCod ? 'Available after delivery' : 'Available after payment is completed' %>"
+        >
+          Invoice Locked
+        </span>
+      <% } %>
+    </div>
+
+    <section class="surface-card order-detail-card">
+      <div class="order-detail-head">
+        <div>
+          <h1 class="order-detail-title">Order #<%= order.orderNumber %></h1>
+          <div class="order-detail-sub">
+            <%= order.paymentMethod %> &bull; Payment: <strong><%= order.paymentStatus %></strong>
+            <% if (pricing.couponCode) { %>
+              &bull; Coupon: <strong><%= pricing.couponCode %></strong>
+            <% } %>
+            <% if (refundedAmount > 0) { %>
+              &bull; Refunded to Wallet: <strong>&#8377;<%= refundedAmount.toLocaleString('en-IN') %></strong>
+            <% } %>
           </div>
-          <span class="status-chip"><%= order.orderStatus %></span>
         </div>
+        <span class="status-chip"><%= order.orderStatus %></span>
+      </div>
 
-        <% if (allowedTransitions.length > 0) { %>
-          <form action="/admin/orders/<%= order._id %>/status?_method=PATCH" method="POST" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;">
-            <select name="status" class="sort-select" style="height:40px;">
-              <% allowedTransitions.forEach(nextSt => { %>
-                <option value="<%= nextSt %>"><%= nextSt %></option>
-              <% }) %>
-            </select>
-            <input type="text" name="note" class="form-input" style="width:260px;" placeholder="Status note (optional)" />
-            <button type="submit" class="btn-dark-pill">Update Status</button>
+      <div class="stepper-track">
+        <% stages.forEach((st, idx) => {
+          const isCurrent = order.orderStatus === st;
+          const isDone = currentIdx > idx;
+        %>
+          <div class="stepper-node <%= isCurrent ? 'is-current' : (isDone ? 'is-done' : '') %>">
+            <span class="stepper-dot"><%= idx + 1 %></span>
+            <span><%= st %></span>
+          </div>
+        <% }) %>
+      </div>
+
+      <% order.items.forEach(item => {
+        const itemStatus = item.itemStatus || 'ACTIVE';
+        const isItemCancelable =
+          ['Pending', 'Confirmed', 'Partially Cancelled'].includes(order.orderStatus) &&
+          !['CANCELLED', 'RETURNED', 'DELIVERED'].includes(itemStatus);
+      %>
+        <div class="order-item-row">
+          <img src="<%= item.imageUrl %>" alt="<%= item.productName %>" class="order-item-thumb" />
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong><%= item.productName %></strong>
+              <% if (itemStatus === 'CANCELLED') { %>
+                <span class="status-chip" style="background:#FEE2E2;color:#991B1B;">Cancelled</span>
+              <% } %>
+            </div>
+            <div style="font-size:12px;color:#6B7280;">
+              <%= item.colorName %> | <%= item.size %> &bull; Qty <%= item.quantity %>
+            </div>
+            <% if (itemStatus === 'CANCELLED' && Number(item.refundAmount || 0) > 0) { %>
+              <div style="font-size:12px;color:#059669;margin-top:2px;">
+                Refunded: &#8377;<%= Number(item.refundAmount).toLocaleString('en-IN') %>
+                <% if (Number(item.proratedDiscount || 0) > 0) { %>
+                  (Coupon share: -&#8377;<%= Number(item.proratedDiscount).toLocaleString('en-IN') %>)
+                <% } %>
+              </div>
+            <% } %>
+          </div>
+
+          <div style="text-align:right;">
+            <strong>&#8377;<%= Number(item.lineTotal || 0).toLocaleString('en-IN') %></strong>
+          </div>
+
+          <div>
+            <% if (isItemCancelable) { %>
+              <form action="/orders/<%= order._id %>/cancel" method="POST" style="display:inline;">
+                <input type="hidden" name="itemId" value="<%= item._id %>" />
+                <button type="submit" class="btn-outline-pill" style="padding:6px 12px;font-size:12px;">
+                  Cancel Item
+                </button>
+              </form>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+
+      <div class="order-detail-grid">
+        <div>
+          <div style="font-size:12px;font-weight:800;text-transform:uppercase;margin-bottom:8px;">Delivery Address</div>
+          <div class="detail-address">
+            <%= order.shippingAddress.fullName %><br/>
+            <%= order.shippingAddress.street %>, <%= order.shippingAddress.city %><br/>
+            <%= order.shippingAddress.state %> - <%= order.shippingAddress.pincode %><br/>
+            Phone: <%= order.shippingAddress.phone %>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:800;text-transform:uppercase;margin-bottom:8px;">Payment Summary</div>
+          <div class="order-summary-row"><span>Subtotal</span><span>&#8377;<%= subtotal.toLocaleString('en-IN') %></span></div>
+          <div class="order-summary-row">
+            <span>Discount<%= pricing.couponCode ? ` (${pricing.couponCode})` : '' %></span>
+            <span style="color:<%= discount > 0 ? '#16A34A' : 'inherit' %>;">-&#8377;<%= discount.toLocaleString('en-IN') %></span>
+          </div>
+          <div class="order-summary-row">
+            <span>Shipping</span>
+            <span><%= shippingCharge === 0 ? 'FREE' : `&#8377;${shippingCharge.toLocaleString('en-IN')}` %></span>
+          </div>
+          <div class="order-summary-row"><span>Handling Fee</span><span>&#8377;<%= handlingFee.toLocaleString('en-IN') %></span></div>
+          <% if (refundedAmount > 0) { %>
+            <div class="order-summary-row"><span>Wallet Refunded</span><span>&#8377;<%= refundedAmount.toLocaleString('en-IN') %></span></div>
+          <% } %>
+          <div class="order-summary-total"><span>Total</span><span>&#8377;<%= payableAmount.toLocaleString('en-IN') %></span></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px;padding-top:20px;border-top:1px solid #E5E7EB;">
+        <% if (order.paymentMethod === 'RAZORPAY' && order.paymentStatus !== 'Paid' && order.orderStatus !== 'Cancelled') { %>
+          <button type="button" class="btn-yellow-pill" onclick="retryOrderPayment('<%= order._id %>')">Retry Razorpay Payment</button>
+        <% } %>
+
+        <% if (['Pending', 'Confirmed', 'Partially Cancelled'].includes(order.orderStatus)) { %>
+          <form action="/orders/<%= order._id %>/cancel" method="POST" style="display:flex;gap:8px;flex-wrap:wrap;flex:1;">
+            <input type="text" name="reason" class="cancel-reason-input" placeholder="Cancellation reason (optional)" />
+            <button type="submit" class="btn-danger-pill">Cancel Remaining Order</button>
           </form>
         <% } %>
 
-        <% order.items.forEach(item => { %>
-          <div style="display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid #F3F4F6;margin-top:12px;">
-            <div>
-              <strong><%= item.productName %></strong> (<%= item.colorName %>, <%= item.size %>) × <%= item.quantity %>
-              <div style="font-size:11px;color:#6B7280;">Stock Deducted: <%= item.stockDeducted %> | Restored: <%= item.stockRestored %></div>
-            </div>
-            <strong>₹<%= item.lineTotal.toLocaleString('en-IN') %></strong>
-          </div>
-        <% }) %>
-
-        <% if (order.returnRequest?.status !== 'None') { %>
-          <div style="margin-top:20px;padding-top:16px;border-top:1px solid #E5E7EB;">
-            <h3 class="section-heading-sm">Return Request: <%= order.returnRequest.status %></h3>
-            <p style="font-size:13px;color:#374151;">Reason: <%= order.returnRequest.reason %></p>
-            <form action="/admin/orders/<%= order._id %>/return-review?_method=PATCH" method="POST" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-              <select name="action" class="sort-select" style="height:40px;">
-                <option value="APPROVED">Approve</option>
-                <option value="REJECTED">Reject</option>
-                <option value="COMPLETED">Complete &amp; Restore Stock</option>
-              </select>
-              <input type="text" name="adminNote" class="form-input" style="width:260px;" placeholder="Admin note" />
-              <button type="submit" class="btn-yellow-pill">Review Return</button>
-            </form>
-          </div>
+        <% if (order.orderStatus === 'Delivered' && returnStatus === 'None' && isWithinReturnWindow) { %>
+          <form action="/orders/<%= order._id %>/return" method="POST" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" name="reason" class="form-input" style="width:260px;" placeholder="Return reason (required)" required />
+            <button type="submit" class="btn-outline-pill">Request Return</button>
+          </form>
+        <% } else if (returnStatus !== 'None') { %>
+          <span class="status-chip">Return: <%= returnStatus %></span>
+        <% } else if (order.orderStatus === 'Delivered') { %>
+          <span style="font-size:12px;color:#6B7280;">14-day return window closed.</span>
         <% } %>
-      </section>
-    </main>
-  </div>
+      </div>
+    </section>
+  </main>
+
+  <%- include('../partials/footer') %>
+
+  <script>
+    async function retryOrderPayment(orderId) {
+      const res = await fetch(`/orders/${orderId}/retry-razorpay`, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) return alert(data.message || 'Retry failed.');
+
+      const rzp = new window.Razorpay({
+        key: data.keyId,
+        amount: data.amount,
+        currency: data.currency,
+        name: 'StrideX',
+        description: `Retry Order ${data.orderNumber}`,
+        order_id: data.razorpayOrderId,
+        prefill: data.customer,
+        handler: async function (response) {
+          const vRes = await fetch('/checkout/razorpay/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+              orderId: data.orderId,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature
+            })
+          });
+          const vData = await vRes.json().catch(() => ({}));
+          window.location.href = vData.redirectUrl || `/orders/${orderId}`;
+        }
+      });
+      rzp.open();
+    }
+  </script>
 </body>
 </html>
