@@ -1,6 +1,8 @@
+<% const displayAdminName = (typeof adminName !== 'undefined' && adminName) ? adminName : 'Anu'; %>
+
 <aside class="admin-sidebar">
   <div class="sidebar-top-scroll">
-    <a href="/admin/users" class="sidebar-brand">
+    <a href="/admin/dashboard" class="sidebar-brand">
       <span class="sidebar-brand-text">STRIDEX</span>
       <span class="sidebar-brand-dot"></span>
     </a>
@@ -8,7 +10,7 @@
     <!-- MAIN -->
     <div class="sidebar-section-label">MAIN</div>
     <nav class="sidebar-nav-group">
-      <a href="/admin/users" class="sidebar-link <%= activePage === 'dashboard' ? 'active' : '' %>">
+      <a href="/admin/dashboard" class="sidebar-link <%= activePage === 'dashboard' ? 'active' : '' %>">
         <span>⊞</span>
         <span>Dashboard</span>
       </a>
@@ -41,29 +43,16 @@
         <span>☰</span>
         <span>Product List &amp; Variants</span>
       </a>
-      <a href="/admin/reviews" class="sidebar-link <%= activePage === 'reviews' ? 'active' : '' %>">
-        <span>☆</span>
-        <span>Product Reviews</span>
-      </a>
-    </nav>
-
-    <!-- SETTINGS -->
-    <div class="sidebar-section-label">SETTINGS</div>
-    <nav class="sidebar-nav-group">
-      <a href="/admin/forgot-password" class="sidebar-link <%= activePage === 'settings' ? 'active' : '' %>">
-        <span>⚙</span>
-        <span>Admin Settings</span>
-      </a>
     </nav>
   </div>
 
   <!-- Bottom Admin Profile + Logout Pill -->
   <div class="sidebar-profile-card">
     <a href="/admin/forgot-password" class="sidebar-profile-left">
-      <div class="sidebar-avatar">A</div>
+      <div class="sidebar-avatar"><%= displayAdminName.charAt(0).toUpperCase() %></div>
       <div>
-        <div class="sidebar-admin-name">Admin (Ajithesh)</div>
-        <div class="sidebar-admin-email"><%= typeof adminEmail !== 'undefined' ? adminEmail : 'admin@stridex.com' %></div>
+        <div class="sidebar-admin-name">Admin (<%= displayAdminName %>)</div>
+        <div class="sidebar-admin-email"><%= typeof adminEmail !== 'undefined' && adminEmail ? adminEmail : 'admin@stridex.com' %></div>
       </div>
     </a>
 

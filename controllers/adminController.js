@@ -1,6 +1,9 @@
 import bcrypt from 'bcrypt';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
+import Product from '../models/Product.js';
+import Order from '../models/Order.js';
+import Coupon from '../models/Coupon.js';
 import sendEmail from '../utils/mailer.js';
 import {
   AUTH_ERRORS,
@@ -25,7 +28,7 @@ const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Render Admin Login Page
 export const getAdminLogin = (req, res) => {
   if (req.session.admin) {
-    return res.redirect('/admin/users');
+    return res.redirect('/admin/dashboard');
   }
   res.render('admin/adminLogin', {
     error: res.locals.errorMessage,
@@ -73,7 +76,7 @@ export const postAdminLogin = async (req, res) => {
     };
     req.session.adminEmail = admin.email;
 
-    res.redirect('/admin/users');
+    res.redirect('/admin/dashboard');
   } catch (error) {
     console.error('Admin Login Error:', error);
     res.status(HTTP_STATUS.SERVER_ERROR).render('admin/adminLogin', {
@@ -82,6 +85,102 @@ export const postAdminLogin = async (req, res) => {
       oldInput: req.body
     });
   }
+};
+
+// Render Admin Dashboard
+export const getDashboard = async (req, res) => {
+  try {
+    const [totalUsers, totalProducts, totalCoupons, orders] = await Promise.all([
+      User.countDocuments({ role: { $ne: 'admin' } }),
+      Product.countDocuments({ isDeleted: false }),
+      Coupon.countDocuments({ isActive: true }),
+      Order.find().sort({ createdAt: -1 }).lean()
+    ]);
+
+    const totalRevenue = orders
+      .filter((o) => o.paymentStatus === 'Paid' || o.orderStatus === 'Delivered')
+      .reduce((sum, o) => {
+        const amount =
+          o.pricing?.payableAmount ??
+          o.pricing?.finalAmount ??
+          o.pricing?.total ??
+          o.totalAmount ??
+          0;
+        return sum + Number(amount || 0);
+      }, 0);
+
+    const recentOrders = orders.slice(0, 6);
+    const message = req.session.successMessage || null;
+    const error = req.session.errorMessage || null;
+    delete req.session.successMessage;
+    delete req.session.errorMessage;
+
+    return res.render('admin/dashboard', {
+      admin: req.session.admin || { name: 'Admin', email: req.session.adminEmail || '' },
+      stats: {
+        totalUsers,
+        totalProducts,
+        totalCoupons,
+        totalOrders: orders.length,
+        totalRevenue
+      },
+      recentOrders,
+      message,
+      error
+    });
+  } catch (error) {
+    console.error('Admin Dashboard Error:', error);
+    return res.status(HTTP_STATUS.SERVER_ERROR).send(`Dashboard error: ${error.message}`);
+  }
+};
+
+// Render Admin Settings
+export const getSettings = (req, res) => {
+  const admin = req.session.admin || { name: 'Admin', email: req.session.adminEmail || '' };
+  const settings = req.app.locals.storeSettings || {
+    storeName: 'STRIDEX',
+    supportEmail: 'support@stridex.in',
+    freeShippingMin: 999,
+    referralCreditReward: 300,
+    referralFriendDiscount: 200,
+    maintenanceMode: false
+  };
+
+  const message = req.session.successMessage || null;
+  const error = req.session.errorMessage || null;
+  delete req.session.successMessage;
+  delete req.session.errorMessage;
+
+  res.render('admin/settings', {
+    admin,
+    settings,
+    message,
+    error
+  });
+};
+
+// Save Admin Settings
+export const postSettings = (req, res) => {
+  const {
+    storeName,
+    supportEmail,
+    freeShippingMin,
+    referralCreditReward,
+    referralFriendDiscount,
+    maintenanceMode
+  } = req.body;
+
+  req.app.locals.storeSettings = {
+    storeName: (storeName || 'STRIDEX').trim(),
+    supportEmail: (supportEmail || 'support@stridex.in').trim(),
+    freeShippingMin: Math.max(0, Number(freeShippingMin || 999)),
+    referralCreditReward: Math.max(0, Number(referralCreditReward || 300)),
+    referralFriendDiscount: Math.max(0, Number(referralFriendDiscount || 200)),
+    maintenanceMode: maintenanceMode === 'on'
+  };
+
+  req.session.successMessage = 'Admin settings updated.';
+  res.redirect('/admin/settings');
 };
 
 // Toggle Block / Unblock Customer (AJAX + Standard Fallback)

@@ -4,7 +4,9 @@ import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Address from '../models/Address.js';
 import Order from '../models/Order.js';
+import Coupon from '../models/Coupon.js';
 import { hydrateOrdersWithProducts } from './orderController.js';
+import { ensureUserReferralCode } from './referralController.js';
 import sendEmail from '../utils/mailer.js';
 import {
   AUTH_ERRORS,
@@ -38,10 +40,44 @@ export const getProfile = async (req, res) => {
     const user = await User.findById(req.session.user.id);
     if (!user) return res.redirect('/login');
 
-    const [addresses, rawOrders] = await Promise.all([
+    await ensureUserReferralCode(user);
+
+    if (req.session.user) {
+      req.session.user.storeCredit = Number(user.storeCredit || 0);
+    }
+
+    const now = new Date();
+    const [addresses, rawOrders, rawCoupons] = await Promise.all([
       Address.find({ userId: user._id }).sort({ isDefault: -1, createdAt: -1 }).lean(),
-      Order.find({ userId: user._id }).sort({ createdAt: -1 }).lean()
+      Order.find({ userId: user._id }).sort({ createdAt: -1 }).lean(),
+      Coupon.find({
+        isActive: true,
+        $and: [
+          { $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] },
+          { $or: [{ isPersonal: false, assignedTo: null }, { assignedTo: user._id }] }
+        ]
+      })
+        .sort({ isPersonal: -1, createdAt: -1 })
+        .lean()
     ]);
+
+    const availableCoupons = rawCoupons.map((c) => {
+      const perUserLimit = Math.max(1, Number(c.usageLimitPerUser || 1));
+      const userEntry = (c.usedBy || []).find(
+        (u) => String(u.userId) === String(user._id)
+      );
+      const userUsedCount = Number(userEntry?.usedCount || 0);
+      const totalLimitReached =
+        c.totalUsageLimit != null &&
+        Number(c.usedCount || 0) >= Number(c.totalUsageLimit);
+
+      return {
+        ...c,
+        userUsedCount,
+        isUsed: userUsedCount >= perUserLimit,
+        isLimitReached: totalLimitReached
+      };
+    });
 
     const orders = await hydrateOrdersWithProducts(rawOrders);
 
@@ -52,6 +88,7 @@ export const getProfile = async (req, res) => {
       user,
       addresses,
       orders,
+      availableCoupons,
       oldInput: oldAddressInput,
       message: res.locals.successMessage,
       error: res.locals.errorMessage

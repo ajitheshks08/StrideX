@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX Admin | Settings</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    body { margin: 0; background: #F4F5F7; font-family: system-ui, -apple-system, sans-serif; color: #111827; }
+    .admin-shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100dvh; }
+    .admin-sidebar { background: #FFFFFF; border-right: 1px solid #E5E7EB; padding: 24px 16px; display: flex; flex-direction: column; gap: 6px; }
+    .admin-brand { font-weight: 900; font-size: 20px; letter-spacing: 0.04em; padding: 0 12px 18px; }
+    .admin-brand span { color: #FFC700; }
+    .admin-link { display: block; padding: 10px 14px; border-radius: 10px; color: #374151; text-decoration: none; font-weight: 600; font-size: 14px; }
+    .admin-link.active, .admin-link:hover { background: #111827; color: #FFFFFF; }
+    .admin-main { padding: 28px 32px; }
+    .panel { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 24px; max-width: 680px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #4B5563; }
+    .field input { height: 42px; padding: 0 12px; border: 1px solid #D1D5DB; border-radius: 10px; font-size: 14px; }
+    .check-row { display: flex; align-items: center; gap: 10px; margin: 10px 0 20px; font-size: 14px; font-weight: 600; }
+    .btn-save { height: 44px; padding: 0 24px; border: 0; border-radius: 999px; background: #111827; color: #FFC700; font-weight: 800; cursor: pointer; }
+    .alert-ok { background: #DCFCE7; color: #166534; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; max-width: 680px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="admin-brand">STRIDEX <span>•</span></div>
+      <a href="/admin/dashboard" class="admin-link">Dashboard</a>
+      <a href="/admin/orders" class="admin-link">Orders</a>
+      <a href="/admin/users" class="admin-link">Users</a>
+      <a href="/admin/categories" class="admin-link">Categories</a>
+      <a href="/admin/coupons" class="admin-link">Coupons &amp; Offers</a>
+      <a href="/admin/products/add" class="admin-link">Add Product</a>
+      <a href="/admin/products" class="admin-link">Product List &amp; Variants</a>
+      <a href="/admin/settings" class="admin-link active">Admin Settings</a>
+    </aside>
+
+    <main class="admin-main">
+      <h1 style="margin:0 0 6px;font-size:26px;">Admin Settings</h1>
+      <p style="margin:0 0 20px;color:#6B7280;font-size:14px;">Basic store, shipping, and referral configuration</p>
+
+      <% if (message) { %><div class="alert-ok"><%= message %></div><% } %>
+
+      <form action="/admin/settings" method="POST" class="panel">
+        <div class="form-grid">
+          <div class="field">
+            <label for="storeName">Store Name</label>
+            <input id="storeName" name="storeName" type="text" value="<%= settings.storeName %>" required />
+          </div>
+          <div class="field">
+            <label for="supportEmail">Support Email</label>
+            <input id="supportEmail" name="supportEmail" type="email" value="<%= settings.supportEmail %>" required />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="freeShippingMin">Free Shipping Min (₹)</label>
+            <input id="freeShippingMin" name="freeShippingMin" type="number" min="0" value="<%= settings.freeShippingMin %>" />
+          </div>
+          <div class="field">
+            <label for="referralFriendDiscount">Friend Discount (₹)</label>
+            <input id="referralFriendDiscount" name="referralFriendDiscount" type="number" min="0" value="<%= settings.referralFriendDiscount %>" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="referralCreditReward">Referrer Store Credit (₹)</label>
+          <input id="referralCreditReward" name="referralCreditReward" type="number" min="0" value="<%= settings.referralCreditReward %>" />
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" name="maintenanceMode" <%= settings.maintenanceMode ? 'checked' : '' %> />
+          <span>Enable store maintenance notice</span>
+        </label>
+
+        <button type="submit" class="btn-save">Save Settings</button>
+      </form>
+    </main>
+  </div>
+</body>
+</html>

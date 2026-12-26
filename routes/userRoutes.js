@@ -1,6 +1,7 @@
 import express from 'express';
 import * as userController from '../controllers/userController.js';
 import * as profileController from '../controllers/profileController.js';
+import * as referralController from '../controllers/referralController.js';
 import { isUserLoggedIn } from '../middlewares/authMiddleware.js';
 import upload from '../middlewares/uploadMiddleware.js';
 import { authLimiter, otpLimiter } from '../middlewares/rateLimitMiddleware.js';
@@ -41,6 +42,7 @@ router.post('/profile/edit', isUserLoggedIn, upload.single('profileImage'), prof
 router.get('/profile/verify-email', isUserLoggedIn, profileController.getVerifyEmailChange);
 router.post('/profile/verify-email', isUserLoggedIn, profileController.postVerifyEmailChange);
 router.post('/profile/change-password', isUserLoggedIn, profileController.postChangePassword);
+router.post('/profile/referral/apply', isUserLoggedIn, referralController.postApplyReferralCode);
 
 // Address Management (Protected by isUserLoggedIn)
 router.post('/addresses/add', isUserLoggedIn, profileController.postAddAddress);

@@ -108,7 +108,7 @@
           </button>
         </div>
 
-        <!-- Price & Rating -->
+        <!-- Price -->
         <div class="price-rating-row">
           <span class="detail-sale-price" id="detailSalePrice">₹<%= product.displaySalePrice.toLocaleString('en-IN') %></span>
           <span class="detail-reg-price" id="detailRegPrice" style="<%= product.displayRegularPrice > product.displaySalePrice ? '' : 'display:none;' %>">
@@ -117,8 +117,6 @@
           <span class="detail-off-pill" id="detailOffPill" style="<%= product.discountPercent > 0 ? '' : 'display:none;' %>">
             <%= product.discountPercent %>% OFF
           </span>
-          <span class="detail-stars">★★★★★</span>
-          <span class="detail-reviews-link">(32 reviews)</span>
         </div>
 
         <p class="detail-desc"><%= product.description %></p>
@@ -220,11 +218,10 @@
       </div>
     </div>
 
-    <!-- DESCRIPTION & REVIEWS SECTION -->
+    <!-- DESCRIPTION SECTION -->
     <div class="tabs-card">
       <div class="tab-btns">
         <button type="button" class="tab-btn active" onclick="switchDetailTab('desc', this)">Description</button>
-        <button type="button" class="tab-btn" onclick="switchDetailTab('reviews', this)">Reviews (32)</button>
       </div>
 
       <div id="tab-desc" class="tab-desc-panel">
@@ -232,20 +229,6 @@
         <% if (product.highlights) { %>
           <p class="tab-highlights-line"><strong>Key Highlights:</strong> <%= product.highlights %></p>
         <% } %>
-      </div>
-
-      <div id="tab-reviews" class="tab-reviews-panel">
-        <div class="reviews-summary-box">
-          <div>
-            <div class="reviews-score-num">4.9</div>
-            <div class="reviews-stars">★★★★★</div>
-            <div class="reviews-count-text">Based on 32 verified buyer reviews</div>
-          </div>
-        </div>
-        <div class="review-sample-card">
-          <strong>Alex Johnson</strong> <span class="review-verified-meta">• Verified Buyer</span>
-          <p class="review-body-text">Incredible cushioning right out of the box! True to UK size and super lightweight.</p>
-        </div>
       </div>
     </div>
 
@@ -656,7 +639,6 @@
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById('tab-desc').style.display = tabName === 'desc' ? 'block' : 'none';
-      document.getElementById('tab-reviews').style.display = tabName === 'reviews' ? 'block' : 'none';
     }
 
     // Initialize default variant on load

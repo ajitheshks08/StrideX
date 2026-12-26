@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX Admin | New Coupon Voucher</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/admin-layout.css" />
+  <style>
+    .cf-card { max-width:860px; background:#fff; border:1px solid #e5e7eb; border-radius:18px; padding:28px; }
+    .cf-top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:22px; }
+    .cf-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .cf-full { grid-column:1 / -1; }
+    .cf-label { display:block; font-size:11px; font-weight:800; text-transform:uppercase; color:#4b5563; margin-bottom:6px; }
+    .cf-input, .cf-select { width:100%; height:44px; padding:0 14px; border:1px solid #d1d5db; border-radius:12px; font-size:13.5px; }
+    .cf-gen { height:44px; padding:0 18px; border:none; border-radius:12px; background:#1f2124; color:#facc15; font-weight:700; cursor:pointer; white-space:nowrap; }
+    .cf-submit { height:46px; padding:0 24px; border:none; border-radius:12px; background:#1f2124; color:#facc15; font-weight:800; cursor:pointer; }
+  </style>
+</head>
+<body class="admin-layout">
+  <%- include('../partials/adminSidebar', { activePage: 'coupons', adminEmail }) %>
+  <div class="admin-main-shell">
+    <%- include('../partials/adminHeader', { pageTitle: 'New Coupon Voucher' }) %>
+    <main style="padding:24px;">
+      <div class="cf-card">
+        <% if (error) { %><div class="alert-error"><%= error %></div><% } %>
+        <div class="cf-top">
+          <div>
+            <h1 style="margin:0;font-size:22px;font-weight:800;">New Coupon Voucher</h1>
+            <p style="margin:4px 0 0;color:#6b7280;font-size:13px;">Configure discounts, minimum purchase, and redemption limits.</p>
+          </div>
+          <a href="/admin/coupons" class="btn-mini-pill">← Back to Coupons</a>
+        </div>
+
+        <form action="/admin/coupons" method="POST">
+          <div class="cf-grid">
+            <div class="cf-full">
+              <label class="cf-label">Coupon Code *</label>
+              <div style="display:flex;gap:10px;">
+                <input type="text" id="couponCodeInput" name="code" class="cf-input" style="text-transform:uppercase;" placeholder="e.g. STRIDE30" required />
+                <button type="button" class="cf-gen" onclick="genCode()">⚡ Generate Random Code</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="cf-label">Discount Type *</label>
+              <select name="discountType" class="cf-select">
+                <option value="PERCENT">Percentage (%)</option>
+                <option value="FLAT">Flat Amount (₹)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="cf-label">Discount Value *</label>
+              <input type="number" name="discountValue" class="cf-input" min="1" placeholder="e.g. 30" required />
+            </div>
+
+            <div>
+              <label class="cf-label">Minimum Order Value (₹) *</label>
+              <input type="number" name="minOrderAmount" class="cf-input" min="0" value="0" required />
+            </div>
+
+            <div>
+              <label class="cf-label">Max Discount Limit (₹)</label>
+              <input type="number" name="maxDiscountAmount" class="cf-input" min="0" placeholder="Optional cap" />
+            </div>
+
+            <div>
+              <label class="cf-label">Start Date</label>
+              <input type="date" name="startsAt" class="cf-input" />
+            </div>
+
+            <div>
+              <label class="cf-label">Expiry Date</label>
+              <input type="date" name="expiresAt" class="cf-input" />
+            </div>
+
+            <div>
+              <label class="cf-label">Total Usage Limit</label>
+              <input type="number" name="totalUsageLimit" class="cf-input" min="1" placeholder="Leave blank for unlimited" />
+            </div>
+
+            <div>
+              <label class="cf-label">Usage Per Customer</label>
+              <input type="number" name="usageLimitPerUser" class="cf-input" min="1" value="1" />
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;">
+            <button type="submit" class="cf-submit">✓ Save &amp; Publish Coupon</button>
+            <a href="/admin/coupons" style="color:#6b7280;font-size:13px;text-decoration:none;">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+  <script>
+    function genCode() {
+      const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+      document.getElementById('couponCodeInput').value = `STRIDE${rand}`;
+    }
+  </script>
+</body>
+</html>

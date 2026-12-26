@@ -168,6 +168,25 @@
             </div>
           </div>
 
+          <!-- Field 5: Optional Referral Code -->
+          <div class="register-form-group">
+            <div class="register-label-row">
+              <label for="referralCode" class="register-label">Referral Code</label>
+              <span class="register-req">OPTIONAL</span>
+            </div>
+            <div class="underline-input-wrap">
+              <input
+                type="text"
+                id="referralCode"
+                name="referralCode"
+                class="underline-input"
+                style="text-transform:uppercase;"
+                placeholder="e.g. STRIDE-AJITC011"
+                value="<%= typeof oldInput !== 'undefined' && oldInput.referralCode ? oldInput.referralCode : '' %>"
+              />
+            </div>
+          </div>
+
           <!-- Primary Proceed Button -->
           <button type="submit" class="btn-register-proceed">
             <span>PROCEED</span>

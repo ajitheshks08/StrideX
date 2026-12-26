@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX Admin | Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --stx-yellow: #FFC700;
+      --stx-yellow-soft: #FFF6CC;
+      --stx-black: #0B0D10;
+      --stx-surface: #FFFFFF;
+      --stx-bg: #F3F4F6;
+      --stx-muted: #5A6270;
+      --stx-border: #E5E7EB;
+    }
+
+    * { box-sizing: border-box; }
+
+    body.stx-dash-body {
+      margin: 0;
+      background: var(--stx-bg);
+      color: var(--stx-black);
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+    }
+
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      min-height: 100dvh;
+    }
+
+    /* Sidebar Partial Styles */
+    .admin-sidebar {
+      background: #FFFFFF;
+      border-right: 1px solid var(--stx-border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      padding: 20px 14px 16px;
+      overflow-y: auto;
+    }
+
+    .sidebar-top-scroll {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      padding: 4px 10px 18px;
+      color: var(--stx-black);
+    }
+
+    .sidebar-brand-text {
+      font-family: 'Anybody', sans-serif;
+      font-weight: 900;
+      font-size: 22px;
+      letter-spacing: 0.04em;
+    }
+
+    .sidebar-brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--stx-yellow);
+      display: inline-block;
+    }
+
+    .sidebar-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #6B7280;
+      padding: 14px 12px 6px;
+      text-transform: uppercase;
+    }
+
+    .sidebar-nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      text-decoration: none;
+      color: #374151;
+      font-weight: 600;
+      font-size: 14px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .sidebar-link:hover {
+      background: #F3F4F6;
+      color: var(--stx-black);
+    }
+
+    .sidebar-link.active {
+      background: var(--stx-black);
+      color: var(--stx-yellow);
+      font-weight: 700;
+    }
+
+    .sidebar-profile-card {
+      margin-top: 16px;
+      padding: 10px 12px;
+      border: 1px solid var(--stx-border);
+      border-radius: 12px;
+      background: #F9FAFB;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-profile-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: inherit;
+      min-width: 0;
+    }
+
+    .sidebar-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: var(--stx-yellow);
+      color: var(--stx-black);
+      font-weight: 900;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .sidebar-admin-name {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sidebar-admin-email {
+      font-size: 11px;
+      color: #6B7280;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sidebar-logout-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid #D1D5DB;
+      background: #FFFFFF;
+      color: #111827;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sidebar-logout-btn:hover {
+      background: var(--stx-black);
+      color: var(--stx-yellow);
+      border-color: var(--stx-black);
+    }
+
+    /* Main Content */
+    .admin-main {
+      padding: 26px 32px;
+      min-width: 0;
+    }
+
+    .stx-hero {
+      background: var(--stx-black);
+      color: #FFFFFF;
+      border-radius: 18px;
+      padding: 22px 26px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+      border-bottom: 4px solid var(--stx-yellow);
+    }
+
+    .stx-hero h1 {
+      margin: 0;
+      font-family: 'Anybody', sans-serif;
+      font-size: 28px;
+      font-weight: 900;
+    }
+
+    .stx-hero h1 span { color: var(--stx-yellow); }
+
+    .stx-hero p {
+      margin: 4px 0 0;
+      color: #D1D5DB;
+      font-size: 13px;
+    }
+
+    .stx-cta {
+      background: var(--stx-yellow);
+      color: var(--stx-black);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .stx-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .stx-kpi {
+      background: var(--stx-surface);
+      border: 2px solid var(--stx-black);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 4px 4px 0 var(--stx-black);
+    }
+
+    .stx-kpi.is-yellow { background: var(--stx-yellow); }
+
+    .stx-kpi-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--stx-muted);
+    }
+
+    .stx-kpi.is-yellow .stx-kpi-label { color: var(--stx-black); }
+
+    .stx-kpi-val {
+      font-family: 'Anybody', sans-serif;
+      font-size: 28px;
+      font-weight: 900;
+      margin-top: 8px;
+    }
+
+    .stx-card {
+      background: var(--stx-surface);
+      border: 2px solid var(--stx-black);
+      border-radius: 16px;
+      padding: 20px;
+      overflow-x: auto;
+    }
+
+    .stx-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .stx-card-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid #E5E7EB;
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--stx-muted);
+    }
+
+    .stx-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--stx-black);
+      color: var(--stx-yellow);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .stx-notice {
+      background: var(--stx-yellow-soft);
+      border: 2px solid var(--stx-black);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-weight: 700;
+    }
+
+    @media (max-width: 900px) {
+      .admin-layout {
+        grid-template-columns: 1fr;
+      }
+      .admin-sidebar {
+        position: static;
+        height: auto;
+      }
+    }
+  </style>
+</head>
+<body class="stx-dash-body">
+  <%
+    const safeStats = typeof stats !== 'undefined' && stats ? stats : {};
+    const safeOrders = Array.isArray(recentOrders) ? recentOrders : [];
+    const safeAdmin = typeof admin !== 'undefined' && admin ? admin : { name: 'Anu' };
+  %>
+  <div class="admin-layout">
+    <%- include('../partials/adminSidebar', { activePage: 'dashboard', adminName: safeAdmin.name, adminEmail: safeAdmin.email }) %>
+
+    <main class="admin-main">
+      <div class="stx-hero">
+        <div>
+          <h1>ADMIN <span>DASHBOARD</span></h1>
+          <p>Signed in as <%= safeAdmin.name || 'Anu' %> • Live StrideX overview</p>
+        </div>
+        <a href="/admin/orders" class="stx-cta">Manage Orders →</a>
+      </div>
+
+      <% if (typeof message !== 'undefined' && message) { %>
+        <div class="stx-notice"><%= message %></div>
+      <% } %>
+
+      <section class="stx-kpi-grid">
+        <div class="stx-kpi is-yellow">
+          <div class="stx-kpi-label">Revenue</div>
+          <div class="stx-kpi-val">₹<%= Number(safeStats.totalRevenue || 0).toLocaleString('en-IN') %></div>
+        </div>
+        <div class="stx-kpi">
+          <div class="stx-kpi-label">Orders</div>
+          <div class="stx-kpi-val"><%= Number(safeStats.totalOrders || 0) %></div>
+        </div>
+        <div class="stx-kpi">
+          <div class="stx-kpi-label">Products</div>
+          <div class="stx-kpi-val"><%= Number(safeStats.totalProducts || 0) %></div>
+        </div>
+        <div class="stx-kpi">
+          <div class="stx-kpi-label">Customers</div>
+          <div class="stx-kpi-val"><%= Number(safeStats.totalUsers || 0) %></div>
+        </div>
+        <div class="stx-kpi">
+          <div class="stx-kpi-label">Active Coupons</div>
+          <div class="stx-kpi-val"><%= Number(safeStats.totalCoupons || 0) %></div>
+        </div>
+      </section>
+
+      <section class="stx-card">
+        <div class="stx-card-head">
+          <h2>Recent Orders</h2>
+          <a href="/admin/orders" style="font-size:13px;font-weight:700;color:#0B0D10;">View all</a>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Payment</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (safeOrders.length === 0) { %>
+              <tr><td colspan="5">No orders yet.</td></tr>
+            <% } else { %>
+              <% safeOrders.forEach(ord => { %>
+                <%
+                  const amt =
+                    ord.pricing?.payableAmount ??
+                    ord.pricing?.finalAmount ??
+                    ord.pricing?.total ??
+                    ord.totalAmount ??
+                    0;
+                %>
+                <tr>
+                  <td><strong>#<%= ord.orderNumber || ord._id %></strong></td>
+                  <td><%= ord.createdAt ? new Date(ord.createdAt).toLocaleDateString('en-IN') : '-' %></td>
+                  <td>₹<%= Number(amt).toLocaleString('en-IN') %></td>
+                  <td><%= ord.paymentMethod || '-' %> (<%= ord.paymentStatus || '-' %>)</td>
+                  <td><span class="stx-badge"><%= ord.orderStatus || 'Pending' %></span></td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

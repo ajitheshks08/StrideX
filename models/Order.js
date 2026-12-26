@@ -82,8 +82,10 @@ const orderSchema = new mongoose.Schema(
     pricing: {
       regularSubtotal: { type: Number, default: 0, min: 0 },
       productSavings: { type: Number, default: 0, min: 0 },
+      productDiscount: { type: Number, default: 0, min: 0 },
       subtotal: { type: Number, required: true, min: 0 },
       discount: { type: Number, default: 0, min: 0 },
+      couponDiscount: { type: Number, default: 0, min: 0 },
       totalSaved: { type: Number, default: 0, min: 0 },
       couponCode: { type: String, default: '', trim: true, uppercase: true },
       shippingCharge: { type: Number, default: 0, min: 0 },
@@ -157,6 +159,15 @@ const orderSchema = new mongoose.Schema(
       },
       reason: { type: String, default: '', trim: true },
       adminNote: { type: String, default: '', trim: true },
+      pickupStatus: {
+        type: String,
+        enum: ['NONE', 'PENDING_APPROVAL', 'SCHEDULED', 'PICKED_UP', 'REJECTED'],
+        default: 'NONE'
+      },
+      expectedPickupDate: { type: Date, default: null },
+      pickedUpAt: { type: Date, default: null },
+      refundTransferred: { type: Boolean, default: false },
+      refundTransferredAt: { type: Date, default: null },
       requestedAt: { type: Date, default: null },
       reviewedAt: { type: Date, default: null }
     },

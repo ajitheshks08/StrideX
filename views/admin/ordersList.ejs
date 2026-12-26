@@ -5,8 +5,174 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StrideX Admin | Orders</title>
   <link rel="stylesheet" href="/css/style.css" />
-  <link rel="stylesheet" href="/css/orders-checkout.css" />
   <link rel="stylesheet" href="/css/admin-layout.css" />
+  <style>
+    .adm-orders-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .adm-filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .adm-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #374151;
+      background: #f3f4f6;
+      border: 1px solid transparent;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .adm-pill:hover {
+      background: #e5e7eb;
+      color: #111827;
+    }
+    .adm-pill.is-active {
+      background: #1f2124;
+      color: #ffffff;
+    }
+    .adm-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .adm-search-input {
+      flex: 1 1 260px;
+      min-width: 220px;
+      height: 40px;
+      padding: 0 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 13.5px;
+      color: #111827;
+      background: #ffffff;
+    }
+    .adm-select {
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #111827;
+      background: #ffffff;
+    }
+    .adm-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+    }
+    .adm-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .adm-table th {
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #6b7280;
+      background: #f9fafb;
+      border-bottom: 1px solid #e5e7eb;
+      white-space: nowrap;
+    }
+    .adm-table td {
+      padding: 14px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+      color: #111827;
+    }
+    .adm-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .adm-table tbody tr:hover {
+      background: #fafafa;
+    }
+    .adm-sub {
+      display: block;
+      font-size: 11.5px;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+    .adm-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      background: #f3f4f6;
+      color: #374151;
+    }
+    .adm-badge--ok { background: #dcfce7; color: #166534; }
+    .adm-badge--warn { background: #fef3c7; color: #92400e; }
+    .adm-badge--info { background: #dbeafe; color: #1e40af; }
+    .adm-badge--danger { background: #fee2e2; color: #991b1b; }
+    .adm-inspect-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #111827;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .adm-inspect-btn:hover {
+      background: #1f2124;
+      border-color: #1f2124;
+      color: #ffffff;
+    }
+    .adm-pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+      font-size: 13px;
+      color: #4b5563;
+    }
+    .adm-page-btn {
+      display: inline-flex;
+      align-items: center;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #111827;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .adm-page-btn.disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+  </style>
 </head>
 <body class="admin-layout">
   <%- include('../partials/adminSidebar', { activePage: 'orders', adminEmail }) %>
@@ -15,43 +181,69 @@
     <%- include('../partials/adminHeader', { pageTitle: 'Orders' }) %>
 
     <main style="padding:24px;">
-      <div class="surface-card">
+      <div class="adm-orders-card">
         <% if (message) { %><div class="alert-success"><%= message %></div><% } %>
         <% if (error) { %><div class="alert-error"><%= error %></div><% } %>
 
-        <% const filterStatuses = ['all', 'Pending', 'Confirmed', 'Shipped', 'Out for Delivery', 'Delivered', 'Partially Cancelled', 'Cancelled']; %>
-        <div class="order-filter-bar">
+        <%
+          const filterStatuses = [
+            'all', 'Pending', 'Confirmed', 'Shipped',
+            'Out for Delivery', 'Delivered', 'Partially Cancelled', 'Cancelled'
+          ];
+          const activeSort = sort || 'newest';
+          const safeTotalPages = Math.max(1, Number(totalPages || 1));
+          const safePage = Math.min(Math.max(1, Number(currentPage || 1)), safeTotalPages);
+          const pillQueryTail =
+            `&sort=${encodeURIComponent(activeSort)}` +
+            (search ? `&search=${encodeURIComponent(search)}` : '');
+          const statusClass = (st) => {
+            if (st === 'Delivered') return 'adm-badge--ok';
+            if (st === 'Cancelled') return 'adm-badge--danger';
+            if (st === 'Shipped' || st === 'Out for Delivery') return 'adm-badge--info';
+            if (st === 'Pending' || st === 'Partially Cancelled') return 'adm-badge--warn';
+            return '';
+          };
+        %>
+
+        <div class="adm-filter-pills">
           <% filterStatuses.forEach(st => { %>
             <a
-              href="/admin/orders?status=<%= encodeURIComponent(st) %>&sort=<%= encodeURIComponent(sort) %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
-              class="pill-filter-btn <%= statusFilter === st ? 'active' : '' %>"
+              href="/admin/orders?status=<%= encodeURIComponent(st) %><%= pillQueryTail %>"
+              class="adm-pill <%= (statusFilter === st && (!returnFilter || returnFilter === 'all')) ? 'is-active' : '' %>"
             >
               <%= st === 'all' ? 'All Orders' : st %>
             </a>
           <% }) %>
           <a
-            href="/admin/orders?returnStatus=Requested&sort=<%= encodeURIComponent(sort) %><%= search ? '&search=' + encodeURIComponent(search) : '' %>"
-            class="pill-filter-btn <%= returnFilter === 'Requested' ? 'active' : '' %>"
+            href="/admin/orders?returnStatus=Requested<%= pillQueryTail %>"
+            class="adm-pill <%= returnFilter === 'Requested' ? 'is-active' : '' %>"
           >
             Returns Requested
           </a>
         </div>
 
-        <form action="/admin/orders" method="GET" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+        <form id="ordersFilterForm" action="/admin/orders" method="GET" class="adm-toolbar">
           <input type="hidden" name="status" value="<%= statusFilter %>" />
           <% if (returnFilter && returnFilter !== 'all') { %>
             <input type="hidden" name="returnStatus" value="<%= returnFilter %>" />
           <% } %>
-          <input type="text" name="search" class="form-input" style="width:260px;" placeholder="Order ID, customer, phone..." value="<%= search %>" />
-          <select name="sort" class="sort-select" onchange="this.form.submit()">
-            <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Newest First</option>
-            <option value="oldest" <%= sort === 'oldest' ? 'selected' : '' %>>Oldest First</option>
+          <input
+            type="text"
+            name="search"
+            class="adm-search-input"
+            placeholder="Search order ID, customer, phone..."
+            value="<%= search || '' %>"
+          />
+          <select name="sort" class="adm-select" aria-label="Sort orders" onchange="this.form.submit()">
+            <option value="newest_session" <%= activeSort === 'newest_session' ? 'selected' : '' %>>Sort: Newest Session</option>
+            <option value="newest" <%= activeSort === 'newest' ? 'selected' : '' %>>Sort: Newest First</option>
+            <option value="oldest" <%= activeSort === 'oldest' ? 'selected' : '' %>>Sort: Oldest First</option>
           </select>
-          <button type="submit" class="btn-dark-pill">Filter</button>
+          <a href="/admin/orders" class="adm-inspect-btn" style="height:40px;">Reset</a>
         </form>
 
-        <div class="orders-table-wrap">
-          <table class="orders-data-table">
+        <div class="adm-table-wrap">
+          <table class="adm-table">
             <thead>
               <tr>
                 <th>Order ID</th>
@@ -61,23 +253,48 @@
                 <th>Payment</th>
                 <th>Status</th>
                 <th>Return</th>
-                <th>Action</th>
+                <th style="text-align:right;">Action</th>
               </tr>
             </thead>
             <tbody>
-              <% if (orders.length === 0) { %>
-                <tr><td colspan="8" style="text-align:center;padding:32px;color:#6B7280;">No orders found.</td></tr>
+              <% if (!orders || orders.length === 0) { %>
+                <tr>
+                  <td colspan="8" style="text-align:center;padding:36px;color:#6b7280;">No orders found.</td>
+                </tr>
               <% } else { %>
-                <% orders.forEach(ord => { %>
+                <% orders.forEach(ord => {
+                  const firstItem = (ord.items && ord.items[0]) || {};
+                  const extraCount = Math.max(0, (ord.items || []).length - 1);
+                  const retStatus = ord.returnRequest?.status || 'None';
+                %>
                   <tr>
-                    <td><strong>#<%= ord.orderNumber %></strong></td>
-                    <td><%= ord.shippingAddress.fullName %><br/><span style="font-size:11px;color:#6B7280;"><%= ord.shippingAddress.phone %></span></td>
-                    <td><%= new Date(ord.createdAt).toLocaleDateString('en-IN') %></td>
-                    <td><strong>₹<%= ord.pricing.payableAmount.toLocaleString('en-IN') %></strong></td>
-                    <td><%= ord.paymentMethod %> • <%= ord.paymentStatus %></td>
-                    <td><span class="status-chip"><%= ord.orderStatus %></span></td>
-                    <td><%= ord.returnRequest?.status || 'None' %></td>
-                    <td><a href="/admin/orders/<%= ord._id %>" class="btn-outline-pill">Inspect</a></td>
+                    <td style="white-space:nowrap;">
+                      <strong>#<%= ord.orderNumber %></strong>
+                      <% if (firstItem.productName) { %>
+                        <span class="adm-sub"><%= firstItem.productName %><%= extraCount > 0 ? ` +${extraCount} more` : '' %></span>
+                      <% } %>
+                    </td>
+                    <td style="white-space:nowrap;">
+                      <strong><%= ord.shippingAddress?.fullName || ord.userId?.name || 'Customer' %></strong>
+                      <span class="adm-sub"><%= ord.shippingAddress?.phone || ord.userId?.email || '' %></span>
+                    </td>
+                    <td style="white-space:nowrap;"><%= new Date(ord.createdAt).toLocaleDateString('en-IN') %></td>
+                    <td style="white-space:nowrap;"><strong>&#8377;<%= Number(ord.pricing?.payableAmount || 0).toLocaleString('en-IN') %></strong></td>
+                    <td style="white-space:nowrap;">
+                      <strong><%= ord.paymentMethod %></strong>
+                      <span class="adm-sub"><%= ord.paymentStatus %></span>
+                    </td>
+                    <td><span class="adm-badge <%= statusClass(ord.orderStatus) %>"><%= ord.orderStatus %></span></td>
+                    <td>
+                      <% if (retStatus === 'None') { %>
+                        <span class="adm-badge">None</span>
+                      <% } else { %>
+                        <span class="adm-badge <%= retStatus === 'Completed' ? 'adm-badge--ok' : (retStatus === 'Rejected' ? 'adm-badge--danger' : 'adm-badge--warn') %>"><%= retStatus %></span>
+                      <% } %>
+                    </td>
+                    <td style="text-align:right;white-space:nowrap;">
+                      <a href="/admin/orders/<%= ord._id %>" class="adm-inspect-btn">Inspect</a>
+                    </td>
                   </tr>
                 <% }) %>
               <% } %>
@@ -88,17 +305,36 @@
         <%
           const baseQuery =
             `status=${encodeURIComponent(statusFilter)}` +
-            `&sort=${encodeURIComponent(sort)}` +
+            `&sort=${encodeURIComponent(activeSort)}` +
             (returnFilter && returnFilter !== 'all' ? `&returnStatus=${encodeURIComponent(returnFilter)}` : '') +
             (search ? `&search=${encodeURIComponent(search)}` : '');
         %>
-        <div class="customers-pagination" style="margin-top:16px;">
-          <a href="/admin/orders?page=<%= currentPage - 1 %>&<%= baseQuery %>" class="page-nav-link <%= currentPage <= 1 ? 'disabled' : '' %>">← Previous</a>
-          <span>Page <%= currentPage %> of <%= totalPages %></span>
-          <a href="/admin/orders?page=<%= currentPage + 1 %>&<%= baseQuery %>" class="page-nav-link <%= currentPage >= totalPages ? 'disabled' : '' %>">Next →</a>
+        <div class="adm-pagination">
+          <a
+            href="/admin/orders?page=<%= Math.max(1, safePage - 1) %>&<%= baseQuery %>"
+            class="adm-page-btn <%= safePage <= 1 ? 'disabled' : '' %>"
+            aria-disabled="<%= safePage <= 1 ? 'true' : 'false' %>"
+          >&larr; Previous</a>
+          <span>Page <strong><%= safePage %></strong> of <strong><%= safeTotalPages %></strong></span>
+          <a
+            href="/admin/orders?page=<%= Math.min(safeTotalPages, safePage + 1) %>&<%= baseQuery %>"
+            class="adm-page-btn <%= safePage >= safeTotalPages ? 'disabled' : '' %>"
+            aria-disabled="<%= safePage >= safeTotalPages ? 'true' : 'false' %>"
+          >Next &rarr;</a>
         </div>
       </div>
     </main>
   </div>
+
+  <script>
+    const ordersSearchInput = document.querySelector('#ordersFilterForm input[name="search"]');
+    if (ordersSearchInput) {
+      ordersSearchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.currentTarget.form.submit();
+        }
+      });
+    }
+  </script>
 </body>
 </html>

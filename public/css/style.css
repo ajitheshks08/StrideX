@@ -2766,6 +2766,28 @@ body.admin-dash-body {
 }
 
 
+.hero-section {
+  height: calc(100vh - 64px);
+  min-height: 520px;
+}
+
+.hero-container {
+  padding: 16px 48px 18px;
+}
+
+.hero-visual-wrap {
+  max-height: 400px;
+}
+
+.hero-shoe-img {
+  max-height: 390px;
+}
+
+.hero-stats-bar {
+  padding-top: 12px;
+}
+
+
 
 
 

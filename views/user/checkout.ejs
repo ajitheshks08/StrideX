@@ -14,323 +14,93 @@
 
   <style>
     .co-shell, .co-shell * { box-sizing: border-box; }
-    body.store-page {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      background: #F8F9FA;
-      margin: 0;
-    }
-    .co-shell {
-      flex: 1 0 auto;
-      width: 100%;
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 28px 32px 0;
-      min-height: calc(100vh - 64px);
-      font-family: 'Plus Jakarta Sans', sans-serif;
-    }
-
-    /* Uniform Breadcrumb */
-    .co-top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
-    }
-    .co-crumb, .co-crumb a, .co-crumb span, .co-crumb strong {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 12px;
-      line-height: 16px;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      text-decoration: none;
-    }
+    body.store-page { min-height: 100vh; display: flex; flex-direction: column; background: #F8F9FA; margin: 0; }
+    .co-shell { flex: 1 0 auto; width: 100%; max-width: 1280px; margin: 0 auto; padding: 28px 32px 0; min-height: calc(100vh - 64px); font-family: 'Plus Jakarta Sans', sans-serif; }
+    .co-top-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .co-crumb, .co-crumb a, .co-crumb span, .co-crumb strong { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; line-height: 16px; letter-spacing: 0.6px; text-transform: uppercase; text-decoration: none; }
     .co-crumb { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .co-crumb a, .co-crumb span { color: #6B7280; font-weight: 600; }
     .co-crumb strong { color: #111827; font-weight: 700; }
-    .co-back-link {
-      font-size: 12px;
-      font-weight: 700;
-      color: #4B5563;
-      text-decoration: none;
-      background: none;
-      border: none;
-      cursor: pointer;
-      padding: 0;
-    }
-
-    /* Grid */
-    .co-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
-      gap: 24px;
-      align-items: start;
-    }
-    .co-card, .co-side-card {
-      background: #FFFFFF;
-      border: 1px solid rgba(229, 231, 235, 0.9);
-      border-radius: 16px;
-      overflow: hidden;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-    }
+    .co-back-link { font-size: 12px; font-weight: 700; color: #4B5563; text-decoration: none; background: none; border: none; cursor: pointer; padding: 0; }
+    .co-grid { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr); gap: 24px; align-items: start; }
+    .co-card, .co-side-card { background: #FFFFFF; border: 1px solid rgba(229, 231, 235, 0.9); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
     .co-side-card { position: sticky; top: 84px; }
-
-    /* Stepper */
-    .co-stepper {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 24px;
-      background: #2B2B2B;
-      color: #FFFFFF;
-      min-height: 48px;
-    }
-    .co-step {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: transparent;
-      border: none;
-      color: #9CA3AF;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 0;
-    }
-    .co-step__badge {
-      width: 24px; height: 24px; border-radius: 9999px;
-      display: inline-flex; align-items: center; justify-content: center;
-      background: #374151; color: #D1D5DB; font-size: 12px; font-weight: 800;
-    }
+    .co-stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px; background: #2B2B2B; color: #FFFFFF; min-height: 48px; }
+    .co-step { display: inline-flex; align-items: center; gap: 8px; background: transparent; border: none; color: #9CA3AF; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; padding: 0; }
+    .co-step__badge { width: 24px; height: 24px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; background: #374151; color: #D1D5DB; font-size: 12px; font-weight: 800; }
     .co-step.is-active { color: #FFC700; }
     .co-step.is-active .co-step__badge { background: #FFC700; color: #111111; }
     .co-step.is-done { color: #D1D5DB; }
-    .co-step.is-done .co-step__badge {
-      background: rgba(16, 185, 129, 0.22);
-      color: #34D399;
-      border: 1px solid rgba(16, 185, 129, 0.45);
-    }
+    .co-step.is-done .co-step__badge { background: rgba(16, 185, 129, 0.22); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.45); }
     .co-step__line { flex: 1; height: 1px; background: #4B5563; min-width: 24px; }
-
     .co-body { padding: 28px; }
     .co-stage { display: none; }
     .co-stage.is-active { display: block; }
-
-    .co-head {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
-    }
-    .co-kicker {
-      font-size: 12px; font-weight: 800; letter-spacing: 0.6px;
-      text-transform: uppercase; color: #6B7280; margin: 0;
-    }
+    .co-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .co-kicker { font-size: 12px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: #6B7280; margin: 0; }
     .co-muted { font-size: 12px; color: #9CA3AF; font-weight: 600; }
-
-    /* Address Cards */
-    .co-addr-card {
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-      padding: 18px 20px; border: 1.5px solid #E5E7EB; border-radius: 12px;
-      background: #FFFFFF; margin-bottom: 12px; cursor: pointer;
-    }
+    .co-addr-card { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px; border: 1.5px solid #E5E7EB; border-radius: 12px; background: #FFFFFF; margin-bottom: 12px; cursor: pointer; }
     .co-addr-card.is-selected { border: 2px solid #111111; background: rgba(254, 252, 232, 0.28); }
-    .co-default-pill {
-      padding: 2px 8px; border-radius: 9999px; background: #FFC700;
-      color: #111111; font-size: 10px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase;
-    }
-    .co-pill-btn {
-      padding: 4px 10px; border-radius: 6px; border: 1px solid #E5E7EB;
-      background: #FFFFFF; color: #111827; font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-
-    /* Figma Add Address Button */
-    .co-add-addr-btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      height: 36px; padding: 0 20px; border: none; border-radius: 9999px;
-      background: #1C1B1B; color: #FFC700;
-      font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
-      font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.12); cursor: pointer;
-    }
-    .co-add-addr-btn:hover { background: #111111; color: #FFE066; }
-
-    /* Payment Cards */
-    .co-pay-card {
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-      padding: 18px 20px; border: 1.5px solid #E5E7EB; border-radius: 12px;
-      background: #FFFFFF; margin-bottom: 12px; cursor: pointer;
-    }
+    .co-default-pill { padding: 2px 8px; border-radius: 9999px; background: #FFC700; color: #111111; font-size: 10px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+    .co-pill-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid #E5E7EB; background: #FFFFFF; color: #111827; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .co-add-addr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 20px; border: none; border-radius: 9999px; background: #1C1B1B; color: #FFC700; font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.12); cursor: pointer; }
+    .co-pay-card { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px; border: 1.5px solid #E5E7EB; border-radius: 12px; background: #FFFFFF; margin-bottom: 12px; cursor: pointer; }
     .co-pay-card.is-selected { border: 2px solid #111111; background: rgba(254, 252, 232, 0.28); }
     .co-pay-card.is-disabled { opacity: 0.65; background: #F9FAFB; cursor: not-allowed; }
     .co-pay-desc { font-size: 13px; color: #4B5563; margin-top: 4px; }
     .co-rails { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    .co-rails span {
-      padding: 2px 8px; border-radius: 4px; border: 1px solid #E5E7EB;
-      background: #FFFFFF; font-size: 11px; font-weight: 600; color: #4B5563;
-    }
-    .co-bal-pill {
-      padding: 4px 10px; border-radius: 9999px; background: #F3F4F6;
-      color: #4B5563; font-size: 11px; font-weight: 700;
-    }
-    .co-count-pill {
-      padding: 2px 8px; border-radius: 9999px; background: #374151;
-      color: #D1D5DB; font-size: 12px; font-weight: 600;
-    }
-
-    /* Sidebar Items & Header */
-    .co-side-head {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 14px 24px; background: #2B2B2B; color: #FFFFFF;
-      font-size: 14px; font-weight: 700; letter-spacing: 0.35px;
-    }
+    .co-rails span { padding: 2px 8px; border-radius: 4px; border: 1px solid #E5E7EB; background: #FFFFFF; font-size: 11px; font-weight: 600; color: #4B5563; }
+    .co-bal-pill { padding: 4px 10px; border-radius: 9999px; background: #F3F4F6; color: #4B5563; font-size: 11px; font-weight: 700; }
+    .co-count-pill { padding: 2px 8px; border-radius: 9999px; background: #374151; color: #D1D5DB; font-size: 12px; font-weight: 600; }
+    .co-side-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: #2B2B2B; color: #FFFFFF; font-size: 14px; font-weight: 700; letter-spacing: 0.35px; }
     .co-side-body { padding: 22px 24px; }
-    .co-tbl-head, .co-item-row {
-      display: grid; grid-template-columns: 1.7fr 0.6fr 0.8fr; gap: 8px; align-items: center;
-    }
-    .co-tbl-head {
-      font-size: 10px; font-weight: 800; letter-spacing: 0.5px; color: #9CA3AF;
-      padding-bottom: 8px; border-bottom: 1px solid #F3F4F6;
-    }
+    .co-tbl-head, .co-item-row { display: grid; grid-template-columns: 1.7fr 0.6fr 0.8fr; gap: 8px; align-items: center; }
+    .co-tbl-head { font-size: 10px; font-weight: 800; letter-spacing: 0.5px; color: #9CA3AF; padding-bottom: 8px; border-bottom: 1px solid #F3F4F6; }
     .co-item-row { padding: 11px 0; border-bottom: 1px solid #F3F4F6; }
     .co-thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: #F5F5F5; flex-shrink: 0; }
     .co-item-name { font-size: 12px; font-weight: 700; color: #111827; }
     .co-item-meta { font-size: 11px; color: #6B7280; }
     .co-item-qty { text-align: center; font-size: 12px; font-weight: 700; color: #374151; }
     .co-item-price { text-align: right; font-size: 12px; font-weight: 800; color: #111827; }
-
-    /* Bill Details & Coupon */
-    .co-coupon-box {
-      margin-top: 16px; padding: 14px 16px; border: 1px solid #E5E7EB;
-      border-radius: 12px; background: #FFFFFF;
-    }
-    .co-input {
-      width: 100%; height: 42px; padding: 10px 14px; border: 1px solid #D1D5DB;
-      border-radius: 8px; background: #FFFFFF; font-size: 13px; color: #111827;
-    }
-    .co-bill-row {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 12px; padding: 8px 0; font-size: 12px; color: #374151;
-    }
+    .co-coupon-box { margin-top: 16px; padding: 14px 16px; border: 1px solid #E5E7EB; border-radius: 12px; background: #FFFFFF; }
+    .co-input { width: 100%; height: 42px; padding: 10px 14px; border: 1px solid #D1D5DB; border-radius: 8px; background: #FFFFFF; font-size: 13px; color: #111827; }
+    .co-bill-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; font-size: 12px; color: #374151; }
     .co-bill-row strong { color: #111827; }
     .co-saved-val { color: #059669 !important; font-weight: 800; }
-    .co-free-badge {
-      padding: 2px 8px; border-radius: 4px; background: #ECFDF5;
-      color: #059669; font-size: 11px; font-weight: 800;
-    }
-    .co-bill-total {
-      display: flex; justify-content: space-between; align-items: center;
-      border-top: 1px solid #E5E7EB; margin-top: 8px; padding-top: 12px;
-      font-size: 16px; font-weight: 800; color: #111827;
-    }
-
-    /* Exact Black CTA Buttons */
-    .co-black-btn {
-      width: 100%; height: 50px; padding: 0 22px; border: none; border-radius: 12px;
-      background: #111111; color: #FFFFFF;
-      font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 700;
-      letter-spacing: 0.7px; text-transform: uppercase;
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.12); cursor: pointer;
-    }
-    .co-black-btn:hover { background: #000000; }
+    .co-free-badge { padding: 2px 8px; border-radius: 4px; background: #ECFDF5; color: #059669; font-size: 11px; font-weight: 800; }
+    .co-bill-total { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #E5E7EB; margin-top: 8px; padding-top: 12px; font-size: 16px; font-weight: 800; color: #111827; }
+    .co-black-btn { width: 100%; height: 50px; padding: 0 22px; border: none; border-radius: 12px; background: #111111; color: #FFFFFF; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.12); cursor: pointer; }
     .co-black-btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .co-black-btn--sm { width: auto; height: 42px; padding: 0 18px; border-radius: 8px; font-size: 12px; }
-
-    /* Confirmation Summary */
-    .co-confirm-box {
-      padding: 18px 20px; border: 1px solid #E5E7EB; border-radius: 12px;
-      background: #FFFFFF; margin-bottom: 14px;
-    }
-    .co-trust-grid {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px; margin-top: 16px;
-    }
-    .co-trust-card {
-      padding: 14px 16px; border-radius: 12px; background: #F9FAFB;
-      border: 1px solid #F3F4F6; font-size: 12px; color: #4B5563;
-    }
-
-    /* Modals */
-    .co-backdrop {
-      position: fixed; inset: 0; z-index: 10000; display: none;
-      align-items: center; justify-content: center; padding: 20px;
-      background: rgba(0, 0, 0, 0.58); backdrop-filter: blur(4px);
-    }
+    .co-confirm-box { padding: 18px 20px; border: 1px solid #E5E7EB; border-radius: 12px; background: #FFFFFF; margin-bottom: 14px; }
+    .co-trust-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+    .co-trust-card { padding: 14px 16px; border-radius: 12px; background: #F9FAFB; border: 1px solid #F3F4F6; font-size: 12px; color: #4B5563; }
+    .co-backdrop { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, 0.58); backdrop-filter: blur(4px); }
     .co-backdrop.is-open { display: flex; }
-    .co-modal-card {
-      position: relative; z-index: 1; width: 100%; max-width: 520px;
-      background: #FFFFFF; border-radius: 22px; padding: 28px;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.32);
-    }
-    .co-modal-close {
-      position: absolute; top: 16px; right: 18px; background: transparent;
-      border: none; font-size: 24px; color: #9CA3AF; cursor: pointer;
-    }
+    .co-modal-card { position: relative; z-index: 1; width: 100%; max-width: 520px; background: #FFFFFF; border-radius: 22px; padding: 28px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.32); }
+    .co-modal-close { position: absolute; top: 16px; right: 18px; background: transparent; border: none; font-size: 24px; color: #9CA3AF; cursor: pointer; }
     .co-modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .co-span-2 { grid-column: 1 / -1; }
-    .co-label {
-      display: flex; flex-direction: column; gap: 6px;
-      font-size: 11px; font-weight: 800; letter-spacing: 0.55px;
-      text-transform: uppercase; color: #374151;
-    }
-    .co-checkbox {
-      display: flex; align-items: center; gap: 10px; margin-top: 16px;
-      font-size: 13px; font-weight: 500; color: #374151; cursor: pointer;
-    }
+    .co-label { display: flex; flex-direction: column; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.55px; text-transform: uppercase; color: #374151; }
+    .co-checkbox { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 13px; font-weight: 500; color: #374151; cursor: pointer; }
     .co-confetti { position: fixed; inset: 0; pointer-events: none; }
     .co-success-card { max-width: 440px; text-align: center; padding: 36px 28px 30px; }
-    .co-check-circle {
-      width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 9999px;
-      background: #111111; color: #FFFFFF; font-size: 28px; font-weight: 900;
-      display: flex; align-items: center; justify-content: center;
-    }
+    .co-check-circle { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 9999px; background: #111111; color: #FFFFFF; font-size: 28px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
     .co-success-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
-    .co-btn-dark-pill {
-      padding: 11px 22px; border-radius: 9999px; background: #171717;
-      color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none;
-    }
-    .co-btn-light-pill {
-      padding: 11px 22px; border-radius: 9999px; background: #FFFFFF;
-      color: #171717; border: 1px solid #D4D4D4; font-size: 13px; font-weight: 600; text-decoration: none;
-    }
-
-    /* 5-Column Footer */
-    .co-footer {
-      flex-shrink: 0;
-      background: #1B1B1B; color: #A3A3A3; border-top: 1px solid #262626;
-      margin-top: 96px; padding: 56px 24px 32px;
-    }
+    .co-btn-dark-pill { padding: 11px 22px; border-radius: 9999px; background: #171717; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none; }
+    .co-btn-light-pill { padding: 11px 22px; border-radius: 9999px; background: #FFFFFF; color: #171717; border: 1px solid #D4D4D4; font-size: 13px; font-weight: 600; text-decoration: none; }
+    .co-footer { flex-shrink: 0; background: #1B1B1B; color: #A3A3A3; border-top: 1px solid #262626; margin-top: 96px; padding: 56px 24px 32px; }
     .co-footer-inner { max-width: 1280px; margin: 0 auto; }
     .co-footer-brand { text-align: center; padding-bottom: 40px; }
-    .co-footer-brand a {
-      color: #FFFFFF; font-size: 24px; font-weight: 800;
-      letter-spacing: 0.12em; text-decoration: none; text-transform: uppercase;
-    }
-    .co-footer-grid {
-      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 32px;
-      padding-bottom: 48px; border-bottom: 1px solid #262626;
-    }
-    .co-footer-grid h4 {
-      color: #FFFFFF; font-size: 11px; font-weight: 700;
-      letter-spacing: 0.6px; text-transform: uppercase; margin: 0 0 14px;
-    }
+    .co-footer-brand a { color: #FFFFFF; font-size: 24px; font-weight: 800; letter-spacing: 0.12em; text-decoration: none; text-transform: uppercase; }
+    .co-footer-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 32px; padding-bottom: 48px; border-bottom: 1px solid #262626; }
+    .co-footer-grid h4 { color: #FFFFFF; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; margin: 0 0 14px; }
     .co-footer-grid ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
     .co-footer-grid a { color: #A3A3A3; font-size: 12px; text-decoration: none; }
     .co-footer-grid a:hover { color: #FFC700; }
     .co-footer-copy { text-align: center; padding-top: 24px; font-size: 12px; color: #737373; }
-
-    @media (max-width: 980px) {
-      .co-grid { grid-template-columns: 1fr; }
-      .co-side-card { position: static; }
-      .co-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (max-width: 640px) {
-      .co-modal-grid, .co-trust-grid { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 980px) { .co-grid { grid-template-columns: 1fr; } .co-side-card { position: static; } .co-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .co-modal-grid, .co-trust-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body
@@ -339,6 +109,11 @@
   data-toast-success="<%= typeof message !== 'undefined' && message ? message : '' %>"
 >
   <%- include('../partials/userHeader') %>
+
+  <%
+    const expectedDeliveryDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const walletBalance = typeof user !== 'undefined' && user && typeof user.storeCredit === 'number' ? user.storeCredit : 0;
+  %>
 
   <main class="co-shell">
     <div class="co-top-bar">
@@ -355,7 +130,6 @@
     </div>
 
     <div class="co-grid">
-      <!-- LEFT 3-STAGE CARD -->
       <div class="co-card">
         <div class="co-stepper" role="tablist" aria-label="Checkout stages">
           <button type="button" class="co-step is-active" data-step-btn="1" onclick="goToStep(1)">
@@ -375,7 +149,6 @@
         </div>
 
         <div class="co-body">
-          <!-- STAGE 1: PERSONAL / ADDRESS -->
           <section class="co-stage is-active" data-stage="1">
             <div class="co-head">
               <h1 class="co-kicker">SELECT A SAVED ADDRESS</h1>
@@ -421,10 +194,36 @@
             </div>
           </section>
 
-          <!-- STAGE 2: BILLING & PAYMENT -->
           <section class="co-stage" data-stage="2">
             <div class="co-head">
-              <h2 class="co-kicker">SELECT PAYMENT METHOD</h2>
+              <h2 class="co-kicker">STORE CREDIT (OPTIONAL SPLIT PAYMENT)</h2>
+            </div>
+
+            <label class="co-pay-card <%= walletBalance <= 0 ? 'is-disabled' : '' %>" id="storeCreditCard">
+              <div style="display:flex;gap:14px;align-items:flex-start;">
+                <input
+                  type="checkbox"
+                  id="useStoreCreditCheckbox"
+                  <%= walletBalance <= 0 ? 'disabled' : '' %>
+                  onchange="syncPaymentUI()"
+                />
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <strong>Apply Store Credit / Wallet</strong>
+                    <span class="co-bal-pill" id="walletBalancePill">₹<%= walletBalance.toFixed(2) %> BALANCE</span>
+                  </div>
+                  <div class="co-pay-desc" id="walletBalanceDesc">
+                    <%= walletBalance > 0
+                      ? 'Tick to apply store credit first; pay any remaining balance via UPI/Razorpay or COD.'
+                      : 'No store credit available on this account.' %>
+                  </div>
+                </div>
+              </div>
+              <span class="co-pill-btn" id="creditAppliedBadge" style="display:none;">-₹0</span>
+            </label>
+
+            <div class="co-head" style="margin-top:16px;">
+              <h2 class="co-kicker">REMAINING BALANCE PAYMENT METHOD</h2>
             </div>
 
             <label class="co-pay-card is-selected">
@@ -435,7 +234,7 @@
                     <strong>UPI / Razorpay Secure (UPI, Cards, NetBanking)</strong>
                     <span class="co-default-pill">RECOMMENDED</span>
                   </div>
-                  <div class="co-pay-desc">Pay instantly using Google Pay, PhonePe, Paytm, Cards, or NetBanking (Test Mode).</div>
+                  <div class="co-pay-desc">Pay the full amount or remaining balance using Google Pay, PhonePe, Paytm, Cards, or NetBanking.</div>
                   <div class="co-rails">
                     <span>UPI / QR</span><span>Visa</span><span>Mastercard</span><span>RuPay</span><span>NetBanking</span>
                   </div>
@@ -444,34 +243,12 @@
               <span class="co-pill-btn co-pay-badge">Selected</span>
             </label>
 
-            <% const walletBalance = typeof user !== 'undefined' && user && typeof user.storeCredit === 'number' ? user.storeCredit : 0; %>
-            <label class="co-pay-card <%= walletBalance < pricing.payableAmount ? 'is-disabled' : '' %>">
-              <div style="display:flex;gap:14px;align-items:flex-start;">
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="WALLET"
-                  <%= walletBalance < pricing.payableAmount ? 'disabled' : '' %>
-                  onchange="syncPaymentUI()"
-                />
-                <div>
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <strong>Store Credit / Wallet</strong>
-                    <span class="co-bal-pill" id="walletBalancePill">₹<%= walletBalance.toFixed(2) %> BALANCE</span>
-                  </div>
-                  <div class="co-pay-desc" id="walletBalanceDesc">
-                    Available Balance: ₹<%= walletBalance.toFixed(2) %><%= walletBalance < pricing.payableAmount ? ' (Insufficient balance for this order).' : '.' %>
-                  </div>
-                </div>
-              </div>
-            </label>
-
             <label class="co-pay-card">
               <div style="display:flex;gap:14px;align-items:flex-start;">
                 <input type="radio" name="paymentMethod" value="COD" onchange="syncPaymentUI()" />
                 <div>
                   <strong>Cash on Delivery (COD)</strong>
-                  <div class="co-pay-desc">Pay with cash upon delivery of your footwear. Stock reserves immediately.</div>
+                  <div class="co-pay-desc">Pay the full amount or remaining balance in cash upon delivery.</div>
                 </div>
               </div>
               <span class="co-pill-btn co-pay-badge" style="display:none;">Selected</span>
@@ -479,11 +256,10 @@
 
             <div class="co-trust-grid">
               <div class="co-trust-card">✓ 100% Original StrideX Products Guaranteed</div>
-              <div class="co-trust-card">✓ Free Delivery on Orders Above ₹1,999</div>
+              <div class="co-trust-card">✓ Expected Delivery: <%= expectedDeliveryDate.toLocaleDateString('en-IN') %> (1 Week)</div>
             </div>
           </section>
 
-          <!-- STAGE 3: CONFIRMATION -->
           <section class="co-stage" data-stage="3">
             <div class="co-head">
               <h2 class="co-kicker">REVIEW &amp; CONFIRM ORDER</h2>
@@ -507,11 +283,16 @@
             <div class="co-confirm-box">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
                 <div>
-                  <div class="co-kicker" style="margin-bottom:4px;">PAYMENT METHOD</div>
+                  <div class="co-kicker" style="margin-bottom:4px;">PAYMENT BREAKDOWN</div>
                   <strong id="confirmPaymentText" style="font-size:14px;color:#111827;">UPI / Razorpay Secure</strong>
                 </div>
                 <button type="button" class="co-pill-btn" onclick="goToStep(2)">Change</button>
               </div>
+            </div>
+
+            <div class="co-confirm-box">
+              <div class="co-kicker" style="margin-bottom:4px;">EXPECTED DELIVERY (1 WEEK)</div>
+              <strong style="font-size:14px;color:#111827;"><%= expectedDeliveryDate.toLocaleDateString('en-IN') %></strong>
             </div>
 
             <div class="co-trust-grid">
@@ -522,7 +303,6 @@
         </div>
       </div>
 
-      <!-- RIGHT SIDEBAR -->
       <aside class="co-side-card">
         <div class="co-side-head">
           <span id="sideCardTitle">CART DETAILS</span>
@@ -530,7 +310,6 @@
         </div>
 
         <div class="co-side-body">
-          <!-- Stage 1 Items -->
           <div id="stage1ItemsSection">
             <div class="co-tbl-head">
               <span>PRODUCT</span>
@@ -553,7 +332,6 @@
             <% }) %>
           </div>
 
-          <!-- BILL DETAILS (Stage 2 & Stage 3) -->
           <div id="billDetailsSection" style="display:none;">
             <div class="co-bill-row">
               <span>Cart Total</span>
@@ -586,7 +364,11 @@
               <strong id="billHandling">₹<%= Number(pricing.handlingFee ?? 29).toLocaleString('en-IN') %></strong>
             </div>
 
-            <!-- Coupon input ONLY on Stage 2 (Billing & Payment) -->
+            <div class="co-bill-row" id="storeCreditRow" style="display:none;">
+              <span>Store Credit Applied</span>
+              <strong id="billStoreCredit" class="co-saved-val">-₹0</strong>
+            </div>
+
             <div class="co-coupon-box" id="stage2CouponBox">
               <label for="couponInput" class="co-label">COUPON CODE</label>
               <div style="display:flex;gap:8px;margin-top:8px;">
@@ -603,7 +385,7 @@
             </div>
 
             <div class="co-bill-total">
-              <span>Total Payable</span>
+              <span id="billTotalLabel">Total Payable</span>
               <span id="billPayable">₹<%= Number(pricing.payableAmount || 0).toLocaleString('en-IN') %></span>
             </div>
           </div>
@@ -617,7 +399,6 @@
     </div>
   </main>
 
-  <!-- ADD NEW ADDRESS POPUP MODAL -->
   <div id="addAddressModal" class="co-backdrop" aria-hidden="true" onclick="if(event.target===this) closeAddressModal()">
     <div class="co-modal-card" role="dialog" aria-modal="true" aria-labelledby="addAddrTitle">
       <h2 id="addAddrTitle" style="margin:0 0 20px;font-size:22px;font-weight:800;color:#111827;">Add New Address</h2>
@@ -625,53 +406,26 @@
 
       <form id="newAddressModalForm" onsubmit="saveAddressFromModal(event)">
         <div class="co-modal-grid">
-          <label class="co-label">
-            FULL NAME
-            <input type="text" id="modalFullName" class="co-input" placeholder="e.g. Ajithesh KS" required />
-          </label>
-          <label class="co-label">
-            PHONE NUMBER
-            <input type="tel" id="modalPhone" class="co-input" placeholder="10-digit mobile number" required />
-          </label>
-          <label class="co-label co-span-2">
-            STREET / HOUSE / AREA
-            <input type="text" id="modalStreet" class="co-input" placeholder="House No., Street, Landmark" required />
-          </label>
-          <label class="co-label">
-            CITY
-            <input type="text" id="modalCity" class="co-input" placeholder="e.g. Kochi" required />
-          </label>
-          <label class="co-label">
-            STATE
-            <input type="text" id="modalState" class="co-input" placeholder="e.g. Kerala" required />
-          </label>
-          <label class="co-label co-span-2">
-            PIN CODE
-            <input type="text" id="modalPincode" class="co-input" maxlength="6" placeholder="6-digit PIN code (e.g. 682304)" required />
-          </label>
+          <label class="co-label">FULL NAME<input type="text" id="modalFullName" class="co-input" required /></label>
+          <label class="co-label">PHONE NUMBER<input type="tel" id="modalPhone" class="co-input" required /></label>
+          <label class="co-label co-span-2">STREET / HOUSE / AREA<input type="text" id="modalStreet" class="co-input" required /></label>
+          <label class="co-label">CITY<input type="text" id="modalCity" class="co-input" required /></label>
+          <label class="co-label">STATE<input type="text" id="modalState" class="co-input" required /></label>
+          <label class="co-label co-span-2">PIN CODE<input type="text" id="modalPincode" class="co-input" maxlength="6" required /></label>
         </div>
-
-        <label class="co-checkbox">
-          <input type="checkbox" id="modalAddToAddresses" checked />
-          <span>Add this address to addresses</span>
-        </label>
-
-        <button type="submit" id="saveAddressModalBtn" class="co-black-btn" style="margin-top:20px;">
-          <span>SAVE ADDRESS</span>
-          <span aria-hidden="true">→</span>
-        </button>
+        <label class="co-checkbox"><input type="checkbox" id="modalAddToAddresses" checked /><span>Add this address to addresses</span></label>
+        <button type="submit" id="saveAddressModalBtn" class="co-black-btn" style="margin-top:20px;"><span>SAVE ADDRESS</span><span aria-hidden="true">→</span></button>
       </form>
     </div>
   </div>
 
-  <!-- PARTY-POPPER SUCCESS MODAL -->
   <div id="orderSuccessModal" class="co-backdrop" aria-hidden="true">
     <canvas id="confettiCanvas" class="co-confetti"></canvas>
     <div class="co-modal-card co-success-card" role="dialog" aria-modal="true" aria-labelledby="coSuccessTitle">
       <button type="button" class="co-modal-close" aria-label="Close modal" onclick="closeOrderModal()">&times;</button>
       <div class="co-check-circle">✓</div>
       <h2 id="coSuccessTitle" style="margin:0 0 6px;font-size:26px;font-weight:800;color:#171717;">Order placed successfully!</h2>
-      <p id="coSuccessSub" style="margin:0;font-size:13px;color:#6B7280;">Order saved to your account history.</p>
+      <p id="coSuccessSub" style="margin:0;font-size:13px;color:#6B7280;">Expected delivery: <%= expectedDeliveryDate.toLocaleDateString('en-IN') %></p>
       <div class="co-success-actions">
         <a href="/" class="co-btn-dark-pill">Go to Homepage</a>
         <a id="coSuccessDetailsLink" href="/orders" class="co-btn-light-pill">Check Order Details</a>
@@ -679,55 +433,15 @@
     </div>
   </div>
 
-  <!-- 5-COLUMN DARK FOOTER -->
   <footer class="co-footer">
     <div class="co-footer-inner">
       <div class="co-footer-brand"><a href="/">STRIDEX</a></div>
       <div class="co-footer-grid">
-        <div>
-          <h4>PRODUCTS</h4>
-          <ul>
-            <li><a href="/shop?category=running">Running Shoes</a></li>
-            <li><a href="/shop?category=lifestyle">Lifestyle Sneakers</a></li>
-            <li><a href="/shop?category=training">Training Footwear</a></li>
-            <li><a href="/shop?sort=newest">New Arrivals</a></li>
-          </ul>
-        </div>
-        <div>
-          <h4>LEGAL PAGES</h4>
-          <ul>
-            <li><a href="/privacy">Privacy Policy</a></li>
-            <li><a href="/terms">Terms of Service</a></li>
-            <li><a href="/returns-policy">Return Policy</a></li>
-            <li><a href="/cookies">Cookie Settings</a></li>
-          </ul>
-        </div>
-        <div>
-          <h4>CATEGORIES</h4>
-          <ul>
-            <li><a href="/shop?gender=men">Men</a></li>
-            <li><a href="/shop?gender=women">Women</a></li>
-            <li><a href="/shop?gender=unisex">Unisex Drops</a></li>
-            <li><a href="/shop?drop=limited">Limited Edition</a></li>
-          </ul>
-        </div>
-        <div>
-          <h4>COLLECTIONS</h4>
-          <ul>
-            <li><a href="/shop?collection=aero-swift">Aero Swift</a></li>
-            <li><a href="/shop?collection=varsity">Casual Varsity</a></li>
-            <li><a href="/shop?collection=ultra-cold">Ultra Cold</a></li>
-          </ul>
-        </div>
-        <div>
-          <h4>SUPPORT &amp; CONTACT</h4>
-          <ul>
-            <li><a href="/support">Help Center</a></li>
-            <li><a href="/orders">Order History</a></li>
-            <li><a href="/size-guide">Size Guide</a></li>
-            <li><a href="mailto:support@stridex.in">support@stridex.in</a></li>
-          </ul>
-        </div>
+        <div><h4>PRODUCTS</h4><ul><li><a href="/shop?category=running">Running Shoes</a></li><li><a href="/shop?category=lifestyle">Lifestyle Sneakers</a></li><li><a href="/shop?category=training">Training Footwear</a></li><li><a href="/shop?sort=newest">New Arrivals</a></li></ul></div>
+        <div><h4>LEGAL PAGES</h4><ul><li><a href="/privacy">Privacy Policy</a></li><li><a href="/terms">Terms of Service</a></li><li><a href="/returns-policy">Return Policy</a></li><li><a href="/cookies">Cookie Settings</a></li></ul></div>
+        <div><h4>CATEGORIES</h4><ul><li><a href="/shop?gender=men">Men</a></li><li><a href="/shop?gender=women">Women</a></li><li><a href="/shop?gender=unisex">Unisex Drops</a></li><li><a href="/shop?drop=limited">Limited Edition</a></li></ul></div>
+        <div><h4>COLLECTIONS</h4><ul><li><a href="/shop?collection=aero-swift">Aero Swift</a></li><li><a href="/shop?collection=varsity">Casual Varsity</a></li><li><a href="/shop?collection=ultra-cold">Ultra Cold</a></li></ul></div>
+        <div><h4>SUPPORT &amp; CONTACT</h4><ul><li><a href="/support">Help Center</a></li><li><a href="/orders">Order History</a></li><li><a href="/size-guide">Size Guide</a></li><li><a href="mailto:support@stridex.in">support@stridex.in</a></li></ul></div>
       </div>
       <div class="co-footer-copy">Copyright &copy; 2026 StrideX. All rights reserved.</div>
     </div>
@@ -735,6 +449,7 @@
 
   <script>
     const RAZORPAY_KEY_ID = <%- JSON.stringify(razorpayKeyId || '') %>;
+    const EXPECTED_DELIVERY_TEXT = <%- JSON.stringify(expectedDeliveryDate.toLocaleDateString('en-IN')) %>;
     let currentWalletBalance = <%= Number(walletBalance || 0) %>;
     let currentPayableAmount = <%= Number(pricing.payableAmount || 0) %>;
     let currentStep = 1;
@@ -748,18 +463,14 @@
     function goToStep(step) {
       if (step < 1 || step > 3) return;
       if (step > currentStep && !validateStep(currentStep)) return;
-
       currentStep = step;
-      document.querySelectorAll('.co-stage').forEach((s) => {
-        s.classList.toggle('is-active', Number(s.dataset.stage) === currentStep);
-      });
+      document.querySelectorAll('.co-stage').forEach((s) => s.classList.toggle('is-active', Number(s.dataset.stage) === currentStep));
       document.querySelectorAll('[data-step-btn]').forEach((btn) => {
         const n = Number(btn.dataset.stepBtn);
         btn.classList.toggle('is-active', n === currentStep);
         btn.classList.toggle('is-done', n < currentStep);
         btn.querySelector('.co-step__badge').textContent = n < currentStep ? '✓' : String(n);
       });
-
       const sep = document.getElementById('crumbStepSep');
       const label = document.getElementById('crumbStepLabel');
       const backBtn = document.getElementById('topBackBtn');
@@ -767,32 +478,16 @@
       const billSec = document.getElementById('billDetailsSection');
       const sideTitle = document.getElementById('sideCardTitle');
       const couponBox = document.getElementById('stage2CouponBox');
-
       if (currentStep === 1) {
-        sep.style.display = 'none';
-        label.textContent = '';
-        backBtn.textContent = '‹ Back to Cart';
-        itemsSec.style.display = 'block';
-        billSec.style.display = 'none';
-        sideTitle.textContent = 'CART DETAILS';
+        sep.style.display = 'none'; label.textContent = ''; backBtn.textContent = '‹ Back to Cart';
+        itemsSec.style.display = 'block'; billSec.style.display = 'none'; sideTitle.textContent = 'CART DETAILS';
       } else if (currentStep === 2) {
-        sep.style.display = 'inline';
-        label.textContent = 'BILLING & PAYMENT';
-        backBtn.textContent = '← Return to shipping address';
-        itemsSec.style.display = 'none';
-        billSec.style.display = 'block';
-        couponBox.style.display = 'block';
-        sideTitle.textContent = 'BILL DETAILS';
+        sep.style.display = 'inline'; label.textContent = 'BILLING & PAYMENT'; backBtn.textContent = '← Return to shipping address';
+        itemsSec.style.display = 'none'; billSec.style.display = 'block'; couponBox.style.display = 'block'; sideTitle.textContent = 'BILL DETAILS';
       } else {
-        sep.style.display = 'inline';
-        label.textContent = 'CONFIRMATION';
-        backBtn.textContent = '← Return to billing & payment';
-        itemsSec.style.display = 'none';
-        billSec.style.display = 'block';
-        couponBox.style.display = 'none';
-        sideTitle.textContent = 'Details';
+        sep.style.display = 'inline'; label.textContent = 'CONFIRMATION'; backBtn.textContent = '← Return to billing & payment';
+        itemsSec.style.display = 'none'; billSec.style.display = 'block'; couponBox.style.display = 'none'; sideTitle.textContent = 'Details';
       }
-
       updateConfirmationPreview();
       syncSidebarButtonLabel();
     }
@@ -801,13 +496,22 @@
       return document.querySelector('input[name="paymentMethod"]:checked')?.value || 'RAZORPAY';
     }
 
+    function getSplitAmounts() {
+      const checkbox = document.getElementById('useStoreCreditCheckbox');
+      const useCredit = Boolean(checkbox && !checkbox.disabled && checkbox.checked);
+      const creditApplied = useCredit ? Math.min(currentWalletBalance, currentPayableAmount) : 0;
+      const remaining = Math.max(0, Math.round((currentPayableAmount - creditApplied) * 100) / 100);
+      return { useCredit, creditApplied, remaining };
+    }
+
     function syncSidebarButtonLabel() {
       const btn = document.getElementById('sidebarActionBtn');
+      const { remaining } = getSplitAmounts();
       const method = getSelectedPaymentMethod();
       let text = 'PROCEED TO NEXT STEP';
       if (currentStep === 2) text = 'PROCEED TO PAY';
       if (currentStep === 3) {
-        text = method === 'RAZORPAY' ? 'CONFIRM & PAY' : 'PLACE ORDER';
+        text = remaining === 0 ? 'PLACE ORDER (STORE CREDIT)' : method === 'RAZORPAY' ? 'CONFIRM & PAY' : 'PLACE ORDER (COD)';
       }
       btn.innerHTML = `<span>${text}</span><span aria-hidden="true">→</span>`;
     }
@@ -825,15 +529,13 @@
 
     function openAddressModal() {
       const modal = document.getElementById('addAddressModal');
-      modal.classList.add('is-open');
-      modal.setAttribute('aria-hidden', 'false');
+      modal.classList.add('is-open'); modal.setAttribute('aria-hidden', 'false');
       document.getElementById('modalFullName').focus();
     }
 
     function closeAddressModal() {
       const modal = document.getElementById('addAddressModal');
-      modal.classList.remove('is-open');
-      modal.setAttribute('aria-hidden', 'true');
+      modal.classList.remove('is-open'); modal.setAttribute('aria-hidden', 'true');
     }
 
     function escapeHtml(str) {
@@ -844,7 +546,6 @@
       const list = document.getElementById('savedAddressList');
       list.querySelector('p')?.remove();
       if (selectIt) list.querySelectorAll('input[name="savedAddressChoice"]').forEach((r) => { r.checked = false; });
-
       const label = document.createElement('label');
       label.className = `co-addr-card ${selectIt ? 'is-selected' : ''}`;
       label.innerHTML = `
@@ -874,24 +575,15 @@
         pincode: document.getElementById('modalPincode').value.trim()
       };
       const addToAddresses = document.getElementById('modalAddToAddresses').checked;
-
       if (!/^\d{6}$/.test(payload.pincode)) return window.showToast('Please enter a valid 6-digit PIN code.', 'error');
       if (payload.phone.replace(/\D/g, '').length < 10) return window.showToast('Please enter a valid 10-digit phone number.', 'error');
-
       const btn = document.getElementById('saveAddressModalBtn');
       btn.disabled = true;
       try {
         if (addToAddresses) {
-          const res = await fetch('/addresses/add', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ ...payload, isDefault: false })
-          });
+          const res = await fetch('/addresses/add', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ ...payload, isDefault: false }) });
           const data = await res.json().catch(() => ({}));
-          if (!res.ok || data.success === false) {
-            btn.disabled = false;
-            return window.showToast(data.message || 'Could not save address.', 'error');
-          }
+          if (!res.ok || data.success === false) { btn.disabled = false; return window.showToast(data.message || 'Could not save address.', 'error'); }
           appendSavedAddressCard(data.address || { ...payload, _id: data._id || `tmp-${Date.now()}` }, true);
           tempAddress = null;
           window.showToast('Address added to your addresses.', 'success');
@@ -928,34 +620,43 @@
     }
 
     function syncWalletUI() {
+      const { useCredit, creditApplied, remaining } = getSplitAmounts();
       const pill = document.getElementById('walletBalancePill');
       const desc = document.getElementById('walletBalanceDesc');
-      const walletRadio = document.querySelector('input[name="paymentMethod"][value="WALLET"]');
-      const walletCard = walletRadio?.closest('.co-pay-card');
-      const enough = currentWalletBalance >= currentPayableAmount;
+      const card = document.getElementById('storeCreditCard');
+      const badge = document.getElementById('creditAppliedBadge');
+      const row = document.getElementById('storeCreditRow');
+      const creditEl = document.getElementById('billStoreCredit');
+      const payableEl = document.getElementById('billPayable');
+      const labelEl = document.getElementById('billTotalLabel');
 
       if (pill) pill.textContent = `₹${currentWalletBalance.toFixed(2)} BALANCE`;
+      if (card) card.classList.toggle('is-selected', useCredit);
+      if (badge) {
+        badge.style.display = creditApplied > 0 ? 'inline-flex' : 'none';
+        badge.textContent = `-₹${creditApplied.toLocaleString('en-IN')}`;
+      }
       if (desc) {
-        desc.textContent = `Available Balance: ₹${currentWalletBalance.toFixed(2)}${enough ? '.' : ' (Insufficient balance for this order.)'}`;
+        desc.textContent =
+          currentWalletBalance <= 0
+            ? 'No store credit available on this account.'
+            : useCredit
+              ? `Applying ₹${creditApplied.toLocaleString('en-IN')} • Remaining via selected method: ₹${remaining.toLocaleString('en-IN')}`
+              : 'Tick to apply store credit first; pay any remaining balance via UPI/Razorpay or COD.';
       }
-      if (walletRadio) {
-        walletRadio.disabled = !enough;
-        if (!enough && walletRadio.checked) {
-          walletRadio.checked = false;
-          const rzpRadio = document.querySelector('input[name="paymentMethod"][value="RAZORPAY"]');
-          if (rzpRadio) rzpRadio.checked = true;
-        }
-      }
-      if (walletCard) walletCard.classList.toggle('is-disabled', !enough);
+      if (row) row.style.display = creditApplied > 0 ? 'flex' : 'none';
+      if (creditEl) creditEl.textContent = `-₹${creditApplied.toLocaleString('en-IN')}`;
+      if (labelEl) labelEl.textContent = creditApplied > 0 ? 'Remaining Payable' : 'Total Payable';
+      if (payableEl) payableEl.textContent = `₹${remaining.toLocaleString('en-IN')}`;
     }
 
     function syncPaymentUI() {
       syncWalletUI();
-      document.querySelectorAll('.co-pay-card').forEach((card) => {
-        const radio = card.querySelector('input[type="radio"]');
-        const active = Boolean(radio && radio.checked);
-        card.classList.toggle('is-selected', active);
-        const badge = card.querySelector('.co-pay-badge');
+      document.querySelectorAll('input[name="paymentMethod"]').forEach((radio) => {
+        const card = radio.closest('.co-pay-card');
+        const active = Boolean(radio.checked);
+        card?.classList.toggle('is-selected', active);
+        const badge = card?.querySelector('.co-pay-badge');
         if (badge) badge.style.display = active ? 'inline-flex' : 'none';
       });
       syncSidebarButtonLabel();
@@ -966,10 +667,8 @@
       const defEl = document.getElementById('confirmAddrDefault');
       const lineEl = document.getElementById('confirmAddrLine');
       const phoneEl = document.getElementById('confirmAddrPhone');
-
       if (tempAddress) {
-        nameEl.textContent = tempAddress.fullName;
-        defEl.style.display = 'none';
+        nameEl.textContent = tempAddress.fullName; defEl.style.display = 'none';
         lineEl.textContent = `${tempAddress.street}, ${tempAddress.city}, ${tempAddress.state} - ${tempAddress.pincode}, India`;
         phoneEl.textContent = `📞 ${tempAddress.phone}`;
       } else {
@@ -983,20 +682,25 @@
         }
       }
 
+      const { creditApplied, remaining } = getSplitAmounts();
       const method = getSelectedPaymentMethod();
-      document.getElementById('confirmPaymentText').textContent =
+      const methodLabel =
         method === 'RAZORPAY'
           ? 'UPI / Razorpay Secure (UPI, Cards, NetBanking)'
-          : method === 'WALLET'
-            ? 'Store Credit / Wallet'
-            : 'Cash on Delivery (COD)';
+          : 'Cash on Delivery (COD)';
+
+      document.getElementById('confirmPaymentText').textContent =
+        creditApplied > 0 && remaining > 0
+          ? `Store Credit (₹${creditApplied.toLocaleString('en-IN')}) + ${methodLabel} (₹${remaining.toLocaleString('en-IN')})`
+          : creditApplied > 0 && remaining === 0
+            ? `Store Credit / Wallet (₹${creditApplied.toLocaleString('en-IN')})`
+            : methodLabel;
     }
 
     function renderBill(p) {
       const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
       document.getElementById('billSubtotal').textContent = fmt(p.subtotal);
       document.getElementById('billItemSavings').textContent = '-' + fmt(p.productSavings);
-
       const couponDiscount = Number(p.discount || 0);
       const couponRow = document.getElementById('couponDiscountRow');
       const couponTag = document.getElementById('billCouponTag');
@@ -1008,15 +712,12 @@
       } else {
         couponRow.style.display = 'none';
       }
-
       const shipCharge = Number(p.shippingCharge || 0);
       const shipEl = document.getElementById('billShipping');
       shipEl.textContent = shipCharge === 0 ? 'FREE' : fmt(shipCharge);
       shipEl.className = shipCharge === 0 ? 'co-free-badge' : '';
-
       document.getElementById('billHandling').textContent = fmt(p.handlingFee ?? 29);
       currentPayableAmount = Number(p.payableAmount || 0);
-      document.getElementById('billPayable').textContent = fmt(currentPayableAmount);
       syncPaymentUI();
     }
 
@@ -1024,11 +725,7 @@
       const couponCode = document.getElementById('couponInput').value.trim();
       if (!couponCode) return window.showToast('Enter a coupon code first.', 'warning');
       try {
-        const res = await fetch('/checkout/apply-coupon', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ couponCode })
-        });
+        const res = await fetch('/checkout/apply-coupon', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ couponCode }) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) return window.showToast(data.message || 'Could not apply coupon.', 'error');
         renderBill(data.pricing);
@@ -1047,30 +744,27 @@
       if (!validateStep(1)) return goToStep(1);
       const addrPayload = getAddressPayload();
       const paymentMethod = getSelectedPaymentMethod();
+      const { useCredit, creditApplied } = getSplitAmounts();
       const couponCode = document.getElementById('couponInput').value.trim();
       const btn = document.getElementById('sidebarActionBtn');
       btn.disabled = true;
-
       try {
         const res = await fetch('/checkout/place-order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ ...addrPayload, paymentMethod, couponCode })
+          body: JSON.stringify({ ...addrPayload, paymentMethod, couponCode, useStoreCredit: useCredit })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) {
-          btn.disabled = false;
-          return window.showToast(data.message || 'Could not place order.', 'error');
-        }
+        if (!res.ok || !data.success) { btn.disabled = false; return window.showToast(data.message || 'Could not place order.', 'error'); }
 
-        if (data.paymentMethod === 'WALLET') {
-          currentWalletBalance = Math.max(0, currentWalletBalance - currentPayableAmount);
-          syncWalletUI();
-          openOrderModal(data);
-          return;
+        if (typeof data.walletBalance === 'number') {
+          currentWalletBalance = data.walletBalance;
+        } else if (creditApplied > 0) {
+          currentWalletBalance = Math.max(0, currentWalletBalance - creditApplied);
         }
+        syncWalletUI();
 
-        if (data.paymentMethod !== 'RAZORPAY') {
+        if (data.paymentMethod !== 'RAZORPAY' || Number(data.remainingPayable || 0) === 0) {
           openOrderModal(data);
           return;
         }
@@ -1084,38 +778,21 @@
           order_id: data.razorpayOrderId,
           prefill: data.customer,
           handler: async function (response) {
-            const vRes = await fetch('/checkout/razorpay/verify', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-              body: JSON.stringify({
-                orderId: data.orderId,
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature
-              })
-            });
+            const vRes = await fetch('/checkout/razorpay/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ orderId: data.orderId, razorpay_order_id: response.razorpay_order_id, razorpay_payment_id: response.razorpay_payment_id, razorpay_signature: response.razorpay_signature }) });
             const vData = await vRes.json().catch(() => ({}));
             if (vRes.ok && vData.success) openOrderModal({ ...data, orderNumber: vData.orderNumber || data.orderNumber });
             else window.location.href = vData.redirectUrl || `/checkout/failed/${data.orderId}`;
           },
           modal: {
             ondismiss: async function () {
-              const fRes = await fetch('/checkout/razorpay/failed', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ orderId: data.orderId, razorpayOrderId: data.razorpayOrderId, reason: 'Checkout modal closed' })
-              });
+              const fRes = await fetch('/checkout/razorpay/failed', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ orderId: data.orderId, razorpayOrderId: data.razorpayOrderId, reason: 'Checkout modal closed' }) });
               const fData = await fRes.json().catch(() => ({}));
               window.location.href = fData.redirectUrl || `/checkout/failed/${data.orderId}`;
             }
           }
         });
         rzp.on('payment.failed', async function (event) {
-          const fRes = await fetch('/checkout/razorpay/failed', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ orderId: data.orderId, razorpayOrderId: data.razorpayOrderId, reason: event?.error?.description || 'Payment failed' })
-          });
+          const fRes = await fetch('/checkout/razorpay/failed', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ orderId: data.orderId, razorpayOrderId: data.razorpayOrderId, reason: event?.error?.description || 'Payment failed' }) });
           const fData = await fRes.json().catch(() => ({}));
           window.location.href = fData.redirectUrl || `/checkout/failed/${data.orderId}`;
         });
@@ -1130,45 +807,35 @@
     function openOrderModal(data) {
       const backdrop = document.getElementById('orderSuccessModal');
       document.getElementById('coSuccessDetailsLink').href = `/checkout/success/${data.orderId}`;
-      document.getElementById('coSuccessSub').textContent = `Order #${data.orderNumber} is in your account history.`;
-      backdrop.classList.add('is-open');
-      backdrop.setAttribute('aria-hidden', 'false');
+      document.getElementById('coSuccessSub').textContent = `Order #${data.orderNumber} • Expected delivery: ${EXPECTED_DELIVERY_TEXT}`;
+      backdrop.classList.add('is-open'); backdrop.setAttribute('aria-hidden', 'false');
       launchPartyPopper();
     }
 
     function closeOrderModal() {
       const backdrop = document.getElementById('orderSuccessModal');
-      backdrop.classList.remove('is-open');
-      backdrop.setAttribute('aria-hidden', 'true');
+      backdrop.classList.remove('is-open'); backdrop.setAttribute('aria-hidden', 'true');
       window.location.href = '/orders';
     }
 
     function launchPartyPopper() {
       const canvas = document.getElementById('confettiCanvas');
       const ctx = canvas.getContext('2d');
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
       const colors = ['#FFC700', '#111111', '#10B981', '#EF4444', '#2563EB'];
       const particles = Array.from({ length: 130 }, () => ({
-        x: canvas.width * (0.3 + Math.random() * 0.4),
-        y: canvas.height * 0.42,
-        vx: (Math.random() - 0.5) * 15,
-        vy: -Math.random() * 14 - 4,
-        size: 6 + Math.random() * 6,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        rot: Math.random() * Math.PI,
-        vRot: (Math.random() - 0.5) * 0.25,
-        life: 95 + Math.random() * 45
+        x: canvas.width * (0.3 + Math.random() * 0.4), y: canvas.height * 0.42,
+        vx: (Math.random() - 0.5) * 15, vy: -Math.random() * 14 - 4,
+        size: 6 + Math.random() * 6, color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * Math.PI, vRot: (Math.random() - 0.5) * 0.25, life: 95 + Math.random() * 45
       }));
       let frame = 0;
       function tick() {
-        frame += 1;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        frame += 1; ctx.clearRect(0, 0, canvas.width, canvas.height);
         particles.forEach((p) => {
           p.x += p.vx; p.y += p.vy; p.vy += 0.34; p.vx *= 0.99; p.rot += p.vRot; p.life -= 1;
           ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.color;
-          ctx.globalAlpha = Math.max(0, p.life / 110);
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65); ctx.restore();
+          ctx.globalAlpha = Math.max(0, p.life / 110); ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65); ctx.restore();
         });
         if (frame < 145) requestAnimationFrame(tick);
       }

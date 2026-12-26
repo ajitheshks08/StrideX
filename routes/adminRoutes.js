@@ -1,6 +1,8 @@
 import express from 'express';
 import multer from 'multer';
 import * as adminController from '../controllers/adminController.js';
+import * as adminOrderController from '../controllers/adminOrderController.js';
+import * as adminCouponController from '../controllers/adminCouponController.js';
 import { isAdminLoggedIn } from '../middlewares/authMiddleware.js';
 import { authLimiter, otpLimiter } from '../middlewares/rateLimitMiddleware.js';
 import upload from '../middlewares/upload.js';
@@ -57,7 +59,7 @@ const handleUpload = (mw) => (req, res, next) => {
 // Admin Root Path (/admin)
 router.get('/', (req, res) => {
   if (req.session.admin && req.session.admin.role === 'admin') {
-    return res.redirect('/admin/users');
+    return res.redirect('/admin/dashboard');
   }
   return res.redirect('/admin/login');
 });
@@ -68,6 +70,11 @@ router.post('/login', authLimiter, adminController.postAdminLogin);
 router.get('/forgot-password', adminController.getAdminForgotPassword);
 router.post('/forgot-password', otpLimiter, adminController.postAdminForgotPassword);
 router.post('/reset-password', adminController.postAdminResetPassword);
+
+// Protected Admin Dashboard & Settings Routes
+router.get('/dashboard', isAdminLoggedIn, adminController.getDashboard);
+router.get('/settings', isAdminLoggedIn, adminController.getSettings);
+router.post('/settings', isAdminLoggedIn, adminController.postSettings);
 
 // Protected Admin User & Session Routes
 router.get('/users', isAdminLoggedIn, adminController.getUsersList);
@@ -111,10 +118,26 @@ router.post(
 router.patch(
   '/products/:id/variants/edit/:variantId',
   isAdminLoggedIn,
-   postEditVariant
+  handleUpload(upload.array('images', MAX_VARIANT_IMAGES)),
+  postEditVariant
 );
 router.patch('/products/:id/variants/:variantId/stock', isAdminLoggedIn, quickUpdateVariantStock);
 router.patch('/products/:id/variants/:variantId/toggle-status', isAdminLoggedIn, toggleVariantStatus);
 router.delete('/products/:id/variants/:variantId', isAdminLoggedIn, softDeleteVariant);
+
+// Admin Order & Return Management
+router.get('/orders', isAdminLoggedIn, adminOrderController.getAdminOrders);
+router.get('/orders/:orderId', isAdminLoggedIn, adminOrderController.getAdminOrderDetail);
+router.patch('/orders/:orderId/status', isAdminLoggedIn, adminOrderController.updateAdminOrderStatus);
+router.post('/orders/:orderId/status', isAdminLoggedIn, adminOrderController.updateAdminOrderStatus);
+router.patch('/orders/:orderId/return-review', isAdminLoggedIn, adminOrderController.reviewOrderReturn);
+router.post('/orders/:orderId/return-review', isAdminLoggedIn, adminOrderController.reviewOrderReturn);
+
+// Admin Coupons & Offers Management
+router.get('/coupons', isAdminLoggedIn, adminCouponController.getAdminCoupons);
+router.get('/coupons/new', isAdminLoggedIn, adminCouponController.getNewAdminCoupon);
+router.post('/coupons', isAdminLoggedIn, adminCouponController.createAdminCoupon);
+router.patch('/coupons/:id/toggle', isAdminLoggedIn, adminCouponController.toggleAdminCoupon);
+router.delete('/coupons/:id', isAdminLoggedIn, adminCouponController.deleteAdminCoupon);
 
 export default router;

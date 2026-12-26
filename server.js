@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import session from 'express-session';
+import methodOverride from 'method-override';
 import connectDB from './config/db.js';
 import passport from './config/passport.js';
 import Cart from './models/Cart.js';
@@ -28,9 +29,10 @@ app.set('views', path.join(__dirname, 'views'));
 // Static files FIRST (so 404/500 always get CSS)
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Body parsers & malformed JSON guard
+// Body parsers, method override & malformed JSON guard
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+app.use(methodOverride('_method'));
 app.use((err, req, res, next) => {
   if (err instanceof SyntaxError && err.status === HTTP_STATUS.BAD_REQUEST && 'body' in err) {
     const wantsJson =

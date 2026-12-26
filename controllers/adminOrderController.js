@@ -2,7 +2,8 @@ import mongoose from 'mongoose';
 import Order from '../models/Order.js';
 import Payment from '../models/Payment.js';
 import User from '../models/User.js';
-import { restoreOrderItemsStock } from './orderController.js';
+import { hydrateOrdersWithProducts, restoreOrderItemsStock } from './orderController.js';
+import { awardReferrerCreditOnDelivery } from './referralController.js';
 import {
   HTTP_STATUS,
   ORDER_ERRORS,
@@ -48,7 +49,63 @@ async function runWithOptionalTransaction(work) {
   }
 }
 
-// GET /admin/orders (Newest first, search, filter, sort, paginate)
+const normalizePaymentStatus = (status = '') =>
+  String(status).trim().toLowerCase().replace(/\s+/g, '_');
+
+const isRefundEligibleOrder = (order) => {
+  const normalizedStatus = normalizePaymentStatus(order.paymentStatus);
+  const eligibleStatuses = new Set([
+    normalizePaymentStatus(PAYMENT_STATUSES.PAID),
+    normalizePaymentStatus(PAYMENT_STATUSES.PARTIALLY_REFUNDED),
+    'paid',
+    'partially_refunded'
+  ]);
+  const method = String(order.paymentMethod || '').toUpperCase();
+  return eligibleStatuses.has(normalizedStatus) || method === 'WALLET';
+};
+
+async function creditStoreCreditForOrder({
+  order,
+  session,
+  sourceNote,
+  allowReturnCredit = false
+}) {
+  if (!allowReturnCredit && !isRefundEligibleOrder(order)) {
+    return 0;
+  }
+
+  const userId = order.userId?._id || order.userId;
+  if (!userId) throw new Error('MISSING_USER_ID');
+
+  const payable = Number(order.pricing?.payableAmount ?? order.pricing?.subtotal ?? 0);
+  const alreadyRefunded = Number(order.refundedAmount || 0);
+  const remainingRefund = Math.max(0, Math.round((payable - alreadyRefunded) * 100) / 100);
+
+  if (remainingRefund <= 0) {
+    return 0;
+  }
+
+  const sessionOpt = session ? { session } : {};
+  const updatedUser = await User.findByIdAndUpdate(
+    userId,
+    { $inc: { storeCredit: remainingRefund } },
+    { new: true, ...sessionOpt }
+  );
+  if (!updatedUser) throw new Error('USER_NOT_FOUND');
+
+  order.refundedAmount = alreadyRefunded + remainingRefund;
+  order.paymentStatus = PAYMENT_STATUSES.REFUNDED;
+  order.returnRequest.refundTransferred = true;
+  order.returnRequest.refundTransferredAt = new Date();
+  order.markModified('returnRequest');
+  order.statusHistory.push({
+    status: order.orderStatus,
+    note: `${sourceNote}: ₹${remainingRefund.toLocaleString('en-IN')} credited to store credit`
+  });
+
+  return remainingRefund;
+}
+
 export const getAdminOrders = async (req, res) => {
   try {
     const search = (req.query.search || '').trim();
@@ -60,7 +117,9 @@ export const getAdminOrders = async (req, res) => {
     )
       ? req.query.returnStatus
       : 'all';
-    const sort = req.query.sort === 'oldest' ? 'oldest' : 'newest';
+    const sort = ['newest', 'oldest', 'newest_session'].includes(req.query.sort)
+      ? req.query.sort
+      : 'newest';
     const requestedPage = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.max(1, parseInt(req.query.limit, 10) || 10);
 
@@ -73,7 +132,8 @@ export const getAdminOrders = async (req, res) => {
       filter.$or = [
         { orderNumber: { $regex: safe, $options: 'i' } },
         { 'shippingAddress.fullName': { $regex: safe, $options: 'i' } },
-        { 'shippingAddress.phone': { $regex: safe, $options: 'i' } }
+        { 'shippingAddress.phone': { $regex: safe, $options: 'i' } },
+        { 'items.productName': { $regex: safe, $options: 'i' } }
       ];
     }
 
@@ -82,12 +142,21 @@ export const getAdminOrders = async (req, res) => {
     const currentPage = Math.min(requestedPage, totalPages);
     const skip = (currentPage - 1) * limit;
 
-    const orders = await Order.find(filter)
+    const sortSpec =
+      sort === 'oldest'
+        ? { createdAt: 1 }
+        : sort === 'newest_session'
+          ? { updatedAt: -1, createdAt: -1 }
+          : { createdAt: -1 };
+
+    const rawOrders = await Order.find(filter)
       .populate('userId', 'name email')
-      .sort({ createdAt: sort === 'oldest' ? 1 : -1 })
+      .sort(sortSpec)
       .skip(skip)
       .limit(limit)
       .lean();
+
+    const orders = await hydrateOrdersWithProducts(rawOrders);
 
     return res.render('admin/ordersList', {
       orders,
@@ -109,17 +178,20 @@ export const getAdminOrders = async (req, res) => {
   }
 };
 
-// GET /admin/orders/:orderId
 export const getAdminOrderDetail = async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.orderId)) {
     return res.redirect('/admin/orders');
   }
-  const order = await Order.findById(req.params.orderId)
-    .populate('userId', 'name email phone')
+  const rawOrder = await Order.findById(req.params.orderId)
+    .populate('userId', 'name email phone storeCredit')
     .lean();
-  if (!order) return res.redirect('/admin/orders');
+  if (!rawOrder) return res.redirect('/admin/orders');
 
-  const payments = await Payment.find({ orderId: order._id }).sort({ createdAt: -1 }).lean();
+  const [order, payments] = await Promise.all([
+    hydrateOrdersWithProducts(rawOrder),
+    Payment.find({ orderId: rawOrder._id }).sort({ createdAt: -1 }).lean()
+  ]);
+
   return res.render('admin/orderDetail', {
     order,
     payments,
@@ -130,9 +202,11 @@ export const getAdminOrderDetail = async (req, res) => {
   });
 };
 
-// PATCH /admin/orders/:orderId/status
 export const updateAdminOrderStatus = async (req, res) => {
   const nextStatus = req.body.status;
+  const note = (req.body.note || '').trim();
+  let referralCreditAwarded = 0;
+
   try {
     await runWithOptionalTransaction(async (session) => {
       const sessionOpt = session ? { session } : {};
@@ -152,29 +226,20 @@ export const updateAdminOrderStatus = async (req, res) => {
         activeItems.forEach((i) => {
           i.itemStatus = 'CANCELLED';
           i.cancelledAt = new Date();
-          i.cancelReason = (req.body.note || '').trim() || 'Cancelled by administrator';
+          i.cancelReason = note || 'Cancelled by administrator';
         });
 
         order.cancellation = {
-          reason: (req.body.note || '').trim() || 'Cancelled by administrator',
+          reason: note || 'Cancelled by administrator',
           cancelledAt: new Date(),
           cancelledBy: 'admin'
         };
-        if (order.paymentStatus === PAYMENT_STATUSES.PAID) {
-          const remainingRefund = Math.max(
-            0,
-            Number(order.pricing?.payableAmount || 0) - Number(order.refundedAmount || 0)
-          );
-          if (remainingRefund > 0) {
-            await User.findByIdAndUpdate(
-              order.userId,
-              { $inc: { storeCredit: remainingRefund } },
-              sessionOpt
-            );
-            order.refundedAmount = Number(order.refundedAmount || 0) + remainingRefund;
-          }
-          order.paymentStatus = PAYMENT_STATUSES.REFUNDED;
-        }
+
+        await creditStoreCreditForOrder({
+          order,
+          session,
+          sourceNote: 'Order cancelled by admin'
+        });
       }
 
       if (nextStatus === ORDER_STATUSES.DELIVERED) {
@@ -182,17 +247,31 @@ export const updateAdminOrderStatus = async (req, res) => {
         order.items.forEach((i) => {
           if (i.itemStatus === 'ACTIVE') i.itemStatus = 'DELIVERED';
         });
+
+        referralCreditAwarded = await awardReferrerCreditOnDelivery({
+          refereeId: order.userId,
+          session
+        });
+        if (referralCreditAwarded > 0) {
+          order.statusHistory.push({
+            status: ORDER_STATUSES.DELIVERED,
+            note: `Referral reward credited: ₹${referralCreditAwarded} to referrer store credit`
+          });
+        }
       }
 
       order.orderStatus = nextStatus;
       order.statusHistory.push({
         status: nextStatus,
-        note: (req.body.note || '').trim() || `Updated by admin to ${nextStatus}`
+        note: note || `Updated by admin to ${nextStatus}`
       });
       await order.save(sessionOpt);
     });
 
-    req.session.successMessage = `Order status updated to ${nextStatus}.`;
+    req.session.successMessage =
+      referralCreditAwarded > 0
+        ? `Order status updated to ${nextStatus}. ₹${referralCreditAwarded} referral store credit awarded to referrer.`
+        : `Order status updated to ${nextStatus}.`;
     return res.redirect(`/admin/orders/${req.params.orderId}`);
   } catch (error) {
     if (String(error.message).startsWith('INVALID_TRANSITION:')) {
@@ -209,69 +288,127 @@ export const updateAdminOrderStatus = async (req, res) => {
 };
 
 // PATCH /admin/orders/:orderId/return-review
+// Actions: APPROVED | REJECTED | COMPLETED (pickup done, no refund yet) | TRANSFER_CREDIT
 export const reviewOrderReturn = async (req, res) => {
-  const action = req.body.action; // 'APPROVED' | 'REJECTED' | 'COMPLETED'
+  const action = req.body.action;
   const adminNote = (req.body.adminNote || '').trim();
 
-  if (!['APPROVED', 'REJECTED', 'COMPLETED'].includes(action)) {
+  if (!['APPROVED', 'REJECTED', 'COMPLETED', 'TRANSFER_CREDIT'].includes(action)) {
     req.session.errorMessage = ORDER_ERRORS.INVALID_RETURN_ACTION;
     return res.redirect(`/admin/orders/${req.params.orderId}`);
   }
 
+  if (action === 'REJECTED' && !adminNote) {
+    req.session.errorMessage = 'Please enter a rejection reason / admin note.';
+    return res.redirect(`/admin/orders/${req.params.orderId}`);
+  }
+
   try {
+    let creditedAmount = 0;
+
     await runWithOptionalTransaction(async (session) => {
       const sessionOpt = session ? { session } : {};
       const order = await withSession(Order.findById(req.params.orderId), session);
       if (!order) throw new Error('NOT_FOUND');
 
-      if (order.returnRequest?.status === RETURN_STATUSES.COMPLETED) {
-        throw new Error('ALREADY_COMPLETED');
+      if (!order.returnRequest) {
+        order.returnRequest = {};
       }
 
+      const currentReturnStatus = order.returnRequest.status || RETURN_STATUSES.NONE;
+
       if (action === 'APPROVED') {
+        if (currentReturnStatus !== RETURN_STATUSES.REQUESTED) {
+          throw new Error('INVALID_RETURN_FLOW');
+        }
+        const expectedPickup = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
         order.returnRequest.status = RETURN_STATUSES.APPROVED;
+        order.returnRequest.expectedPickupDate = expectedPickup;
+        order.returnRequest.pickupStatus = 'SCHEDULED';
       } else if (action === 'REJECTED') {
+        if (
+          currentReturnStatus === RETURN_STATUSES.NONE ||
+          order.returnRequest.refundTransferred
+        ) {
+          throw new Error('INVALID_RETURN_FLOW');
+        }
         order.returnRequest.status = RETURN_STATUSES.REJECTED;
+        order.returnRequest.pickupStatus = 'REJECTED';
       } else if (action === 'COMPLETED') {
-        const returnableItems = order.items.filter((i) => i.itemStatus !== 'CANCELLED');
+        if (currentReturnStatus !== RETURN_STATUSES.APPROVED) {
+          throw new Error('MUST_APPROVE_FIRST');
+        }
+
+        const returnableItems = order.items.filter(
+          (i) => i.itemStatus !== 'CANCELLED' && i.itemStatus !== 'RETURNED'
+        );
         await restoreOrderItemsStock(returnableItems, session);
         returnableItems.forEach((i) => {
           i.itemStatus = 'RETURNED';
         });
 
         order.returnRequest.status = RETURN_STATUSES.COMPLETED;
-
-        const isPaid = [
-          PAYMENT_STATUSES.PAID,
-          PAYMENT_STATUSES.PARTIALLY_REFUNDED
-        ].includes(order.paymentStatus);
-        if (isPaid) {
-          const remainingRefund = Math.max(
-            0,
-            Number(order.pricing?.payableAmount || 0) - Number(order.refundedAmount || 0)
-          );
-          if (remainingRefund > 0) {
-            await User.findByIdAndUpdate(
-              order.userId,
-              { $inc: { storeCredit: remainingRefund } },
-              sessionOpt
-            );
-            order.refundedAmount = Number(order.refundedAmount || 0) + remainingRefund;
-          }
-          order.paymentStatus = PAYMENT_STATUSES.REFUNDED;
+        order.returnRequest.pickupStatus = 'PICKED_UP';
+        order.returnRequest.pickedUpAt = new Date();
+        order.returnRequest.refundTransferred = false;
+      } else if (action === 'TRANSFER_CREDIT') {
+        if (currentReturnStatus !== RETURN_STATUSES.COMPLETED) {
+          throw new Error('PICKUP_REQUIRED_FIRST');
         }
+        if (order.returnRequest.refundTransferred) {
+          throw new Error('ALREADY_TRANSFERRED');
+        }
+
+        creditedAmount = await creditStoreCreditForOrder({
+          order,
+          session,
+          sourceNote: 'Return pickup verified & transferred by admin',
+          allowReturnCredit: true
+        });
       }
 
-      order.returnRequest.adminNote = adminNote;
+      if (adminNote) {
+        order.returnRequest.adminNote = adminNote;
+      }
       order.returnRequest.reviewedAt = new Date();
+      order.markModified('returnRequest');
+
+      if (action !== 'TRANSFER_CREDIT' || creditedAmount > 0) {
+        order.statusHistory.push({
+          status: order.orderStatus,
+          note:
+            action === 'TRANSFER_CREDIT'
+              ? `Store credit transferred (₹${creditedAmount.toLocaleString('en-IN')})${adminNote ? ` — ${adminNote}` : ''}`
+              : `Return ${action.toLowerCase()} by admin${adminNote ? ` — ${adminNote}` : ''}`
+        });
+      }
+
       await order.save(sessionOpt);
     });
 
-    req.session.successMessage = ORDER_MESSAGES.RETURN_REVIEWED(action);
+    if (action === 'TRANSFER_CREDIT') {
+      if (creditedAmount > 0) {
+        req.session.successMessage = `₹${creditedAmount.toLocaleString('en-IN')} transferred to customer store credit.`;
+      } else {
+        req.session.errorMessage =
+          'Transferable refund amount was ₹0. Check order.pricing.payableAmount and refundedAmount.';
+      }
+    } else if (action === 'COMPLETED') {
+      req.session.successMessage =
+        'Return pickup marked completed. Click Transfer to Store Credit to issue refund.';
+    } else {
+      req.session.successMessage = ORDER_MESSAGES.RETURN_REVIEWED(action);
+    }
     return res.redirect(`/admin/orders/${req.params.orderId}`);
   } catch (error) {
-    if (error.message === 'ALREADY_COMPLETED') {
-      req.session.errorMessage = ORDER_ERRORS.RETURN_ALREADY_PROCESSED;
+    if (error.message === 'MUST_APPROVE_FIRST') {
+      req.session.errorMessage = 'Approve the return request before marking pickup completed.';
+    } else if (error.message === 'PICKUP_REQUIRED_FIRST') {
+      req.session.errorMessage = 'Complete return pickup before transferring store credit.';
+    } else if (error.message === 'ALREADY_TRANSFERRED') {
+      req.session.errorMessage = 'Store credit has already been transferred for this return.';
+    } else if (error.message === 'INVALID_RETURN_FLOW') {
+      req.session.errorMessage = 'Return request is not in a valid state for this action.';
     } else if (error.message === 'NOT_FOUND') {
       req.session.errorMessage = ORDER_ERRORS.ORDER_NOT_FOUND;
     } else {

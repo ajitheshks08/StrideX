@@ -3,6 +3,7 @@ import User from '../models/User.js';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import sendEmail from '../utils/mailer.js';
+import { attachReferralOnSignup, ensureUserReferralCode } from './referralController.js';
 import {
   AUTH_ERRORS,
   AUTH_MESSAGES,
@@ -19,12 +20,8 @@ import {
 const OTP_TTL_MS = 60 * 1000;
 const BCRYPT_SALT_ROUNDS = 10;
 
-// Generate random 6-digit OTP
-const generateOTP = () => {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-};
+const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
 
-// Render Home Page with live published products
 export const getHome = async (req, res) => {
   try {
     const [rawProducts, activeCategories] = await Promise.all([
@@ -101,15 +98,13 @@ export const getHome = async (req, res) => {
   }
 };
 
-// Render Register Page
 export const getRegister = (req, res) => {
   res.render('user/register', { error: null, oldInput: {} });
 };
 
-// Register Form
 export const postRegister = async (req, res) => {
   try {
-    const { name, email, password, confirmPassword } = req.body;
+    const { name, email, password, confirmPassword, referralCode } = req.body;
 
     if (!isValidName(name)) {
       return res.status(HTTP_STATUS.BAD_REQUEST).render('user/register', {
@@ -138,6 +133,7 @@ export const postRegister = async (req, res) => {
 
     const cleanEmail = email.trim().toLowerCase();
     const cleanName = name.trim();
+    const cleanReferralCode = String(referralCode || '').trim().toUpperCase();
 
     const existingUser = await User.findOne({ email: cleanEmail });
     if (existingUser) {
@@ -147,21 +143,19 @@ export const postRegister = async (req, res) => {
       });
     }
 
-    // Hash password & generate 6-digit OTP
     const hashedPassword = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
     const otp = generateOTP();
     const otpExpiry = Date.now() + OTP_TTL_MS;
 
-    // Store temporarily in session until OTP is verified
     req.session.tempUser = {
       name: cleanName,
       email: cleanEmail,
       password: hashedPassword,
+      referralCode: cleanReferralCode,
       otp,
       otpExpiry
     };
 
-    // Send OTP Email
     await sendEmail(
       cleanEmail,
       EMAIL_TEMPLATES.SIGNUP_OTP_SUBJECT,
@@ -180,7 +174,6 @@ export const postRegister = async (req, res) => {
   }
 };
 
-// Render Verify OTP Page
 export const getVerifyOtp = (req, res) => {
   if (!req.session.tempUser) {
     return res.redirect('/register');
@@ -197,7 +190,6 @@ export const getVerifyOtp = (req, res) => {
   });
 };
 
-// Handle OTP Verification -> Save User to MongoDB
 export const postVerifyOtp = async (req, res) => {
   try {
     const otp = req.body.otp?.trim();
@@ -226,7 +218,6 @@ export const postVerifyOtp = async (req, res) => {
       });
     }
 
-    // Double-check email wasn't registered in the meantime
     const alreadyExists = await User.findOne({ email: tempUser.email });
     if (alreadyExists) {
       req.session.tempUser = null;
@@ -234,15 +225,22 @@ export const postVerifyOtp = async (req, res) => {
       return res.redirect('/login');
     }
 
-    // OTP is valid! Save user permanently to MongoDB
-    await User.create({
+    const newUser = await User.create({
       name: tempUser.name,
       email: tempUser.email,
       password: tempUser.password
     });
 
+    await ensureUserReferralCode(newUser);
+    const referralResult = await attachReferralOnSignup({
+      refereeId: newUser._id,
+      referralCode: tempUser.referralCode
+    });
+
     req.session.tempUser = null;
-    req.session.successMessage = AUTH_MESSAGES.ACCOUNT_VERIFIED;
+    req.session.successMessage = referralResult?.coupon
+      ? `${AUTH_MESSAGES.ACCOUNT_VERIFIED} Referral coupon ${referralResult.coupon.code} (₹200 off) unlocked.`
+      : AUTH_MESSAGES.ACCOUNT_VERIFIED;
     res.redirect('/login');
   } catch (error) {
     console.error('Verify OTP Error:', error);
@@ -250,7 +248,6 @@ export const postVerifyOtp = async (req, res) => {
   }
 };
 
-// Resend Signup OTP
 export const resendOtp = async (req, res) => {
   try {
     const tempUser = req.session.tempUser;
@@ -277,7 +274,6 @@ export const resendOtp = async (req, res) => {
   }
 };
 
-// Render Login Page
 export const getLogin = (req, res) => {
   res.render('user/login', {
     error: res.locals.errorMessage,
@@ -286,7 +282,6 @@ export const getLogin = (req, res) => {
   });
 };
 
-// Handle Login
 export const postLogin = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -336,7 +331,8 @@ export const postLogin = async (req, res) => {
       id: user._id.toString(),
       name: user.name,
       email: user.email,
-      role: user.role
+      role: user.role,
+      storeCredit: Number(user.storeCredit || 0)
     };
 
     res.redirect('/');
@@ -350,12 +346,10 @@ export const postLogin = async (req, res) => {
   }
 };
 
-// Render Forgot Password Page
 export const getForgotPassword = (req, res) => {
   res.render('user/forgotPassword', { error: null, oldInput: {} });
 };
 
-// Handle Forgot Password -> Send 6-Digit OTP
 export const postForgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
@@ -402,7 +396,6 @@ export const postForgotPassword = async (req, res) => {
   }
 };
 
-// Render Same-Window OTP + New Password Page
 export const getResetPassword = (req, res) => {
   const resetSession = req.session.resetSession;
   if (!resetSession) {
@@ -423,7 +416,6 @@ export const getResetPassword = (req, res) => {
   });
 };
 
-// A. Verify Reset OTP
 export const postVerifyResetOtp = (req, res) => {
   const otp = req.body.otp?.trim();
   const resetSession = req.session.resetSession;
@@ -464,7 +456,6 @@ export const postVerifyResetOtp = (req, res) => {
   });
 };
 
-// B. Resend Reset OTP
 export const resendResetOtp = async (req, res) => {
   try {
     const resetSession = req.session.resetSession;
@@ -491,7 +482,6 @@ export const resendResetOtp = async (req, res) => {
   }
 };
 
-// C. Save New Password & Redirect to Login
 export const postResetPassword = async (req, res) => {
   try {
     const resetSession = req.session.resetSession;
@@ -536,7 +526,6 @@ export const postResetPassword = async (req, res) => {
   }
 };
 
-// Logout
 export const logout = (req, res) => {
   req.session.destroy(() => {
     res.redirect('/login');

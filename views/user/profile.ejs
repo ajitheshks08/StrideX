@@ -226,13 +226,12 @@
             </div>
           </div>
 
-          <!-- Recent Orders -->
           <div class="overview-orders-block">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
               <h3 class="overview-section-title">Recent orders</h3>
               <% if (userOrders.length > 0) { %>
-              <button type="button" class="btn-pill-white" onclick="switchTab('orders')">See all (<%= userOrders.length %>)</button>
-                    <% } %>
+                <button type="button" class="btn-pill-white" onclick="switchTab('orders')">See all (<%= userOrders.length %>)</button>
+              <% } %>
             </div>
 
             <% if (userOrders.length === 0) { %>
@@ -269,7 +268,6 @@
             <% } %>
           </div>
 
-          <!-- Saved Addresses Preview -->
           <div>
             <h3 class="overview-section-title overview-section-title--tight">Saved addresses</h3>
             <p class="overview-addr-subtitle"><%= addresses.length %> saved addresses</p>
@@ -474,12 +472,55 @@
               <p class="panel-subtitle">Exclusive member promo codes and seasonal drops</p>
             </div>
           </div>
-          <div class="empty-state-card">
-            <div class="empty-icon-circle">🏷️</div>
-            <h3 class="empty-state-title">No active personal coupons right now</h3>
-            <p class="empty-state-desc">Check back during seasonal launches or invite friends via your Referral code to unlock ₹300 off!</p>
-            <button type="button" class="btn-pill-white" onclick="switchTab('referral')">Go to Referral Program</button>
-          </div>
+
+          <% const couponsList = typeof availableCoupons !== 'undefined' && Array.isArray(availableCoupons) ? availableCoupons : []; %>
+          <% if (couponsList.length === 0) { %>
+            <div class="empty-state-card">
+              <div class="empty-icon-circle">🏷️</div>
+              <h3 class="empty-state-title">No active personal coupons right now</h3>
+              <p class="empty-state-desc">Check back during seasonal launches or invite friends via your Referral code to unlock ₹300 off!</p>
+              <button type="button" class="btn-pill-white" onclick="switchTab('referral')">Go to Referral Program</button>
+            </div>
+          <% } else { %>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <% couponsList.forEach(cp => { %>
+                <div
+                  class="saved-address-card"
+                  style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:0;<%= (cp.isUsed || cp.isLimitReached) ? 'opacity:0.65;' : '' %>"
+                >
+                  <div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <span class="default-tag-yellow"><%= cp.code %></span>
+                      <strong><%= cp.discountType === 'PERCENT' ? `${cp.discountValue}% OFF` : `Flat ₹${cp.discountValue} OFF` %></strong>
+                      <% if (cp.isPersonal) { %><span class="btn-mini-pill">Personal</span><% } %>
+                      <% if (cp.isUsed) { %>
+                        <span class="btn-mini-pill btn-mini-danger">Already Used</span>
+                      <% } else if (cp.isLimitReached) { %>
+                        <span class="btn-mini-pill btn-mini-danger">Limit Reached</span>
+                      <% } %>
+                    </div>
+                    <p class="addr-card-line" style="margin-top:6px;">
+                      <%= cp.description || `Min. order ₹${Number(cp.minOrderAmount || 0).toLocaleString('en-IN')}` %>
+                    </p>
+                    <p class="addr-card-phone">
+                      Min. Purchase: &#8377;<%= Number(cp.minOrderAmount || 0).toLocaleString('en-IN') %>
+                      <%= cp.expiresAt ? ` • Valid until ${new Date(cp.expiresAt).toLocaleDateString('en-IN')}` : '' %>
+                    </p>
+                  </div>
+                  <div style="display:flex;gap:8px;align-items:center;">
+                    <% if (cp.isUsed || cp.isLimitReached) { %>
+                      <button type="button" class="btn-mini-pill" disabled style="cursor:not-allowed;opacity:0.7;">
+                        <%= cp.isUsed ? 'Used' : 'Unavailable' %>
+                      </button>
+                    <% } else { %>
+                      <button type="button" class="btn-mini-pill" onclick="copyCouponCode('<%= cp.code %>', this)">Copy</button>
+                      <a href="/checkout?coupon=<%= encodeURIComponent(cp.code) %>" class="btn-mini-pill">Use at Checkout</a>
+                    <% } %>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
         </div>
 
         <!-- TAB 7: REFERRAL -->
@@ -514,6 +555,29 @@
               <div class="referral-step-title">3. You Earn ₹300 Credit</div>
               <p class="referral-step-desc">Once their order is delivered, ₹300 is added straight to your Store Credit.</p>
             </div>
+          </div>
+
+          <div style="margin-top:18px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:14px 18px;border:1px solid #E5E7EB;border-radius:14px;background:#F9FAFB;">
+            <div style="font-size:13px;color:#374151;">
+              Referrals Completed: <strong><%= Number(user.referralCount || 0) %></strong>
+              &bull; Credits Earned: <strong>&#8377;<%= Number(user.referralRewardsEarned || 0).toLocaleString('en-IN') %></strong>
+            </div>
+
+            <% if (!user.referredBy) { %>
+              <form action="/profile/referral/apply" method="POST" style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input
+                  type="text"
+                  name="referralCode"
+                  class="form-input"
+                  style="height:38px;text-transform:uppercase;min-width:210px;"
+                  placeholder="Have a friend's code?"
+                  required
+                />
+                <button type="submit" class="btn-mini-pill">Apply Code</button>
+              </form>
+            <% } else { %>
+              <span class="default-tag-yellow">Referral Linked</span>
+            <% } %>
           </div>
         </div>
 
@@ -686,6 +750,14 @@
         const btn = document.getElementById('copyRefBtn');
         btn.textContent = 'Copied!';
         setTimeout(() => { btn.textContent = 'Copy Code'; }, 2000);
+      });
+    }
+
+    function copyCouponCode(code, btn) {
+      navigator.clipboard.writeText(code).then(() => {
+        const prev = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = prev; }, 1800);
       });
     }
 

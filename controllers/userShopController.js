@@ -288,6 +288,7 @@ export const getProductDetail = async (req, res) => {
     }
 
     const activeCategories = await Category.find({ isDeleted: false, isListed: true }).lean();
+    const activeIdSet = new Set(activeCategories.map((c) => String(c._id)));
     const activeDeptCatSet = new Set(
       activeCategories.map(
         (c) => `${(c.department || '').trim().toLowerCase()}|${(c.category || '').trim().toLowerCase()}`
@@ -295,7 +296,11 @@ export const getProductDetail = async (req, res) => {
     );
 
     const currentDeptCatKey = `${(product.department || '').trim().toLowerCase()}|${(product.category || '').trim().toLowerCase()}`;
-    if (!activeDeptCatSet.has(currentDeptCatKey)) {
+    const matchesActiveCategory =
+      (product.categoryId && activeIdSet.has(String(product.categoryId))) ||
+      activeDeptCatSet.has(currentDeptCatKey);
+
+    if (!matchesActiveCategory) {
       req.session.shopNotice = SHOP_ERRORS.CATEGORY_UNAVAILABLE_NOTICE;
       return res.redirect('/shop');
     }
@@ -319,6 +324,7 @@ export const getProductDetail = async (req, res) => {
 
     const isActiveStorefrontItem = (p) => {
       if (!p) return false;
+      if (p.categoryId && activeIdSet.has(String(p.categoryId))) return true;
       const key = `${(p.department || '').trim().toLowerCase()}|${(p.category || '').trim().toLowerCase()}`;
       return activeDeptCatSet.has(key);
     };
@@ -339,13 +345,14 @@ export const getProductDetail = async (req, res) => {
 
     const highlightBullets = product.highlights
       ? product.highlights
-          .split(/\r?\n|,|•/)
+          .split(/\r?\n|•|;/)
           .map((s) => s.trim())
           .filter(Boolean)
       : UI_LABELS.DEFAULT_HIGHLIGHTS;
 
     res.render('user/productDetail', {
       product,
+      isCategoryAvailable: true,
       highlightBullets,
       similarProducts,
       isWishlisted,
