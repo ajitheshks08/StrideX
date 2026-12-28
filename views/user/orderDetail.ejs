@@ -6,7 +6,9 @@
   <title>StrideX | Order <%= order.orderNumber %></title>
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/orders-checkout.css" />
+  <link rel="stylesheet" href="/css/toast.css" />
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script src="/js/toast.js" defer></script>
   <style>
     .od-return-box { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
     .od-return-controls { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
@@ -24,6 +26,7 @@
     .co-modal-backdrop { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, 0.58); backdrop-filter: blur(4px); }
     .co-modal-backdrop.is-open { display: flex; }
     .od-full-width { width: 100%; box-sizing: border-box; }
+    .od-card > .alert-error, .od-card > .alert-success { margin: 16px 0; }
     .od-mt-10 { margin-top: 10px; }
     .od-cancel-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
   </style>
@@ -35,10 +38,8 @@
       ? order.orderStatus === 'Delivered'
       : ['Paid', 'Partially Refunded', 'Refunded'].includes(order.paymentStatus);
 
-    const deliveredEntry = [...(order.statusHistory || [])].reverse().find((h) => h.status === 'Delivered');
-    const deliveredAt = order.deliveredAt || deliveredEntry?.changedAt || deliveredEntry?.timestamp || deliveredEntry?.createdAt || order.updatedAt;
-    const daysSinceDelivery = (Date.now() - new Date(deliveredAt).getTime()) / (1000 * 60 * 60 * 24);
-    const isWithinReturnWindow = order.orderStatus === 'Delivered' && daysSinceDelivery <= 14;
+    const formatDate = (date) =>
+      new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
     const ret = order.returnRequest || {};
     const returnStatus = ret.status || 'None';
@@ -53,7 +54,7 @@
       const reg = Number(item.regularPrice ?? item.mrp ?? item.originalPrice ?? item.unitPrice ?? 0);
       return sum + reg * qty;
     }, 0);
-    const productDiscount = Math.max(0, Number(pricing.productDiscount ?? (regularTotal > subtotal ? regularTotal - subtotal : 0)));
+    const productDiscount = Math.max(0, Number(pricing.productDiscount || regularTotal - subtotal));
     const couponDiscount = Math.max(0, Number(pricing.couponDiscount ?? pricing.discount ?? 0));
     const hasCoupon = Boolean(pricing.couponCode) && couponDiscount > 0;
     const shippingCharge = Number(pricing.shippingCharge || 0);
@@ -65,12 +66,17 @@
     const currentIdx = stages.indexOf(order.orderStatus);
     const isCancelled = order.orderStatus === 'Cancelled';
     const progressPct = isCancelled || currentIdx <= 0 ? 0 : Math.round((currentIdx / (stages.length - 1)) * 100);
-    const canCancelRemaining = ['Pending', 'Confirmed', 'Partially Cancelled'].includes(order.orderStatus);
+    const canCancelRemaining = !isPaymentFailed && ['Pending', 'Confirmed', 'Partially Cancelled'].includes(order.orderStatus);
 
     const historyMap = {};
     (order.statusHistory || []).forEach((h) => {
       if (h.status && !historyMap[h.status]) historyMap[h.status] = h.changedAt || h.timestamp || h.createdAt || null;
     });
+
+    // Notes the admin wrote while updating the order
+    const adminUpdates = (order.statusHistory || []).filter((h) => h.reason && h.status !== 'Cancelled');
+    const cancellation = order.cancellation || {};
+    const cancelledByLabel = { user: 'Cancelled by you', admin: 'Cancelled by StrideX' }[cancellation.cancelledBy] || 'Order cancelled';
 
     const returnReasons = [
       'Wrong size / fit issue',
@@ -91,7 +97,7 @@
     <div class="od-topbar">
       <a href="/profile?tab=orders" class="btn-outline-pill">&larr; Orders</a>
       <div class="od-topbar-actions">
-        <% if (order.paymentMethod === 'RAZORPAY' && order.paymentStatus !== 'Paid' && !isCancelled) { %>
+        <% if (canRetry) { %>
           <button type="button" class="btn-yellow-pill" onclick="retryOrderPayment('<%= order._id %>')">Retry Payment</button>
         <% } %>
         <% if (canCancelRemaining) { %>
@@ -120,10 +126,21 @@
             <% } %>
           </div>
         </div>
-        <span class="od-status-badge <%= isCancelled ? 'is-cancelled' : '' %>"><%= order.orderStatus %></span>
+        <span class="od-status-badge <%= isCancelled || isPaymentFailed ? 'is-cancelled' : '' %>"><%= isPaymentFailed ? 'Payment Failed' : order.orderStatus %></span>
       </div>
 
+      <% if (isPaymentFailed) { %>
+        <div class="alert-error">Your payment did not go through, so this order is not confirmed. Use Retry Payment to complete it.</div>
+      <% } %>
+      <% if (isCancelled && cancellation.reason) { %>
+        <div class="alert-error"><strong><%= cancelledByLabel %>:</strong> <%= cancellation.reason %></div>
+      <% } %>
+      <% if (order.paymentStatus === 'Refund Initiated') { %>
+        <div class="alert-success">Your refund has been started to your original payment method.</div>
+      <% } %>
+
       <!-- Delivery Tracker -->
+      <% if (!isPaymentFailed) { %>
       <div class="od-tracker" style="--progress: <%= progressPct %>%;">
         <div class="od-tracker-header">
           <span class="od-tracker-title">Track Order</span>
@@ -147,6 +164,19 @@
           </div>
         </div>
       </div>
+      <% } %>
+
+      <% if (adminUpdates.length > 0) { %>
+        <div class="od-section">
+          <div class="od-section-title">Updates from StrideX</div>
+          <% adminUpdates.forEach(update => { %>
+            <div class="order-summary-row">
+              <span><strong><%= update.status %>:</strong> <%= update.reason %></span>
+              <span><%= formatDate(update.changedAt) %></span>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
 
       <!-- Items -->
       <div class="od-section">
@@ -161,8 +191,10 @@
               <div class="od-item-top">
                 <strong class="od-item-name"><%= item.productName %></strong>
                 <% if (itemStatus === 'CANCELLED') { %><span class="od-tag-danger">Cancelled</span><% } %>
+                <% if (itemStatus === 'RETURNED') { %><span class="od-tag-danger">Returned</span><% } %>
               </div>
               <div class="od-item-sub"><%= item.colorName %> | Size <%= item.size %> &bull; Qty <%= item.quantity %></div>
+              <% if (itemStatus === 'CANCELLED' && item.cancelReason) { %><div class="od-item-sub">Reason: <%= item.cancelReason %></div><% } %>
             </div>
             <div class="od-item-actions">
               <strong class="od-item-price">&#8377;<%= Number(item.lineTotal || 0).toLocaleString('en-IN') %></strong>
@@ -170,7 +202,9 @@
                 <button
                   type="button"
                   class="btn-outline-pill od-btn-sm"
-                  onclick="openCancelModal('<%= item._id %>', '<%= item.productName.replace(/'/g, "\\'") %>')"
+                  data-id="<%= item._id %>"
+                  data-name="<%= item.productName %>"
+                  onclick="openCancelModal(this.dataset.id, this.dataset.name)"
                 >
                   Cancel Item
                 </button>
@@ -195,31 +229,32 @@
         <div class="od-info-box">
           <div class="od-box-title">Payment Summary</div>
           <div class="order-summary-row"><span>Regular Price (MRP)</span><span>&#8377;<%= (regularTotal > 0 ? regularTotal : subtotal).toLocaleString('en-IN') %></span></div>
-          <div class="order-summary-row"><span>Subtotal</span><span>&#8377;<%= subtotal.toLocaleString('en-IN') %></span></div>
           <div class="order-summary-row <%= productDiscount > 0 ? 'od-row-savings' : '' %>">
             <span>Discount (Saved from Regular Price)</span>
             <span><%= productDiscount > 0 ? `-₹${productDiscount.toLocaleString('en-IN')}` : '₹0' %></span>
           </div>
+          <div class="order-summary-row"><span>Subtotal</span><span>&#8377;<%= subtotal.toLocaleString('en-IN') %></span></div>
           <div class="order-summary-row <%= hasCoupon ? 'od-row-savings' : '' %>">
             <span>Coupon Discount<%= pricing.couponCode ? ` (${pricing.couponCode})` : '' %></span>
             <span><%= hasCoupon ? `-₹${couponDiscount.toLocaleString('en-IN')}` : 'Not applied' %></span>
           </div>
           <div class="order-summary-row"><span>Shipping</span><span><%= shippingCharge === 0 ? 'FREE' : `₹${shippingCharge.toLocaleString('en-IN')}` %></span></div>
           <div class="order-summary-row"><span>Handling Fee</span><span>&#8377;<%= handlingFee.toLocaleString('en-IN') %></span></div>
-          <% if (refundedAmount > 0 && isTransferred) { %>
-            <div class="order-summary-row od-row-savings"><span>Store Credit Credited</span><span>&#8377;<%= refundedAmount.toLocaleString('en-IN') %></span></div>
-          <% } %>
           <div class="order-summary-total"><span>Total</span><span>&#8377;<%= payableAmount.toLocaleString('en-IN') %></span></div>
           <% if (Number(pricing.storeCreditApplied || 0) > 0) { %>
             <div class="order-summary-row"><span>Store Credit Used</span><span>-&#8377;<%= Number(pricing.storeCreditApplied).toLocaleString('en-IN') %></span></div>
-            <div class="order-summary-row"><span><%= order.paymentMethod === 'COD' ? 'Pay by Cash' : 'Paid by Razorpay' %></span><span>&#8377;<%= Number(pricing.remainingPayable || 0).toLocaleString('en-IN') %></span></div>
+            <div class="order-summary-row"><span><%= order.paymentMethod === 'COD' ? 'Pay by Cash' : (canRetry ? 'Pay by Razorpay' : 'Paid by Razorpay') %></span><span>&#8377;<%= Number(pricing.remainingPayable || 0).toLocaleString('en-IN') %></span></div>
+          <% } %>
+          <% if (refundedAmount > 0) { %>
+            <div class="order-summary-row od-row-savings"><span><%= order.paymentStatus === 'Refund Initiated' ? 'Refund Started' : 'Refunded' %></span><span>&#8377;<%= refundedAmount.toLocaleString('en-IN') %></span></div>
           <% } %>
         </div>
       </div>
 
       <!-- Return Request (Single Checkbox) & Pickup Tracker -->
-      <% if (order.orderStatus === 'Delivered' && returnStatus === 'None' && isWithinReturnWindow) { %>
+      <% if (canReturn) { %>
         <div class="od-actions-bar od-return-box">
+          <div class="od-item-sub">Delivered on <%= formatDate(returnWindow.deliveredAt) %> &bull; Return available until <strong><%= formatDate(returnWindow.returnBy) %></strong></div>
           <form action="/orders/<%= order._id %>/return" method="POST" onsubmit="return prepareReturnSubmit()">
             <div class="od-return-controls">
               <select id="returnReasonSelect" class="od-return-select" required>
@@ -259,9 +294,14 @@
             <div class="alert-success" style="margin:0;">
               ₹<%= refundedAmount.toLocaleString('en-IN') %> has been credited to your Store Credit.
             </div>
-          <% } else if (returnStatus === 'Rejected' && ret.adminNote) { %>
-            <div class="alert-error" style="margin:0;">Return Rejected: <%= ret.adminNote %></div>
           <% } %>
+          <% if (ret.adminNote) { %>
+            <div class="<%= returnStatus === 'Rejected' ? 'alert-error' : 'od-item-sub' %>" style="margin:0;"><%= returnStatus === 'Rejected' ? 'Return Rejected' : 'Note from StrideX' %>: <%= ret.adminNote %></div>
+          <% } %>
+        </div>
+      <% } else if (returnWindow.returnBy) { %>
+        <div class="od-actions-bar">
+          <span class="od-item-sub">The return window closed on <%= formatDate(returnWindow.returnBy) %>.</span>
         </div>
       <% } %>
     </section>
@@ -379,7 +419,7 @@
         headers: { 'Accept': 'application/json' }
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.success) return alert(data.message || 'Retry failed.');
+      if (!res.ok || !data.success) return window.showToast(data.message || 'Retry failed.', 'error');
 
       const rzp = new window.Razorpay({
         key: data.keyId,
@@ -402,6 +442,16 @@
           });
           const vData = await vRes.json().catch(() => ({}));
           window.location.href = vData.redirectUrl || `/orders/${orderId}`;
+        },
+        modal: {
+          ondismiss: async function () {
+            await fetch('/checkout/razorpay/failed', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ orderId: data.orderId, reason: 'Retry modal closed' })
+            }).catch(() => {});
+            window.location.reload();
+          }
         }
       });
       rzp.open();

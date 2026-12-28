@@ -4,6 +4,7 @@ import * as profileController from '../controllers/profileController.js';
 import * as referralController from '../controllers/referralController.js';
 import { isUserLoggedIn } from '../middlewares/authMiddleware.js';
 import upload from '../middlewares/uploadMiddleware.js';
+import { verifyUploadedImages } from '../utils/imageFile.js';
 import { authLimiter, otpLimiter } from '../middlewares/rateLimitMiddleware.js';
 import { getShopPage, getProductDetail } from '../controllers/userShopController.js';
 import * as cartController from '../controllers/cartController.js';
@@ -38,7 +39,7 @@ router.post('/reset-password', userController.postResetPassword);
 // Profile & Email Verification (Protected by isUserLoggedIn)
 router.get('/profile', isUserLoggedIn, profileController.getProfile);
 router.get('/profile/edit', isUserLoggedIn, profileController.getEditProfile);
-router.post('/profile/edit', isUserLoggedIn, upload.single('profileImage'), profileController.postEditProfile);
+router.post('/profile/edit', isUserLoggedIn, upload.single('profileImage'), verifyUploadedImages, profileController.postEditProfile);
 router.get('/profile/verify-email', isUserLoggedIn, profileController.getVerifyEmailChange);
 router.post('/profile/verify-email', isUserLoggedIn, profileController.postVerifyEmailChange);
 router.post('/profile/change-password', isUserLoggedIn, profileController.postChangePassword);

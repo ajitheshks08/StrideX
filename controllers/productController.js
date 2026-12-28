@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
+import { buildTaxonomy, escapeRegex, findSubCategory } from '../utils/categoryHelper.js';
 import {
   HTTP_STATUS,
   PRODUCT_ERRORS,
@@ -20,8 +21,6 @@ const wantsJson = (req) =>
   req.xhr ||
   (req.headers.accept && req.headers.accept.includes('application/json')) ||
   req.headers['x-requested-with'] === 'XMLHttpRequest';
-
-const escapeRegex = (str = '') => String(str).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const normalizeVariantEntries = (variants) => {
   if (!variants) return [];
@@ -72,68 +71,6 @@ const processUploadedImages = async (files = [], thumbnailIndex = 0) => {
   return processed;
 };
 
-const resolveOrCreateCategory = async (dept, cat, subCat = '') => {
-  const cleanDept = String(dept || '').trim();
-  const cleanCat = String(cat || '').trim();
-  const cleanSub = String(subCat || '').trim() || 'General';
-
-  const deptRegex = new RegExp(`^${escapeRegex(cleanDept)}$`, 'i');
-  const catRegex = new RegExp(`^${escapeRegex(cleanCat)}$`, 'i');
-  const subRegex = new RegExp(`^${escapeRegex(cleanSub)}$`, 'i');
-
-  let categoryDoc = await Category.findOne({
-    department: deptRegex,
-    category: catRegex,
-    subCategory: subRegex,
-    isDeleted: false
-  });
-
-  if (!categoryDoc) {
-    categoryDoc = await Category.findOne({
-      department: deptRegex,
-      category: catRegex,
-      subCategory: { $in: [/^general$/i, '', null] },
-      isDeleted: false
-    });
-  }
-
-  if (!categoryDoc) {
-    categoryDoc = await Category.findOne({
-      department: deptRegex,
-      category: catRegex,
-      isDeleted: false
-    });
-  }
-
-  if (!categoryDoc) {
-    categoryDoc = await Category.create({
-      department: cleanDept,
-      category: cleanCat,
-      subCategory: cleanSub,
-      isListed: true
-    });
-  } else {
-    let needsSave = false;
-    if (!categoryDoc.isListed) {
-      categoryDoc.isListed = true;
-      needsSave = true;
-    }
-    if (
-      cleanSub &&
-      cleanSub.toLowerCase() !== 'general' &&
-      (!categoryDoc.subCategory || categoryDoc.subCategory.toLowerCase() === 'general')
-    ) {
-      categoryDoc.subCategory = cleanSub;
-      needsSave = true;
-    }
-    if (needsSave) {
-      await categoryDoc.save();
-    }
-  }
-
-  return categoryDoc;
-};
-
 // GET /admin/products/add
 export const getAddProduct = async (req, res) => {
   try {
@@ -159,18 +96,7 @@ export const getAddProduct = async (req, res) => {
       variants: (dp.variants || []).filter((v) => !v.isDeleted)
     }));
 
-    const dbTaxonomy = {};
-    activeCategories.forEach((item) => {
-      if (!dbTaxonomy[item.department]) dbTaxonomy[item.department] = {};
-      if (!dbTaxonomy[item.department][item.category]) dbTaxonomy[item.department][item.category] = [];
-      if (
-        item.subCategory &&
-        item.subCategory.toLowerCase() !== 'general' &&
-        !dbTaxonomy[item.department][item.category].includes(item.subCategory)
-      ) {
-        dbTaxonomy[item.department][item.category].push(item.subCategory);
-      }
-    });
+    const dbTaxonomy = buildTaxonomy(activeCategories);
 
     const oldInput = req.session.oldProductInput || {};
     delete req.session.oldProductInput;
@@ -225,6 +151,11 @@ export const postAddProduct = async (req, res) => {
     }
     if (!department || !category || !subCategory || subCategory.trim().length < 2) {
       return fail(PRODUCT_ERRORS.MISSING_TAXONOMY);
+    }
+
+    const categoryDoc = await findSubCategory(department, category, subCategory);
+    if (!categoryDoc) {
+      return fail(PRODUCT_ERRORS.UNKNOWN_SUBCATEGORY);
     }
 
     const regPrice = parseFloat(regularPrice);
@@ -320,12 +251,6 @@ export const postAddProduct = async (req, res) => {
       });
     }
 
-    const matchedCategoryDoc = await resolveOrCreateCategory(
-      department.trim(),
-      category.trim(),
-      subCategory.trim()
-    );
-
     const anyFeatured = builtVariants.some((v) => v.isFeatured);
     const anyListed = builtVariants.some((v) => !v.isDraft && v.isListed);
 
@@ -334,10 +259,10 @@ export const postAddProduct = async (req, res) => {
       sku: baseSku,
       description: description.trim(),
       highlights: highlights ? highlights.trim() : '',
-      department: department.trim(),
-      category: category.trim(),
-      subCategory: subCategory.trim(),
-      categoryId: matchedCategoryDoc._id,
+      department: categoryDoc.department,
+      category: categoryDoc.category,
+      subCategory: categoryDoc.subCategory,
+      categoryId: categoryDoc._id,
       regularPrice: regPrice,
       salePrice: sPrice,
       variants: builtVariants,
@@ -469,14 +394,7 @@ export const getProductsList = async (req, res) => {
     const skip = (currentPage - 1) * limit;
     const paginatedProducts = processedProducts.slice(skip, skip + limit);
 
-    const dbTaxonomy = {};
-    activeCategories.forEach((item) => {
-      if (!dbTaxonomy[item.department]) dbTaxonomy[item.department] = {};
-      if (!dbTaxonomy[item.department][item.category]) dbTaxonomy[item.department][item.category] = [];
-      if (!dbTaxonomy[item.department][item.category].includes(item.subCategory)) {
-        dbTaxonomy[item.department][item.category].push(item.subCategory);
-      }
-    });
+    const dbTaxonomy = buildTaxonomy(activeCategories);
 
     return res.render('admin/productsList', {
       products: paginatedProducts,
@@ -884,19 +802,30 @@ export const postEditProduct = async (req, res) => {
       return fail(PRODUCT_ERRORS.INVALID_SALE_PRICE);
     }
 
-    const cleanDept = department.trim();
-    const cleanCat = category.trim();
-    const cleanSub = subCategory.trim();
-    const catDoc = await resolveOrCreateCategory(cleanDept, cleanCat, cleanSub);
+    const product = await Product.findOne({ _id: id, isDeleted: false });
+    if (!product) {
+      return fail(PRODUCT_ERRORS.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
+    }
+
+    // An unchanged category is always allowed, a new one must be an active saved one
+    const isSameCategory =
+      product.department === department.trim() &&
+      product.category === category.trim() &&
+      product.subCategory === subCategory.trim();
+    const categoryDoc = await findSubCategory(department, category, subCategory);
+    if (!categoryDoc && !isSameCategory) {
+      return fail(PRODUCT_ERRORS.UNKNOWN_SUBCATEGORY);
+    }
+    const { department: newDept, category: newCat, subCategory: newSub } = categoryDoc || product;
 
     const updated = await Product.findOneAndUpdate(
       { _id: id, isDeleted: false },
       {
         name: name.trim(),
-        department: cleanDept,
-        category: cleanCat,
-        subCategory: cleanSub,
-        categoryId: catDoc._id,
+        department: newDept,
+        category: newCat,
+        subCategory: newSub,
+        categoryId: categoryDoc ? categoryDoc._id : product.categoryId,
         regularPrice: regPrice,
         salePrice: sPrice,
         description: description.trim(),

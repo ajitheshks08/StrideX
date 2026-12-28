@@ -65,6 +65,8 @@ const statusHistorySchema = new mongoose.Schema(
       required: true
     },
     note: { type: String, default: '', trim: true },
+    // Written by the admin and shown to the customer
+    reason: { type: String, default: '', trim: true },
     changedAt: { type: Date, default: Date.now }
   },
   { _id: false }

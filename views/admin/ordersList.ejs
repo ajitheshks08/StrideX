@@ -282,7 +282,7 @@
                     <td style="white-space:nowrap;"><strong>&#8377;<%= Number(ord.pricing?.payableAmount || 0).toLocaleString('en-IN') %></strong></td>
                     <td style="white-space:nowrap;">
                       <strong><%= ord.paymentMethod %></strong>
-                      <span class="adm-sub"><%= ord.paymentStatus %></span>
+                      <span class="adm-sub" style="<%= ord.paymentStatus === 'Failed' ? 'color:#b91c1c;font-weight:700;' : '' %>"><%= ord.paymentStatus === 'Failed' ? 'Payment Failed' : ord.paymentStatus %></span>
                     </td>
                     <td><span class="adm-badge <%= statusClass(ord.orderStatus) %>"><%= ord.orderStatus %></span></td>
                     <td>

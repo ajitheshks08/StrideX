@@ -6,6 +6,7 @@ import * as adminCouponController from '../controllers/adminCouponController.js'
 import { isAdminLoggedIn } from '../middlewares/authMiddleware.js';
 import { authLimiter, otpLimiter } from '../middlewares/rateLimitMiddleware.js';
 import upload from '../middlewares/upload.js';
+import { verifyUploadedImages } from '../utils/imageFile.js';
 import { COMMON_ERRORS, HTTP_STATUS } from '../utils/errorConstants.js';
 import {
   getCategories,
@@ -13,7 +14,10 @@ import {
   postEditCategory,
   toggleCategoryStatus,
   softDeleteCategory,
-  deleteDepartment
+  deleteDepartment,
+  addSubCategory,
+  editSubCategory,
+  deleteSubCategory
 } from '../controllers/categoryController.js';
 import {
   getAddProduct,
@@ -34,7 +38,7 @@ const MAX_VARIANT_IMAGES = 6;
 const router = express.Router();
 
 const handleUpload = (mw) => (req, res, next) => {
-  mw(req, res, (err) => {
+  const handleResult = (err) => {
     if (!err) return next();
 
     const message =
@@ -52,8 +56,10 @@ const handleUpload = (mw) => (req, res, next) => {
     }
 
     req.session.errorMessage = message;
-    return res.redirect('back');
-  });
+    return res.redirect(req.get('Referer') || '/admin/dashboard');
+  };
+
+  mw(req, res, (err) => (err ? handleResult(err) : verifyUploadedImages(req, res, handleResult)));
 };
 
 // Admin Root Path (/admin)
@@ -89,6 +95,9 @@ router.patch('/categories/edit/:id', isAdminLoggedIn, handleUpload(upload.single
 router.patch('/categories/:id/toggle-status', isAdminLoggedIn, toggleCategoryStatus);
 router.delete('/categories/department/:department', isAdminLoggedIn, deleteDepartment);
 router.delete('/categories/:id', isAdminLoggedIn, softDeleteCategory);
+router.post('/categories/:id/subcategories', isAdminLoggedIn, addSubCategory);
+router.patch('/categories/subcategories/:id', isAdminLoggedIn, editSubCategory);
+router.delete('/categories/subcategories/:id', isAdminLoggedIn, deleteSubCategory);
 
 // Add Product & Draft Publishing
 router.get('/products/add', isAdminLoggedIn, getAddProduct);

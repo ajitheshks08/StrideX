@@ -187,7 +187,7 @@
         </div>
 
         <div class="of-actions">
-          <% if (order.paymentMethod === 'RAZORPAY' && order.orderStatus !== 'CANCELLED' && order.paymentStatus !== 'PAID') { %>
+          <% if (canRetry) { %>
             <button type="button" id="retryRazorpayBtn" class="of-btn-primary" onclick="retryPayment()">
               Retry Razorpay Payment →
             </button>

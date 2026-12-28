@@ -1,0 +1,21 @@
+<dialog id="cropperModal" class="sx-modal sx-modal--wide" aria-labelledby="cropperModalTitle">
+  <div class="sx-modal__body">
+    <h2 id="cropperModalTitle" class="sx-modal__title">Crop Photo</h2>
+    <button type="button" id="cropperModalClose" class="sx-modal__close" aria-label="Close">&times;</button>
+    <p id="cropperModalStatus" class="sx-modal__text"></p>
+
+    <div class="sx-crop-stage">
+      <img id="cropperModalImg" alt="Photo to crop" />
+    </div>
+
+    <div class="sx-modal__actions sx-modal__actions--spread">
+      <div class="sx-crop-zoom">
+        <button type="button" class="sx-modal__btn sx-modal__btn--light sx-modal__btn--small" data-crop="zoomIn">+ Zoom</button>
+        <button type="button" class="sx-modal__btn sx-modal__btn--light sx-modal__btn--small" data-crop="zoomOut">− Zoom</button>
+        <button type="button" class="sx-modal__btn sx-modal__btn--light sx-modal__btn--small" data-crop="reset">Reset</button>
+      </div>
+      <button type="button" id="cropperModalSave" class="sx-modal__btn">✓ Crop &amp; Add Photo</button>
+    </div>
+  </div>
+</dialog>
+<script src="/js/cropper-modal.js"></script>

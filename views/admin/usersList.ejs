@@ -9,6 +9,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@800;900&family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/admin-layout.css" />
   <link rel="stylesheet" href="/css/admin-users.css" />
+  <link rel="stylesheet" href="/css/toast.css" />
+  <script src="/js/toast.js" defer></script>
+  <link rel="stylesheet" href="/css/modals.css" />
+  <script src="/js/confirm-modal.js" defer></script>
 </head>
 <body class="admin-dash-body">
 
@@ -178,11 +182,16 @@
       const userId = btn.dataset.id;
       const userName = btn.dataset.name;
       const currentlyBlocked = btn.dataset.blocked === 'true';
-      const actionLabel = currentlyBlocked ? 'UNBLOCK' : 'BLOCK';
 
-      if (!confirm(`Are you sure you want to ${actionLabel} ${userName}?`)) {
-        return;
-      }
+      const confirmed = await showConfirm({
+        title: `${currentlyBlocked ? 'Unblock' : 'Block'} ${userName}?`,
+        message: currentlyBlocked
+          ? 'They will be able to log in and shop again.'
+          : 'They will not be able to use their account until you unblock them.',
+        confirmText: currentlyBlocked ? 'Unblock' : 'Block',
+        danger: !currentlyBlocked
+      });
+      if (!confirmed) return;
 
       btn.disabled = true;
       btn.classList.add('is-submitting');
@@ -223,11 +232,11 @@
             btn.dataset.blocked = 'false';
           }
         } else {
-          alert(data.message || 'Failed to update user status.');
+          showToast(data.message || 'Failed to update user status.', 'error');
         }
       } catch (err) {
         console.error('AJAX Block Error:', err);
-        alert('Network error while updating user status.');
+        showToast('Network error while updating user status.', 'error');
       } finally {
         btn.disabled = false;
         btn.classList.remove('is-submitting');

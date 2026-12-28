@@ -10,6 +10,7 @@ export const HTTP_STATUS = {
 };
 
 export const COMMON_ERRORS = {
+  INVALID_IMAGE_TYPE: 'Only JPG, PNG, and WebP image files are allowed.',
   SERVER_ERROR: 'Server Error',
   SOMETHING_WENT_WRONG: 'Something went wrong.',
   INVALID_JSON_PAYLOAD: 'Invalid JSON request payload.',
@@ -137,12 +138,19 @@ export const CATEGORY_ERRORS = {
   STATUS_UPDATE_FAILED: 'Failed to update status.',
   DELETE_FAILED: 'Failed to delete.',
   DEPT_DELETE_FAILED: 'Failed to delete department.',
-  duplicateInDept: (category, department) => `Category "${category}" already exists under ${department}.`
+  SUBCAT_NOT_FOUND: 'Sub-category not found.',
+  ADD_SUBCAT_FAILED: 'Failed to add sub-category.',
+  UPDATE_SUBCAT_FAILED: 'Failed to update sub-category.',
+  duplicateInDept: (category, department) => `Category "${category}" already exists under ${department}.`,
+  duplicateSubCategory: (name, category) => `Sub-category "${name}" already exists under ${category}.`,
+  subCategoryInUse: (name, count) =>
+    `"${name}" is used by ${count} product${count === 1 ? '' : 's'}. Move them to another sub-category first.`
 };
 
 export const CATEGORY_MESSAGES = {
   updatedSuccessfully: () => 'Updated successfully!',
   addedUnderDept: (category, department) => `Added "${category}" under ${department}!`,
+  subCategoryAdded: (name, category) => `Added "${name}" under ${category}!`,
   statusToggled: (category, isListed) => `${category} is now ${isListed ? 'Active' : 'Unlisted'}.`,
   deletedSuccessfully: () => 'Deleted successfully.',
   deptDeleted: (department) => `Deleted department "${department}".`
@@ -161,7 +169,8 @@ export const PRODUCT_ERRORS = {
   INVALID_NAME: 'Product name is required (2–80 characters).',
   INVALID_NAME_RANGE: 'Product name must be between 2 and 80 characters.',
   INVALID_DESCRIPTION: 'Product description must be at least 10 characters.',
-  MISSING_TAXONOMY: 'Department, Category, and Sub-Category (min 2 chars) are required.',
+  MISSING_TAXONOMY: 'Department, Category, and Sub-Category are required.',
+  UNKNOWN_SUBCATEGORY: 'Choose a sub-category from the list, or add it on the Categories page first.',
   INVALID_BASE_REG_PRICE: 'Base regular price must be greater than 0.',
   INVALID_BASE_SALE_PRICE: 'Base sale price must be between 0 and Regular price.',
   INVALID_REG_PRICE: 'Regular price must be greater than 0.',
@@ -335,6 +344,12 @@ export const ORDER_ERRORS = {
   WALLET_BALANCE_CHANGED: 'Store credit balance changed. Please retry.',
   WALLET_INSUFFICIENT: 'Insufficient wallet balance. Select Razorpay or COD for the remaining balance.',
   ITEM_CANCEL_UNPAID: 'Complete the payment before cancelling single items, or cancel the whole order.',
+  CANCEL_PAYMENT_FAILED: 'The payment for this order failed, so there is nothing to cancel.',
+  STATUS_PAYMENT_FAILED: 'The status cannot be changed because the payment for this order failed.',
+  STATUS_PAYMENT_PENDING: 'This order is not paid yet, so it can only be cancelled.',
+  CANCEL_REASON_REQUIRED: 'Please enter a cancellation reason. The customer will see it.',
+  RETURN_WINDOW_EXPIRED: (days) =>
+    `Return window expired. Returns are only allowed within ${days} days of delivery.`,
   CANCEL_NOT_ALLOWED: 'This order cannot be cancelled at its current stage.',
   RETURN_NOT_ELIGIBLE: 'Returns are only allowed for delivered orders.',
   RETURN_REASON_REQUIRED: 'Please provide a reason for your return request.',

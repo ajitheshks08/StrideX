@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import Wishlist from '../models/Wishlist.js';
 import Product from '../models/Product.js';
-import Category from '../models/Category.js';
+import { findActiveCategory } from '../utils/categoryHelper.js';
 import User from '../models/User.js';
 import {
   HTTP_STATUS,
@@ -101,13 +101,7 @@ export const postAddToWishlist = async (req, res) => {
       return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: WISHLIST_ERRORS.PRODUCT_UNAVAILABLE });
     }
 
-    const activeCategory = await Category.findOne({
-      department: product.department,
-      category: product.category,
-      subCategory: product.subCategory,
-      isDeleted: false,
-      isListed: true
-    });
+    const activeCategory = await findActiveCategory(product);
     if (!activeCategory) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: WISHLIST_ERRORS.CATEGORY_UNAVAILABLE });
     }

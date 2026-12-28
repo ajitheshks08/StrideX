@@ -51,7 +51,7 @@ export const errorHandler = (err, req, res, next) => {
     if (req.session) {
       req.session.errorMessage = uploadMsg;
     }
-    return res.status(HTTP_STATUS.BAD_REQUEST).redirect(isAdminRoute ? '/admin/products' : '/');
+    return res.status(HTTP_STATUS.BAD_REQUEST).redirect(isAdminRoute ? '/admin/products' : '/profile/edit');
   }
 
   const statusCode = err.status || err.statusCode || HTTP_STATUS.SERVER_ERROR;

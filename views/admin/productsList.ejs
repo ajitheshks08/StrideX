@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="/css/admin-layout.css" />
   <link rel="stylesheet" href="/css/admin-products-list.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+  <link rel="stylesheet" href="/css/modals.css" />
+  <script src="/js/confirm-modal.js" defer></script>
 </head>
 <body
   class="admin-dash-body"
@@ -215,7 +217,9 @@
                         type="button"
                         class="row-action-btn delete"
                         title="Delete Product"
-                        onclick="deleteProductRow('<%= prod._id %>', '<%= prod.name %>')"
+                        data-id="<%= prod._id %>"
+                        data-name="<%= prod.name %>"
+                        onclick="deleteProductRow(this.dataset.id, this.dataset.name)"
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                       </button>
@@ -306,7 +310,10 @@
                                   type="button"
                                   class="row-action-btn delete"
                                   title="Delete Variant"
-                                  onclick="deleteVariantCard('<%= prod._id %>', '<%= v._id %>', '<%= v.colorName %>')"
+                                  data-prodid="<%= prod._id %>"
+                                  data-id="<%= v._id %>"
+                                  data-name="<%= v.colorName %>"
+                                  onclick="deleteVariantCard(this.dataset.prodid, this.dataset.id, this.dataset.name)"
                                 >
                                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                 </button>
@@ -492,8 +499,7 @@
           </div>
           <div>
             <label class="field-lbl">SUB-CATEGORY</label>
-            <input type="text" id="editBaseSubCat" name="subCategory" list="editSubCatDatalist" class="soft-input" />
-            <datalist id="editSubCatDatalist"></datalist>
+            <select id="editBaseSubCat" name="subCategory" class="soft-select"></select>
           </div>
         </div>
         <div class="two-col-grid two-col-grid--tight">
@@ -519,27 +525,8 @@
     </div>
   </div>
 
-  <!-- 1:1 FIXED-RATIO CROPPER MODAL -->
-  <div id="cropperModal" class="cropper-overlay">
-    <div class="cropper-box">
-      <button type="button" class="modal-corner-close" onclick="cancelCropQueue()">✕</button>
-      <div class="studio-modal-heading-wrap">
-        <h3 class="cropper-title">CROP PHOTO (1:1 • MAX 6)</h3>
-        <p id="cropQueueCounter" class="cropper-counter"></p>
-      </div>
-      <div class="cropper-canvas-wrap">
-        <img id="cropperTargetImg" alt="Variant image cropper" />
-      </div>
-      <div class="cropper-footer-bar">
-        <div class="cropper-zoom-group">
-          <button type="button" onclick="cropperInstance && cropperInstance.zoom(0.1)" class="toolbar-pill-btn">+ Zoom</button>
-          <button type="button" onclick="cropperInstance && cropperInstance.zoom(-0.1)" class="toolbar-pill-btn">− Zoom</button>
-          <button type="button" onclick="cropperInstance && cropperInstance.reset()" class="toolbar-pill-btn">Reset</button>
-        </div>
-        <button type="button" onclick="confirmCurrentCrop()" class="btn-add-variant-pill">✓ Crop &amp; Add Photo</button>
-      </div>
-    </div>
-  </div>
+  <%- include('../partials/cropperModal') %>
+  <script src="/js/taxonomy-select.js"></script>
 
   <script>
     const dbTaxonomy = JSON.parse(document.body.dataset.taxonomy || '{}');
@@ -684,18 +671,13 @@
     const thumbTargetInput = document.getElementById('thumbnailTargetInput');
     const keptImagesContainer = document.getElementById('keptImagesHiddenContainer');
     const photoCountBadge = document.getElementById('variantPhotoCountBadge');
-    const cropperModal = document.getElementById('cropperModal');
-    const cropperTargetImg = document.getElementById('cropperTargetImg');
-
-    let cropperInstance = null;
-    let pendingFiles = [];
     let existingPhotoUrls = [];
     let croppedFiles = [];
     let selectedThumbIdx = 0;
 
     function triggerVariantPhotoPick() {
       const total = existingPhotoUrls.length + croppedFiles.length;
-      if (total >= 6) {
+      if (total >= MAX_VARIANT_PHOTOS) {
         showModalErr('variantModalError', 'Maximum 6 photos allowed per colorway variant.');
         return;
       }
@@ -788,55 +770,15 @@
       });
     }
 
-    function openNextCrop() {
-      const currentTotal = existingPhotoUrls.length + croppedFiles.length;
-      if (pendingFiles.length === 0 || currentTotal >= 6) {
-        pendingFiles = [];
-        cropperModal.classList.remove('open');
-        if (cropperInstance) { cropperInstance.destroy(); cropperInstance = null; }
-        syncAllVariantPhotos();
-        return;
-      }
-
-      const file = pendingFiles[0];
-      document.getElementById('cropQueueCounter').textContent = `${currentTotal + 1} / 6`;
-      if (cropperInstance) cropperInstance.destroy();
-
-      cropperTargetImg.src = URL.createObjectURL(file);
-      cropperModal.classList.add('open');
-      cropperInstance = new Cropper(cropperTargetImg, {
-        aspectRatio: 1 / 1,
-        viewMode: 1,
-        dragMode: 'move',
-        autoCropArea: 0.9
-      });
-    }
-
-    function confirmCurrentCrop() {
-      if (!cropperInstance) return;
-      const file = pendingFiles.shift();
-      cropperInstance.getCroppedCanvas({ width: 800, height: 800 }).toBlob((blob) => {
-        const webpFile = new File([blob], `var-${Date.now()}-${file.name.replace(/\.[^/.]+$/, '')}.webp`, { type: 'image/webp' });
-        croppedFiles.push(webpFile);
-        openNextCrop();
-      }, 'image/webp', 0.9);
-    }
-
-    function cancelCropQueue() {
-      pendingFiles = [];
-      cropperModal.classList.remove('open');
-      if (cropperInstance) { cropperInstance.destroy(); cropperInstance = null; }
-      syncAllVariantPhotos();
-    }
-
     rawVariantPicker.addEventListener('change', () => {
-      const currentTotal = existingPhotoUrls.length + croppedFiles.length;
-      const remaining = Math.max(0, 6 - currentTotal);
-      const files = Array.from(rawVariantPicker.files || []).slice(0, remaining);
+      const files = Array.from(rawVariantPicker.files || []);
       rawVariantPicker.value = '';
-      if (files.length === 0) return;
-      pendingFiles.push(...files);
-      openNextCrop();
+      openCropper({
+        files,
+        photoCount: existingPhotoUrls.length + croppedFiles.length,
+        onCropped: (file) => croppedFiles.push(file),
+        onClose: syncAllVariantPhotos
+      });
     });
 
     document.getElementById('variantStudioForm').addEventListener('submit', async (e) => {
@@ -918,37 +860,12 @@
       if (targetBtn) targetBtn.click();
     }
 
-    const editBaseDept = document.getElementById('editBaseDept');
-    const editBaseCat = document.getElementById('editBaseCat');
-    const editBaseSubCat = document.getElementById('editBaseSubCat');
-    const editSubCatDatalist = document.getElementById('editSubCatDatalist');
-
-    function populateBaseEditDropdowns(dept, cat = '', subCat = '') {
-      const departments = Object.keys(dbTaxonomy);
-      editBaseDept.innerHTML = departments
-        .map(d => `<option value="${d}" ${d === dept ? 'selected' : ''}>${d}</option>`)
-        .join('');
-
-      const selectedDept = editBaseDept.value;
-      const cats = Object.keys(dbTaxonomy[selectedDept] || {});
-      editBaseCat.innerHTML = cats
-        .map(c => `<option value="${c}" ${c === cat ? 'selected' : ''}>${c}</option>`)
-        .join('');
-
-      const selectedCat = editBaseCat.value;
-      const subs = (dbTaxonomy[selectedDept] && dbTaxonomy[selectedDept][selectedCat]) || [];
-      editSubCatDatalist.innerHTML = subs
-        .filter(s => s && s.toLowerCase() !== 'general')
-        .map(s => `<option value="${s}"></option>`)
-        .join('');
-
-      if (subCat) {
-        editBaseSubCat.value = subCat;
-      }
-    }
-
-    editBaseDept.addEventListener('change', () => populateBaseEditDropdowns(editBaseDept.value));
-    editBaseCat.addEventListener('change', () => populateBaseEditDropdowns(editBaseDept.value, editBaseCat.value));
+    const populateBaseEditDropdowns = linkTaxonomySelects({
+      taxonomy: dbTaxonomy,
+      deptSelect: document.getElementById('editBaseDept'),
+      catSelect: document.getElementById('editBaseCat'),
+      subCatSelect: document.getElementById('editBaseSubCat')
+    });
 
     document.querySelectorAll('.edit-prod-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1020,7 +937,7 @@
     }
 
     async function deleteVariantCard(prodId, variantId, name) {
-      if (!confirm(`Delete "${name}" variant?`)) return;
+      if (!(await showConfirm({ title: `Delete the "${name}" variant?`, message: 'This cannot be undone.' }))) return;
       const res = await fetch(`/admin/products/${prodId}/variants/${variantId}`, {
         method: 'DELETE',
         headers: { 'Accept': 'application/json' }
@@ -1047,7 +964,7 @@
     }
 
     async function deleteProductRow(prodId, name) {
-      if (!confirm(`Delete "${name}"?`)) return;
+      if (!(await showConfirm({ title: `Delete "${name}"?`, message: 'The product and its variants will be removed from the shop.' }))) return;
       const res = await fetch(`/admin/products/${prodId}`, {
         method: 'DELETE',
         headers: { 'Accept': 'application/json' }

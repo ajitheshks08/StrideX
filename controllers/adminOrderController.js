@@ -2,8 +2,8 @@ import mongoose from 'mongoose';
 import Order from '../models/Order.js';
 import Payment from '../models/Payment.js';
 import { creditWallet } from '../utils/wallet.js';
+import { getOrderPaidTotal, isPaymentFailedOrder } from '../utils/orderHelper.js';
 import {
-  getOrderPaidTotal,
   hydrateOrdersWithProducts,
   releaseCouponUse,
   restoreOrderItemsStock
@@ -26,6 +26,18 @@ const ALLOWED_TRANSITIONS = {
   [ORDER_STATUSES.OUT_FOR_DELIVERY]: [ORDER_STATUSES.DELIVERED],
   [ORDER_STATUSES.DELIVERED]: [],
   [ORDER_STATUSES.CANCELLED]: []
+};
+
+const isUnpaidRazorpayOrder = (order) =>
+  order.paymentMethod === 'RAZORPAY' &&
+  order.orderStatus === ORDER_STATUSES.PENDING &&
+  order.paymentStatus === PAYMENT_STATUSES.PENDING;
+
+// Failed payments lock the order, unpaid Razorpay orders can only be cancelled
+const getAllowedTransitions = (order) => {
+  if (isPaymentFailedOrder(order)) return [];
+  if (isUnpaidRazorpayOrder(order)) return [ORDER_STATUSES.CANCELLED];
+  return ALLOWED_TRANSITIONS[order.orderStatus] || [];
 };
 
 const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -201,7 +213,9 @@ export const getAdminOrderDetail = async (req, res) => {
   return res.render('admin/orderDetail', {
     order,
     payments,
-    allowedTransitions: ALLOWED_TRANSITIONS[order.orderStatus] || [],
+    allowedTransitions: getAllowedTransitions(order),
+    isPaymentFailed: isPaymentFailedOrder(order),
+    refundableAmount: Math.max(0, getOrderPaidTotal(order) - Number(order.refundedAmount || 0)),
     adminEmail: req.session.adminEmail || 'admin@stridex.com',
     message: res.locals.successMessage,
     error: res.locals.errorMessage
@@ -213,14 +227,22 @@ export const updateAdminOrderStatus = async (req, res) => {
   const note = (req.body.note || '').trim();
   let referralCreditAwarded = 0;
 
+  if (nextStatus === ORDER_STATUSES.CANCELLED && !note) {
+    req.session.errorMessage = ORDER_ERRORS.CANCEL_REASON_REQUIRED;
+    return res.redirect(`/admin/orders/${req.params.orderId}`);
+  }
+
   try {
     await runWithOptionalTransaction(async (session) => {
       const sessionOpt = session ? { session } : {};
       const order = await withSession(Order.findById(req.params.orderId), session);
       if (!order) throw new Error('NOT_FOUND');
 
-      const allowed = ALLOWED_TRANSITIONS[order.orderStatus] || [];
-      if (!allowed.includes(nextStatus)) {
+      if (isPaymentFailedOrder(order)) throw new Error('PAYMENT_FAILED_ORDER');
+      if (isUnpaidRazorpayOrder(order) && nextStatus !== ORDER_STATUSES.CANCELLED) {
+        throw new Error('PAYMENT_PENDING_ORDER');
+      }
+      if (!getAllowedTransitions(order).includes(nextStatus)) {
         throw new Error(`INVALID_TRANSITION:${order.orderStatus}:${nextStatus}`);
       }
 
@@ -232,11 +254,11 @@ export const updateAdminOrderStatus = async (req, res) => {
         activeItems.forEach((i) => {
           i.itemStatus = 'CANCELLED';
           i.cancelledAt = new Date();
-          i.cancelReason = note || 'Cancelled by administrator';
+          i.cancelReason = note;
         });
 
         order.cancellation = {
-          reason: note || 'Cancelled by administrator',
+          reason: note,
           cancelledAt: new Date(),
           cancelledBy: 'admin'
         };
@@ -268,6 +290,16 @@ export const updateAdminOrderStatus = async (req, res) => {
           if (i.itemStatus === 'ACTIVE') i.itemStatus = 'DELIVERED';
         });
 
+        // Cash is collected at delivery
+        if (order.paymentMethod === 'COD' && order.paymentStatus === PAYMENT_STATUSES.PENDING) {
+          order.paymentStatus = PAYMENT_STATUSES.PAID;
+          await Payment.updateMany(
+            { orderId: order._id, method: 'COD', status: 'Created' },
+            { $set: { status: 'Paid', verifiedAt: new Date() } },
+            sessionOpt
+          );
+        }
+
         referralCreditAwarded = await awardReferrerCreditOnDelivery({
           refereeId: order.userId,
           session
@@ -283,7 +315,8 @@ export const updateAdminOrderStatus = async (req, res) => {
       order.orderStatus = nextStatus;
       order.statusHistory.push({
         status: nextStatus,
-        note: note || `Updated by admin to ${nextStatus}`
+        note: note || `Updated by admin to ${nextStatus}`,
+        reason: note
       });
       await order.save(sessionOpt);
     });
@@ -297,6 +330,10 @@ export const updateAdminOrderStatus = async (req, res) => {
     if (String(error.message).startsWith('INVALID_TRANSITION:')) {
       const [, from, to] = error.message.split(':');
       req.session.errorMessage = ORDER_ERRORS.INVALID_STATUS_TRANSITION(from, to);
+    } else if (error.message === 'PAYMENT_FAILED_ORDER') {
+      req.session.errorMessage = ORDER_ERRORS.STATUS_PAYMENT_FAILED;
+    } else if (error.message === 'PAYMENT_PENDING_ORDER') {
+      req.session.errorMessage = ORDER_ERRORS.STATUS_PAYMENT_PENDING;
     } else if (error.message === 'NOT_FOUND') {
       req.session.errorMessage = ORDER_ERRORS.ORDER_NOT_FOUND;
     } else {

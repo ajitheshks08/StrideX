@@ -87,10 +87,7 @@
     .co-backdrop.is-open { display: flex; }
     .co-modal-card { position: relative; z-index: 1; width: 100%; max-width: 520px; background: #FFFFFF; border-radius: 22px; padding: 28px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.32); }
     .co-modal-close { position: absolute; top: 16px; right: 18px; background: transparent; border: none; font-size: 24px; color: #9CA3AF; cursor: pointer; }
-    .co-modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .co-span-2 { grid-column: 1 / -1; }
     .co-label { display: flex; flex-direction: column; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.55px; text-transform: uppercase; color: #374151; }
-    .co-checkbox { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 13px; font-weight: 500; color: #374151; cursor: pointer; }
     .co-confetti { position: fixed; inset: 0; pointer-events: none; }
     .co-success-card { max-width: 440px; text-align: center; padding: 36px 28px 30px; }
     .co-check-circle { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 9999px; background: #111111; color: #FFFFFF; font-size: 28px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
@@ -108,8 +105,9 @@
     .co-footer-grid a:hover { color: #FFC700; }
     .co-footer-copy { text-align: center; padding-top: 24px; font-size: 12px; color: #737373; }
     @media (max-width: 980px) { .co-grid { grid-template-columns: 1fr; } .co-side-card { position: static; } .co-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 640px) { .co-modal-grid, .co-trust-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .co-trust-grid { grid-template-columns: 1fr; } }
   </style>
+  <link rel="stylesheet" href="/css/modals.css" />
 </head>
 <body
   class="store-page"
@@ -195,7 +193,7 @@
             </div>
 
             <div style="margin-top:16px;">
-              <button type="button" class="co-add-addr-btn" onclick="openAddressModal()">
+              <button type="button" class="co-add-addr-btn" onclick="openNewAddress()">
                 <span>Deliver to a different or new address</span>
                 <span aria-hidden="true">+</span>
               </button>
@@ -440,26 +438,7 @@
     </div>
   </main>
 
-  <div id="addAddressModal" class="co-backdrop" aria-hidden="true" onclick="if(event.target===this) closeAddressModal()">
-    <div class="co-modal-card" role="dialog" aria-modal="true" aria-labelledby="addAddrTitle">
-      <h2 id="addAddrTitle" style="margin:0 0 20px;font-size:22px;font-weight:800;color:#111827;">Add New Address</h2>
-      <button type="button" class="co-modal-close" aria-label="Close" onclick="closeAddressModal()">&times;</button>
-
-      <form id="newAddressModalForm" onsubmit="saveAddressFromModal(event)">
-        <div class="co-modal-grid">
-          <label class="co-label">FULL NAME<input type="text" id="modalFullName" class="co-input" minlength="2" maxlength="50" required /></label>
-          <label class="co-label">PHONE NUMBER<input type="tel" id="modalPhone" class="co-input" inputmode="tel" maxlength="15" placeholder="10-digit mobile number" required /></label>
-          <label class="co-label co-span-2">STREET / HOUSE / AREA<input type="text" id="modalStreet" class="co-input" minlength="5" maxlength="120" required /></label>
-          <label class="co-label">CITY<input type="text" id="modalCity" class="co-input" minlength="2" maxlength="50" required /></label>
-          <label class="co-label">STATE<input type="text" id="modalState" class="co-input" minlength="2" maxlength="50" required /></label>
-          <label class="co-label co-span-2">PIN CODE<input type="text" id="modalPincode" class="co-input" inputmode="numeric" maxlength="6" pattern="[1-9][0-9]{5}" title="Enter a valid 6-digit PIN code" required /></label>
-        </div>
-        <label class="co-checkbox"><input type="checkbox" id="modalAddToAddresses" checked /><span>Add this address to addresses</span></label>
-        <p id="addressModalError" class="co-coupon-error" role="alert"></p>
-        <button type="submit" id="saveAddressModalBtn" class="co-black-btn" style="margin-top:20px;"><span>SAVE ADDRESS</span><span aria-hidden="true">→</span></button>
-      </form>
-    </div>
-  </div>
+  <%- include('../partials/addressModal') %>
 
   <div id="orderSuccessModal" class="co-backdrop" aria-hidden="true">
     <canvas id="confettiCanvas" class="co-confetti"></canvas>
@@ -570,17 +549,6 @@
       });
     }
 
-    function openAddressModal() {
-      const modal = document.getElementById('addAddressModal');
-      modal.classList.add('is-open'); modal.setAttribute('aria-hidden', 'false');
-      document.getElementById('modalFullName').focus();
-    }
-
-    function closeAddressModal() {
-      const modal = document.getElementById('addAddressModal');
-      modal.classList.remove('is-open'); modal.setAttribute('aria-hidden', 'true');
-    }
-
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
@@ -612,44 +580,20 @@
       document.getElementById('addressCountLabel').textContent = `${list.querySelectorAll('.co-addr-card').length} Addresses Found`;
     }
 
-    async function saveAddressFromModal(e) {
-      e.preventDefault();
-      const payload = {
-        fullName: document.getElementById('modalFullName').value.trim(),
-        phone: document.getElementById('modalPhone').value.trim(),
-        street: document.getElementById('modalStreet').value.trim(),
-        city: document.getElementById('modalCity').value.trim(),
-        state: document.getElementById('modalState').value.trim(),
-        pincode: document.getElementById('modalPincode').value.trim()
-      };
-      const addToAddresses = document.getElementById('modalAddToAddresses').checked;
-      const errorEl = document.getElementById('addressModalError');
-      errorEl.textContent = '';
-      const btn = document.getElementById('saveAddressModalBtn');
-      btn.disabled = true;
-      try {
-        // Saved addresses go to the profile, others are only checked and used for this order
-        const res = await fetch(addToAddresses ? '/addresses/add' : '/checkout/check-address', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) {
-          errorEl.textContent = data.message || 'Could not save address.';
-          return;
+    // Saved addresses go to the profile, others are only checked and used for this order
+    function openNewAddress() {
+      openAddressModal({
+        title: 'Add New Address',
+        option: { label: 'Add this address to addresses', checked: true },
+        getRequest: (address, addToAddresses) => ({
+          url: addToAddresses ? '/addresses/add' : '/checkout/check-address'
+        }),
+        onSaved: (data, addToAddresses) => {
+          if (!addToAddresses) tempAddress = data.address;
+          appendSavedAddressCard(addToAddresses ? data.address : { ...data.address, _id: 'temp' }, true);
+          window.showToast(data.message, 'success');
         }
-        if (!addToAddresses) tempAddress = data.address;
-        appendSavedAddressCard(addToAddresses ? data.address : { ...data.address, _id: 'temp' }, true);
-        window.showToast(data.message, 'success');
-        document.getElementById('newAddressModalForm').reset();
-        document.getElementById('modalAddToAddresses').checked = true;
-        closeAddressModal();
-      } catch {
-        errorEl.textContent = 'Network error while saving address.';
-      } finally {
-        btn.disabled = false;
-      }
+      });
     }
 
     function getAddressPayload() {

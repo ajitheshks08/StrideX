@@ -66,7 +66,7 @@
           const reg = Number(item.regularPrice ?? item.mrp ?? item.originalPrice ?? item.unitPrice ?? 0);
           return sum + reg * qty;
         }, 0);
-        const productDiscount = Math.max(0, Number(pricing.productDiscount ?? (regularTotal > saleSubtotal ? regularTotal - saleSubtotal : 0)));
+        const productDiscount = Math.max(0, Number(pricing.productDiscount || regularTotal - saleSubtotal));
         const couponDiscount = Math.max(0, Number(pricing.couponDiscount ?? pricing.discount ?? 0));
         const hasCoupon = Boolean(pricing.couponCode) && couponDiscount > 0;
       %>
@@ -88,23 +88,27 @@
               <% } %>
             </div>
           </div>
-          <span class="adm-badge <%= order.orderStatus === 'Delivered' ? 'adm-badge--ok' : (order.orderStatus === 'Cancelled' ? 'adm-badge--danger' : 'adm-badge--warn') %>">
-            <%= order.orderStatus %>
+          <span class="adm-badge <%= order.orderStatus === 'Delivered' ? 'adm-badge--ok' : (order.orderStatus === 'Cancelled' || isPaymentFailed ? 'adm-badge--danger' : 'adm-badge--warn') %>">
+            <%= isPaymentFailed ? 'Payment Failed' : order.orderStatus %>
           </span>
         </div>
 
         <div class="adm-panel">
           <div class="adm-panel-title">Update Order Status</div>
           <% if (!allowedTransitions || allowedTransitions.length === 0) { %>
-            <div style="font-size:13px;color:#6b7280;">No further status transitions available for this order.</div>
+            <div style="font-size:13px;color:#6b7280;">
+              <%= isPaymentFailed
+                ? 'The payment for this order failed, so its status cannot be changed. The customer can retry the payment.'
+                : 'No further status transitions available for this order.' %>
+            </div>
           <% } else { %>
             <form action="/admin/orders/<%= order._id %>/status?_method=PATCH" method="POST" class="adm-form-row">
-              <select name="status" class="adm-select" required>
+              <select name="status" id="orderStatusSelect" class="adm-select" onchange="syncStatusNote()" required>
                 <% allowedTransitions.forEach(st => { %>
                   <option value="<%= st %>"><%= st %></option>
                 <% }) %>
               </select>
-              <input type="text" name="note" class="adm-input" placeholder="Optional status note / courier reference" />
+              <input type="text" name="note" id="orderStatusNote" class="adm-input" maxlength="200" />
               <button type="submit" class="adm-btn-dark">Update Status</button>
             </form>
           <% } %>
@@ -133,7 +137,7 @@
                 <option value="APPROVED">Approve Return (Schedule Pickup)</option>
                 <option value="REJECTED">Reject Return</option>
               </select>
-              <input type="text" name="adminNote" class="adm-input" placeholder="Admin note / rejection reason" />
+              <input type="text" name="adminNote" class="adm-input" placeholder="Note / rejection reason (customer will see this)" />
               <button type="submit" class="adm-btn-yellow">Submit Review</button>
             </form>
           <% } else if (returnStatus === 'Approved') { %>
@@ -142,14 +146,14 @@
                 <option value="COMPLETED">Mark Pickup Completed</option>
                 <option value="REJECTED">Reject Return (Failed Pickup)</option>
               </select>
-              <input type="text" name="adminNote" class="adm-input" placeholder="Pickup note / rejection reason" />
+              <input type="text" name="adminNote" class="adm-input" placeholder="Pickup note / rejection reason (customer will see this)" />
               <button type="submit" class="adm-btn-yellow">Update Pickup</button>
             </form>
           <% } else if (returnStatus === 'Completed' && !isTransferred) { %>
             <form action="/admin/orders/<%= order._id %>/return-review?_method=PATCH" method="POST" class="adm-form-row">
               <input type="hidden" name="action" value="TRANSFER_CREDIT" />
-              <input type="text" name="adminNote" class="adm-input" placeholder="Optional transfer note" />
-              <button type="submit" class="adm-btn-yellow">Transfer ₹<%= Number(pricing.payableAmount || 0).toLocaleString('en-IN') %> to Store Credit</button>
+              <input type="text" name="adminNote" class="adm-input" placeholder="Optional note (customer will see this)" />
+              <button type="submit" class="adm-btn-yellow">Transfer ₹<%= refundableAmount.toLocaleString('en-IN') %> to Store Credit</button>
             </form>
           <% } %>
         </div>
@@ -205,7 +209,7 @@
             <div class="adm-summary-total"><span>Total</span><span>&#8377;<%= Number(pricing.payableAmount || 0).toLocaleString('en-IN') %></span></div>
             <% if (Number(pricing.storeCreditApplied || 0) > 0) { %>
               <div class="adm-summary-row"><span>Store Credit Used</span><span>-&#8377;<%= Number(pricing.storeCreditApplied).toLocaleString('en-IN') %></span></div>
-              <div class="adm-summary-row"><span><%= order.paymentMethod === 'COD' ? 'Pay by Cash' : 'Paid by Razorpay' %></span><span>&#8377;<%= Number(pricing.remainingPayable || 0).toLocaleString('en-IN') %></span></div>
+              <div class="adm-summary-row"><span><%= order.paymentMethod === 'COD' ? 'Pay by Cash' : 'Razorpay Amount' %></span><span>&#8377;<%= Number(pricing.remainingPayable || 0).toLocaleString('en-IN') %></span></div>
             <% } %>
           </div>
         </div>
@@ -228,5 +232,17 @@
       </section>
     </main>
   </div>
+  <script>
+    function syncStatusNote() {
+      const select = document.getElementById('orderStatusSelect');
+      const note = document.getElementById('orderStatusNote');
+      if (!select || !note) return;
+      note.required = select.value === 'Cancelled';
+      note.placeholder = note.required
+        ? 'Cancellation reason (customer will see this)'
+        : 'Optional note / courier reference (customer will see this)';
+    }
+    syncStatusNote();
+  </script>
 </body>
 </html>

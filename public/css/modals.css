@@ -1,0 +1,196 @@
+/* Shared modals: confirmation, address and photo cropper */
+.sx-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: calc(100% - 40px);
+  max-width: 420px;
+  height: fit-content;
+  max-height: 92vh;
+  padding: 0;
+  border: none;
+  border-radius: 20px;
+  background: #FFFFFF;
+  color: #111827;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.32);
+  overflow-y: auto;
+}
+
+.sx-modal--wide {
+  max-width: 540px;
+}
+
+.sx-modal::backdrop {
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(4px);
+}
+
+.sx-modal__body {
+  position: relative;
+  padding: 28px;
+}
+
+.sx-modal__title {
+  margin: 0;
+  padding-right: 32px;
+  font-size: 20px;
+  font-weight: 800;
+  color: #111827;
+}
+
+.sx-modal__text {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #4B5563;
+  overflow-wrap: anywhere;
+}
+
+.sx-modal__close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 9999px;
+  background: #F3F4F6;
+  color: #4B5563;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sx-modal__error {
+  margin: 12px 0 0;
+  color: #B91C1C;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sx-modal__error:empty {
+  display: none;
+}
+
+.sx-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.sx-modal__actions--spread {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.sx-modal__btn {
+  padding: 11px 20px;
+  border: 1px solid #111111;
+  border-radius: 9999px;
+  background: #111111;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sx-modal__btn--light {
+  background: #FFFFFF;
+  border-color: #D1D5DB;
+  color: #111827;
+}
+
+.sx-modal__btn--danger {
+  background: #B91C1C;
+  border-color: #B91C1C;
+}
+
+.sx-modal__btn--small {
+  padding: 8px 14px;
+  font-size: 12px;
+}
+
+.sx-modal__btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Address form */
+.sx-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.sx-form-grid__full {
+  grid-column: 1 / -1;
+}
+
+.sx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #374151;
+}
+
+.sx-field input {
+  width: 100%;
+  height: 44px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  border: 1px solid #D1D5DB;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #111827;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.sx-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+}
+
+.sx-check[hidden] {
+  display: none;
+}
+
+/* Photo cropper */
+.sx-crop-stage {
+  width: 100%;
+  height: 320px;
+  margin-top: 14px;
+  border-radius: 16px;
+  background: #191C1D;
+  overflow: hidden;
+}
+
+.sx-crop-stage img {
+  display: block;
+  max-width: 100%;
+}
+
+.sx-crop-zoom {
+  display: flex;
+  gap: 6px;
+}
+
+@media (max-width: 560px) {
+  .sx-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

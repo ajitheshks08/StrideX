@@ -3,6 +3,12 @@ import mongoose from 'mongoose';
 import Category from '../models/Category.js';
 import Product from '../models/Product.js';
 import {
+  GENERAL_SUB_CATEGORY,
+  exactMatch,
+  getCategoryFilter,
+  isGeneral
+} from '../utils/categoryHelper.js';
+import {
   CATEGORY_ERRORS,
   CATEGORY_MESSAGES,
   HTTP_STATUS
@@ -19,137 +25,145 @@ const wantsJson = (req) =>
   (req.headers.accept && req.headers.accept.includes('application/json')) ||
   req.headers['x-requested-with'] === 'XMLHttpRequest';
 
-const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const cleanText = (value) => (typeof value === 'string' ? value.trim() : '');
+
+const isValidLength = (value, min, max) => value.length >= min && value.length <= max;
+
+const isChecked = (value) => value === 'on' || value === 'true' || value === true;
+
+const toKey = (...parts) => parts.map((part) => (part || '').trim().toLowerCase()).join('|');
+
+// "Running, Trail" -> ['Running', 'Trail']
+const parseSubCategories = (value) => {
+  const names = new Map();
+  cleanText(value).split(',').forEach((part) => {
+    const name = part.trim();
+    if (!isGeneral(name) && !names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+  });
+  return [...names.values()];
+};
+
+// Reuse the saved spelling so "men" does not become a second department next to "Men"
+const getDepartmentName = async (department, ignoredIds = []) => {
+  const existing = await Category.findOne({
+    _id: { $nin: ignoredIds },
+    department: exactMatch(department),
+    isDeleted: false
+  });
+  return existing ? existing.department : department;
+};
+
+const findCategoryRecord = async (id) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) return null;
+  return Category.findOne({ _id: id, isDeleted: false });
+};
+
+// Joins the records of the same department + category and adds their product counts
+const groupCategories = (records, products) => {
+  const groups = new Map();
+
+  records.forEach((record) => {
+    const key = toKey(record.department, record.category);
+    if (!groups.has(key)) {
+      groups.set(key, {
+        _id: record._id,
+        department: record.department.trim(),
+        category: record.category.trim(),
+        description: '',
+        createdAt: record.createdAt,
+        isListed: false,
+        subCategories: [],
+        unsavedSubCategories: []
+      });
+    }
+
+    const group = groups.get(key);
+    group.isListed = group.isListed || record.isListed;
+    group.description = group.description || record.description;
+    if (!isGeneral(record.subCategory)) {
+      group.subCategories.push({ _id: record._id, name: record.subCategory, productCount: 0 });
+    }
+  });
+
+  products.forEach((product) => {
+    const group = groups.get(toKey(product.department, product.category));
+    if (!group || isGeneral(product.subCategory)) return;
+
+    const isSame = (name) => toKey(name) === toKey(product.subCategory);
+    const saved = group.subCategories.find((sub) => isSame(sub.name));
+    if (saved) {
+      saved.productCount += 1;
+    } else if (!group.unsavedSubCategories.some(isSame)) {
+      group.unsavedSubCategories.push(product.subCategory);
+    }
+  });
+
+  return [...groups.values()];
+};
 
 // GET /admin/categories
 export const getCategories = async (req, res) => {
   try {
-    const search = req.query.search ? req.query.search.trim() : '';
+    const search = cleanText(req.query.search);
     const status = ['active', 'unlisted'].includes(req.query.status) ? req.query.status : 'all';
-    const deptFilter = req.query.department ? req.query.department.trim() : '';
+    const deptFilter = cleanText(req.query.department);
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.max(1, parseInt(req.query.limit, 10) || 6);
 
-    const filter = { isDeleted: false };
-    if (status === 'active') filter.isListed = true;
-    if (status === 'unlisted') filter.isListed = false;
-    if (deptFilter) {
-      filter.department = { $regex: `^${escapeRegex(deptFilter)}$`, $options: 'i' };
-    }
-
-    if (search) {
-      const escaped = escapeRegex(search);
-      filter.$or = [
-        { department: { $regex: escaped, $options: 'i' } },
-        { category: { $regex: escaped, $options: 'i' } },
-        { subCategory: { $regex: escaped, $options: 'i' } }
-      ];
-    }
-
-    const [filteredCount, allNonDeleted, allProducts] = await Promise.all([
-      Category.countDocuments(filter),
-      Category.find({ isDeleted: false }).select('department category subCategory isListed bannerImage'),
-      Product.find({ isDeleted: false }).select('department category')
+    const [allRecords, allProducts] = await Promise.all([
+      Category.find({ isDeleted: false }).sort({ createdAt: -1 }).lean(),
+      Product.find({ isDeleted: false }).select('department category subCategory').lean()
     ]);
 
-    const totalPages = Math.max(1, Math.ceil(filteredCount / limit));
-    const safePage = Math.min(page, totalPages);
-    const safeSkip = (safePage - 1) * limit;
-
-    const records = await Category.find(filter)
-      .sort({ createdAt: -1 })
-      .skip(safeSkip)
-      .limit(limit);
-
-    const totalAllCount = allNonDeleted.length;
-
-    const oldInput = req.session.oldCategoryInput || {};
-    delete req.session.oldCategoryInput;
+    const allCategories = groupCategories(allRecords, allProducts);
 
     const taxonomyMap = {};
-    const deptCategorySets = {};
-    const deptSubCategoryCounts = {};
-    const deptBannerMap = {};
-    const deptBreakdown = {};
-    const allCategoryPairs = new Set();
-
-    const ensureDept = (dept) => {
-      const clean = (dept || '').trim();
-      if (!clean) return '';
-      if (!taxonomyMap[clean]) taxonomyMap[clean] = [];
-      if (!deptCategorySets[clean]) deptCategorySets[clean] = new Set();
-      if (deptSubCategoryCounts[clean] === undefined) deptSubCategoryCounts[clean] = 0;
-      if (!deptBreakdown[clean]) deptBreakdown[clean] = {};
-      return clean;
-    };
-
-    allNonDeleted.forEach((item) => {
-      const dept = ensureDept(item.department);
-      const cat = (item.category || '').trim();
-      if (!dept) return;
-
-      if (cat) {
-        if (!taxonomyMap[dept].includes(cat)) {
-          taxonomyMap[dept].push(cat);
-        }
-        deptCategorySets[dept].add(cat);
-        allCategoryPairs.add(`${dept.toLowerCase()}::${cat.toLowerCase()}`);
-
-        if (!deptBreakdown[dept][cat]) deptBreakdown[dept][cat] = [];
-        deptBreakdown[dept][cat].push({
-          subCategory: item.subCategory,
-          isListed: item.isListed
-        });
-      }
-
-      if (item.subCategory && item.subCategory.trim() !== '') {
-        deptSubCategoryCounts[dept] += 1;
-      }
-
-      if (item.bannerImage && !item.bannerImage.includes('default-category') && !deptBannerMap[dept]) {
-        deptBannerMap[dept] = item.bannerImage;
-      }
-    });
-
-    if (oldInput.department) {
-      const pendingDept = ensureDept(oldInput.department);
-      const pendingCat = (oldInput.category || '').trim();
-      if (pendingDept && pendingCat && !taxonomyMap[pendingDept].includes(pendingCat)) {
-        taxonomyMap[pendingDept].push(pendingCat);
-      }
-    }
-
     const deptCategoryCounts = {};
-    Object.keys(taxonomyMap).forEach((dept) => {
-      deptCategoryCounts[dept] = deptCategorySets[dept] ? deptCategorySets[dept].size : 0;
+    const deptSubCategoryCounts = {};
+    allCategories.forEach((item) => {
+      const dept = item.department;
+      if (!taxonomyMap[dept]) taxonomyMap[dept] = [];
+      taxonomyMap[dept].push(item.category);
+      deptCategoryCounts[dept] = (deptCategoryCounts[dept] || 0) + 1;
+      deptSubCategoryCounts[dept] = (deptSubCategoryCounts[dept] || 0) + item.subCategories.length;
     });
 
-    const deptProductCounts = {};
-    allProducts.forEach((p) => {
-      const dept = (p.department || '').trim();
-      if (dept) {
-        deptProductCounts[dept] = (deptProductCounts[dept] || 0) + 1;
+    const deptBannerMap = {};
+    allRecords.forEach((record) => {
+      const dept = record.department.trim();
+      if (record.bannerImage && !record.bannerImage.includes('default-category') && !deptBannerMap[dept]) {
+        deptBannerMap[dept] = record.bannerImage;
       }
     });
+
+    const searchText = search.toLowerCase();
+    const filtered = allCategories.filter((item) => {
+      if (status === 'active' && !item.isListed) return false;
+      if (status === 'unlisted' && item.isListed) return false;
+      if (deptFilter && toKey(item.department) !== toKey(deptFilter)) return false;
+      return [item.department, item.category, ...item.subCategories.map((sub) => sub.name)]
+        .some((name) => name.toLowerCase().includes(searchText));
+    });
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / limit));
+    const currentPage = Math.min(page, totalPages);
+    const skip = (currentPage - 1) * limit;
 
     return res.render('admin/categories', {
-      records,
+      records: filtered.slice(skip, skip + limit),
       search,
       status,
       deptFilter,
-      currentPage: safePage,
+      currentPage,
       totalPages,
-      filteredCount,
-      filteredTotalCount: filteredCount,
-      totalAllCount,
-      totalDistinctCategories: allCategoryPairs.size,
+      limit,
+      filteredCount: filtered.length,
+      totalCategories: allCategories.length,
+      totalSubCategories: allCategories.reduce((sum, item) => sum + item.subCategories.length, 0),
       taxonomyMap,
       deptBannerMap,
       deptCategoryCounts,
       deptSubCategoryCounts,
-      deptProductCounts,
-      deptBreakdown,
-      oldInput,
       adminEmail: req.session.adminEmail || 'admin@stridex.com',
       message: res.locals.successMessage,
       error: res.locals.errorMessage
@@ -168,47 +182,42 @@ export const postAddCategory = async (req, res) => {
       return res.status(status).json({ success: false, message: msg });
     }
     req.session.errorMessage = msg;
-    req.session.oldCategoryInput = req.body;
     return res.redirect('/admin/categories');
   };
 
   try {
-    const { department, category, subCategory, description, isListed } = req.body;
-    const cleanDept = department ? department.trim() : '';
-    const cleanCat = category ? category.trim() : '';
-    const cleanSub = subCategory && subCategory.trim() ? subCategory.trim() : 'General';
-    const cleanDesc = description ? description.trim() : '';
+    const cleanDept = cleanText(req.body.department);
+    const cleanCat = cleanText(req.body.category);
+    const subCategories = parseSubCategories(req.body.subCategory);
 
-    if (!cleanDept || cleanDept.length < 2 || cleanDept.length > 40) {
+    if (!isValidLength(cleanDept, 2, 40)) {
       return fail(CATEGORY_ERRORS.INVALID_DEPT);
     }
-    if (!cleanCat || cleanCat.length < 2 || cleanCat.length > 50) {
+    if (!isValidLength(cleanCat, 2, 50)) {
       return fail(CATEGORY_ERRORS.INVALID_CAT);
     }
-    if (cleanSub.length < 2 || cleanSub.length > 50) {
+    if (subCategories.some((name) => !isValidLength(name, 2, 50))) {
       return fail(CATEGORY_ERRORS.INVALID_SUBCAT);
     }
 
-    const duplicateCategoryName = await Category.findOne({
-      department: { $regex: `^${escapeRegex(cleanDept)}$`, $options: 'i' },
-      category: { $regex: `^${escapeRegex(cleanCat)}$`, $options: 'i' },
-      isDeleted: false
-    });
-
-    if (duplicateCategoryName) {
-      return fail(CATEGORY_ERRORS.duplicateInDept(cleanCat, cleanDept));
+    const department = await getDepartmentName(cleanDept);
+    if (await Category.findOne(getCategoryFilter(department, cleanCat))) {
+      return fail(CATEGORY_ERRORS.duplicateInDept(cleanCat, department));
     }
 
-    await Category.create({
-      department: cleanDept,
-      category: cleanCat,
-      subCategory: cleanSub,
-      bannerImage: req.file ? '/images/' + req.file.filename : '',
-      description: cleanDesc,
-      isListed: isListed === 'on' || isListed === 'true' || isListed === true
-    });
+    const names = subCategories.length > 0 ? subCategories : [GENERAL_SUB_CATEGORY];
+    await Category.insertMany(
+      names.map((subCategory) => ({
+        department,
+        category: cleanCat,
+        subCategory,
+        bannerImage: req.file ? '/images/' + req.file.filename : '',
+        description: cleanText(req.body.description),
+        isListed: isChecked(req.body.isListed)
+      }))
+    );
 
-    const successMsg = CATEGORY_MESSAGES.addedUnderDept(cleanCat, cleanDept);
+    const successMsg = CATEGORY_MESSAGES.addedUnderDept(cleanCat, department);
     if (wantsJson(req)) {
       return res.status(HTTP_STATUS.CREATED).json({ success: true, message: successMsg });
     }
@@ -239,51 +248,51 @@ export const postEditCategory = async (req, res) => {
       return fail(CATEGORY_ERRORS.INVALID_ID);
     }
 
-    const existing = await Category.findById(id);
-    if (!existing || existing.isDeleted) {
+    const existing = await findCategoryRecord(id);
+    if (!existing) {
       return fail(CATEGORY_ERRORS.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
     }
 
-    const { department, category, subCategory, description, isListed } = req.body;
-    const cleanDept = department ? department.trim() : '';
-    const cleanCat = category ? category.trim() : '';
-    const cleanSub = subCategory && subCategory.trim() ? subCategory.trim() : (existing.subCategory || 'General');
-    const cleanDesc = description ? description.trim() : '';
+    const cleanDept = cleanText(req.body.department);
+    const cleanCat = cleanText(req.body.category);
 
-    if (!cleanDept || cleanDept.length < 2 || cleanDept.length > 40) {
+    if (!isValidLength(cleanDept, 2, 40)) {
       return fail(CATEGORY_ERRORS.INVALID_DEPT_RANGE);
     }
-    if (!cleanCat || cleanCat.length < 2 || cleanCat.length > 50) {
+    if (!isValidLength(cleanCat, 2, 50)) {
       return fail(CATEGORY_ERRORS.INVALID_CAT_RANGE);
     }
-    if (cleanSub.length < 2 || cleanSub.length > 50) {
-      return fail(CATEGORY_ERRORS.INVALID_SUBCAT);
-    }
 
-    const duplicateCategoryName = await Category.findOne({
-      _id: { $ne: id },
-      department: { $regex: `^${escapeRegex(cleanDept)}$`, $options: 'i' },
-      category: { $regex: `^${escapeRegex(cleanCat)}$`, $options: 'i' },
-      isDeleted: false
+    const ownIds = await Category.find(
+      getCategoryFilter(existing.department, existing.category)
+    ).distinct('_id');
+    const department = await getDepartmentName(cleanDept, ownIds);
+
+    const duplicate = await Category.findOne({
+      ...getCategoryFilter(department, cleanCat),
+      _id: { $nin: ownIds }
     });
-
-    if (duplicateCategoryName) {
-      return fail(CATEGORY_ERRORS.duplicateInDept(cleanCat, cleanDept));
+    if (duplicate) {
+      return fail(CATEGORY_ERRORS.duplicateInDept(cleanCat, department));
     }
 
     const updateData = {
-      department: cleanDept,
+      department,
       category: cleanCat,
-      subCategory: cleanSub,
-      description: cleanDesc,
-      isListed: isListed === 'on' || isListed === 'true' || isListed === true
+      description: cleanText(req.body.description),
+      isListed: isChecked(req.body.isListed)
     };
-
     if (req.file) {
       updateData.bannerImage = '/images/' + req.file.filename;
     }
 
-    await Category.findByIdAndUpdate(id, updateData);
+    await Category.updateMany({ _id: { $in: ownIds } }, { $set: updateData });
+
+    // Products keep the names as text, so they must follow the new name
+    await Product.updateMany(
+      { department: exactMatch(existing.department), category: exactMatch(existing.category) },
+      { $set: { department, category: cleanCat } }
+    );
 
     const successMsg = CATEGORY_MESSAGES.updatedSuccessfully();
     if (wantsJson(req)) {
@@ -306,18 +315,19 @@ export const toggleCategoryStatus = async (req, res) => {
       return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: CATEGORY_ERRORS.INVALID_RECORD_ID });
     }
 
-    const record = await Category.findById(id);
-    if (!record || record.isDeleted) {
+    const record = await findCategoryRecord(id);
+    if (!record) {
       return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: CATEGORY_ERRORS.NOT_FOUND });
     }
 
-    record.isListed = !record.isListed;
-    await record.save();
+    const categoryFilter = getCategoryFilter(record.department, record.category);
+    const isListed = !(await Category.exists({ ...categoryFilter, isListed: true }));
+    await Category.updateMany(categoryFilter, { $set: { isListed } });
 
     return res.status(HTTP_STATUS.OK).json({
       success: true,
-      isListed: record.isListed,
-      message: CATEGORY_MESSAGES.statusToggled(record.category, record.isListed)
+      isListed,
+      message: CATEGORY_MESSAGES.statusToggled(record.category, isListed)
     });
   } catch (error) {
     console.error('Toggle Category Status Error:', error);
@@ -333,13 +343,14 @@ export const softDeleteCategory = async (req, res) => {
       return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: CATEGORY_ERRORS.INVALID_RECORD_ID });
     }
 
-    const deleted = await Category.findOneAndUpdate(
-      { _id: id, isDeleted: false },
-      { isDeleted: true, isListed: false }
-    );
-    if (!deleted) {
+    const record = await findCategoryRecord(id);
+    if (!record) {
       return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: CATEGORY_ERRORS.NOT_FOUND });
     }
+
+    await Category.updateMany(getCategoryFilter(record.department, record.category), {
+      $set: { isDeleted: true, isListed: false }
+    });
 
     return res.status(HTTP_STATUS.OK).json({ success: true, message: CATEGORY_MESSAGES.deletedSuccessfully() });
   } catch (error) {
@@ -351,13 +362,13 @@ export const softDeleteCategory = async (req, res) => {
 // DELETE /admin/categories/department/:department
 export const deleteDepartment = async (req, res) => {
   try {
-    const deptName = req.params.department ? decodeURIComponent(req.params.department).trim() : '';
+    const deptName = cleanText(req.params.department);
     if (!deptName) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: CATEGORY_ERRORS.DEPT_NAME_REQUIRED });
     }
 
     await Category.updateMany(
-      { department: { $regex: `^${escapeRegex(deptName)}$`, $options: 'i' }, isDeleted: false },
+      { department: exactMatch(deptName), isDeleted: false },
       { $set: { isDeleted: true, isListed: false } }
     );
 
@@ -365,5 +376,128 @@ export const deleteDepartment = async (req, res) => {
   } catch (error) {
     console.error('Delete Department Error:', error);
     return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: CATEGORY_ERRORS.DEPT_DELETE_FAILED });
+  }
+};
+
+// POST /admin/categories/:id/subcategories
+export const addSubCategory = async (req, res) => {
+  try {
+    const parent = await findCategoryRecord(req.params.id);
+    if (!parent) {
+      return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: CATEGORY_ERRORS.NOT_FOUND });
+    }
+
+    const name = cleanText(req.body.name);
+    if (!isValidLength(name, 2, 50) || isGeneral(name)) {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: CATEGORY_ERRORS.INVALID_SUBCAT });
+    }
+
+    const categoryFilter = getCategoryFilter(parent.department, parent.category);
+    if (await Category.exists({ ...categoryFilter, subCategory: exactMatch(name) })) {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({
+        success: false,
+        message: CATEGORY_ERRORS.duplicateSubCategory(name, parent.category)
+      });
+    }
+
+    await Category.create({
+      department: parent.department,
+      category: parent.category,
+      subCategory: name,
+      bannerImage: parent.bannerImage,
+      description: parent.description,
+      isListed: Boolean(await Category.exists({ ...categoryFilter, isListed: true }))
+    });
+
+    return res.status(HTTP_STATUS.CREATED).json({
+      success: true,
+      message: CATEGORY_MESSAGES.subCategoryAdded(name, parent.category)
+    });
+  } catch (error) {
+    console.error('Add Sub-Category Error:', error);
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: CATEGORY_ERRORS.ADD_SUBCAT_FAILED });
+  }
+};
+
+// PATCH /admin/categories/subcategories/:id
+export const editSubCategory = async (req, res) => {
+  try {
+    const record = await findCategoryRecord(req.params.id);
+    if (!record || isGeneral(record.subCategory)) {
+      return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: CATEGORY_ERRORS.SUBCAT_NOT_FOUND });
+    }
+
+    const name = cleanText(req.body.name);
+    if (!isValidLength(name, 2, 50) || isGeneral(name)) {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: CATEGORY_ERRORS.INVALID_SUBCAT });
+    }
+
+    const duplicate = await Category.exists({
+      ...getCategoryFilter(record.department, record.category),
+      subCategory: exactMatch(name),
+      _id: { $ne: record._id }
+    });
+    if (duplicate) {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({
+        success: false,
+        message: CATEGORY_ERRORS.duplicateSubCategory(name, record.category)
+      });
+    }
+
+    const oldName = record.subCategory;
+    record.subCategory = name;
+    await record.save();
+
+    await Product.updateMany(
+      {
+        department: exactMatch(record.department),
+        category: exactMatch(record.category),
+        subCategory: exactMatch(oldName)
+      },
+      { $set: { subCategory: name } }
+    );
+
+    return res.status(HTTP_STATUS.OK).json({ success: true, message: CATEGORY_MESSAGES.updatedSuccessfully() });
+  } catch (error) {
+    console.error('Edit Sub-Category Error:', error);
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: CATEGORY_ERRORS.UPDATE_SUBCAT_FAILED });
+  }
+};
+
+// DELETE /admin/categories/subcategories/:id
+export const deleteSubCategory = async (req, res) => {
+  try {
+    const record = await findCategoryRecord(req.params.id);
+    if (!record || isGeneral(record.subCategory)) {
+      return res.status(HTTP_STATUS.NOT_FOUND).json({ success: false, message: CATEGORY_ERRORS.SUBCAT_NOT_FOUND });
+    }
+
+    const productCount = await Product.countDocuments({
+      department: exactMatch(record.department),
+      category: exactMatch(record.category),
+      subCategory: exactMatch(record.subCategory),
+      isDeleted: false
+    });
+    if (productCount > 0) {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({
+        success: false,
+        message: CATEGORY_ERRORS.subCategoryInUse(record.subCategory, productCount)
+      });
+    }
+
+    // Keep the category itself when its last sub-category is removed
+    const recordCount = await Category.countDocuments(getCategoryFilter(record.department, record.category));
+    if (recordCount === 1) {
+      record.subCategory = GENERAL_SUB_CATEGORY;
+    } else {
+      record.isDeleted = true;
+      record.isListed = false;
+    }
+    await record.save();
+
+    return res.status(HTTP_STATUS.OK).json({ success: true, message: CATEGORY_MESSAGES.deletedSuccessfully() });
+  } catch (error) {
+    console.error('Delete Sub-Category Error:', error);
+    return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: CATEGORY_ERRORS.DELETE_FAILED });
   }
 };

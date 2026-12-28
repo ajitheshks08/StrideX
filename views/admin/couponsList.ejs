@@ -24,6 +24,8 @@
     .cp-badge--warn { background:#fef3c7; color:#92400e; }
     .cp-badge--bad { background:#fee2e2; color:#991b1b; }
   </style>
+  <link rel="stylesheet" href="/css/modals.css" />
+  <script src="/js/confirm-modal.js" defer></script>
 </head>
 <body class="admin-layout">
   <%- include('../partials/adminSidebar', { activePage: 'coupons', adminEmail }) %>
@@ -93,7 +95,7 @@
                       <form action="/admin/coupons/<%= c._id %>/toggle?_method=PATCH" method="POST" style="display:inline;">
                         <button type="submit" class="btn-mini-pill"><%= c.isActive ? 'Disable' : 'Enable' %></button>
                       </form>
-                      <form action="/admin/coupons/<%= c._id %>?_method=DELETE" method="POST" style="display:inline;" onsubmit="return confirm('Delete coupon?');">
+                      <form action="/admin/coupons/<%= c._id %>?_method=DELETE" method="POST" style="display:inline;" data-confirm="Delete coupon <%= c.code %>?" data-confirm-message="Customers will no longer be able to use it." data-confirm-text="Delete">
                         <button type="submit" class="btn-mini-pill btn-mini-danger">Delete</button>
                       </form>
                     </td>

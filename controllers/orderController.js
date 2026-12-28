@@ -14,6 +14,15 @@ import {
   FREE_SHIPPING_THRESHOLD,
   getOrderCharges
 } from '../utils/pricing.js';
+import { drawOrderInvoice } from '../utils/invoice.js';
+import {
+  RETURN_WINDOW_DAYS,
+  canRequestReturn,
+  canRetryPayment,
+  getOrderPaidTotal,
+  getReturnWindow,
+  isPaymentFailedOrder
+} from '../utils/orderHelper.js';
 import { getRazorpayClient, verifyRazorpaySignature } from '../config/razorpay.js';
 import {
   HTTP_STATUS,
@@ -63,16 +72,6 @@ const getChargeableAmount = (order) => {
 };
 
 const roundMoney = (amount) => Math.round(Number(amount || 0) * 100) / 100;
-
-// Store credit used + amount paid (or due) by Razorpay/COD
-export const getOrderPaidTotal = (order) => {
-  if (order.pricing?.remainingPayable == null) {
-    return Number(order.pricing?.payableAmount || 0);
-  }
-  return roundMoney(
-    Number(order.pricing.storeCreditApplied || 0) + Number(order.pricing.remainingPayable)
-  );
-};
 
 const validateCouponForUser = (coupon, userId, subtotal) => {
   const now = new Date();
@@ -1362,6 +1361,7 @@ export const getOrderFailedPage = async (req, res) => {
   return res.render('user/orderFailed', {
     user: req.session.user,
     order: addExpectedDelivery(order),
+    canRetry: canRetryPayment(order),
     razorpayKeyId: process.env.RAZORPAY_KEY_ID || ''
   });
 };
@@ -1378,11 +1378,7 @@ export const retryRazorpayPayment = async (req, res) => {
       });
     }
 
-    if (
-      order.paymentMethod !== 'RAZORPAY' ||
-      order.orderStatus !== ORDER_STATUSES.PENDING ||
-      ![PAYMENT_STATUSES.PENDING, PAYMENT_STATUSES.FAILED].includes(order.paymentStatus)
-    ) {
+    if (!canRetryPayment(order)) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json({
         success: false,
         message: ORDER_ERRORS.RETRY_NOT_ALLOWED
@@ -1532,6 +1528,10 @@ export const getUserOrderDetail = async (req, res) => {
     user: req.session.user,
     order: addExpectedDelivery(hydratedOrder),
     payments,
+    returnWindow: getReturnWindow(rawOrder),
+    canReturn: canRequestReturn(rawOrder),
+    canRetry: canRetryPayment(rawOrder),
+    isPaymentFailed: isPaymentFailedOrder(rawOrder),
     razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
     message: res.locals.successMessage,
     error: res.locals.errorMessage
@@ -1559,6 +1559,8 @@ export const cancelUserOrder = async (req, res) => {
         session
       );
       if (!order) throw new Error('NOT_FOUND');
+
+      if (isPaymentFailedOrder(order)) throw new Error('PAYMENT_FAILED_ORDER');
 
       const allowedOrderStatuses = [
         ORDER_STATUSES.PENDING,
@@ -1722,6 +1724,8 @@ export const cancelUserOrder = async (req, res) => {
   } catch (error) {
     if (error.message === 'NOT_CANCELABLE') {
       req.session.errorMessage = ORDER_ERRORS.CANCEL_NOT_ALLOWED;
+    } else if (error.message === 'PAYMENT_FAILED_ORDER') {
+      req.session.errorMessage = ORDER_ERRORS.CANCEL_PAYMENT_FAILED;
     } else if (error.message === 'ITEM_CANCEL_UNPAID') {
       req.session.errorMessage = ORDER_ERRORS.ITEM_CANCEL_UNPAID;
     } else if (error.message === 'NOT_FOUND') {
@@ -1750,20 +1754,8 @@ export const requestOrderReturn = async (req, res) => {
       return res.redirect(`/orders/${order._id}`);
     }
 
-    const deliveredEntry = [...(order.statusHistory || [])]
-      .reverse()
-      .find((h) => h.status === ORDER_STATUSES.DELIVERED);
-    const deliveredAt =
-      order.deliveredAt ||
-      deliveredEntry?.timestamp ||
-      deliveredEntry?.createdAt ||
-      order.updatedAt;
-    const daysSinceDelivery =
-      (Date.now() - new Date(deliveredAt).getTime()) / (1000 * 60 * 60 * 24);
-
-    if (daysSinceDelivery > 14) {
-      req.session.errorMessage =
-        'Return window expired. Returns are only allowed within 14 days of delivery.';
+    if (!getReturnWindow(order).isOpen) {
+      req.session.errorMessage = ORDER_ERRORS.RETURN_WINDOW_EXPIRED(RETURN_WINDOW_DAYS);
       return res.redirect(`/orders/${order._id}`);
     }
 
@@ -1802,6 +1794,9 @@ export const requestOrderReturn = async (req, res) => {
 };
 
 export const downloadOrderInvoice = async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.orderId)) {
+    return res.redirect('/orders');
+  }
   const order = await Order.findOne({ _id: req.params.orderId, userId: req.session.user.id }).lean();
   if (!order) {
     return res.status(HTTP_STATUS.NOT_FOUND).send(ORDER_ERRORS.ORDER_NOT_FOUND);
@@ -1823,52 +1818,10 @@ export const downloadOrderInvoice = async (req, res) => {
     return res.redirect(`/orders/${order._id}`);
   }
 
-  const doc = new PDFDocument({ margin: 48 });
+  const doc = new PDFDocument({ size: 'A4', margin: 48 });
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="invoice-${order.orderNumber}.pdf"`);
   doc.pipe(res);
-
-  doc.fontSize(20).text('STRIDEX — TAX INVOICE', { underline: true });
-  doc.moveDown(0.5);
-  doc.fontSize(11).text(`Order ID: ${order.orderNumber}`);
-  doc.text(`Date: ${new Date(order.createdAt).toLocaleDateString('en-IN')}`);
-  doc.text(`Payment: ${order.paymentMethod} (${order.paymentStatus})`);
-  doc.text(`Status: ${order.orderStatus}`);
-  doc.moveDown();
-
-  doc.fontSize(12).text('Shipping Address:', { bold: true });
-  doc.fontSize(10)
-    .text(order.shippingAddress.fullName)
-    .text(`${order.shippingAddress.street}, ${order.shippingAddress.city}`)
-    .text(`${order.shippingAddress.state} - ${order.shippingAddress.pincode}`)
-    .text(`Phone: ${order.shippingAddress.phone}`);
-  doc.moveDown();
-
-  order.items.forEach((item) => {
-    const statusTag = item.itemStatus === 'CANCELLED' ? ' [CANCELLED]' : '';
-    doc.fontSize(10).text(
-      `${item.productName} (${item.colorName}, ${item.size}) x${item.quantity}${statusTag} — ₹${item.lineTotal}`
-    );
-  });
-
-  doc.moveDown();
-  const totalSaved =
-    order.pricing.totalSaved ??
-    (order.pricing.productSavings || 0) + (order.pricing.discount || 0);
-
-  doc.fontSize(11).text(`Cart Total: ₹${order.pricing.subtotal}`);
-  doc.text(`Total Saved: -₹${totalSaved}`);
-  doc.text(
-    `Shipping: ${order.pricing.shippingCharge === 0 ? 'FREE' : `₹${order.pricing.shippingCharge}`}`
-  );
-  doc.text(`Handling Fee: ₹${order.pricing.handlingFee || 0}`);
-  if (Number(order.pricing?.storeCreditApplied || 0) > 0) {
-    doc.text(`Store Credit Applied: -₹${order.pricing.storeCreditApplied}`);
-  }
-  if (Number(order.refundedAmount || 0) > 0) {
-    doc.text(`Refunded to Wallet: ₹${order.refundedAmount}`);
-  }
-  doc.fontSize(13).text(`Total Paid / Payable: ₹${order.pricing.payableAmount}`);
-
+  drawOrderInvoice(doc, order);
   doc.end();
 };

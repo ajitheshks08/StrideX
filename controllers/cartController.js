@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import Cart from '../models/Cart.js';
 import Wishlist from '../models/Wishlist.js';
 import Product from '../models/Product.js';
-import Category from '../models/Category.js';
+import { findActiveCategory } from '../utils/categoryHelper.js';
 import {
   CART_ERRORS,
   CART_MESSAGES,
@@ -24,13 +24,7 @@ const resolveProductVariantSize = async (productId, variantId, size) => {
     return { error: CART_ERRORS.PRODUCT_UNAVAILABLE };
   }
 
-  const activeCategory = await Category.findOne({
-    department: product.department,
-    category: product.category,
-    subCategory: product.subCategory,
-    isDeleted: false,
-    isListed: true
-  });
+  const activeCategory = await findActiveCategory(product);
   if (!activeCategory) {
     return { error: CART_ERRORS.CATEGORY_UNAVAILABLE };
   }

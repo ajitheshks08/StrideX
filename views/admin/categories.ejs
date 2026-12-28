@@ -7,10 +7,11 @@
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/admin-categories.css" />
   <link rel="stylesheet" href="/css/admin-layout.css" />
+  <link rel="stylesheet" href="/css/modals.css" />
+  <script src="/js/confirm-modal.js" defer></script>
 </head>
 <body
   class="admin-dash-body"
-  data-has-old-input="<%= (typeof oldInput !== 'undefined' && oldInput && Object.keys(oldInput).length > 0) ? 'true' : 'false' %>"
   data-taxonomy="<%= JSON.stringify(taxonomyMap) %>"
 >
 
@@ -31,65 +32,20 @@
     <%
       const deptKeys = Object.keys(taxonomyMap || {});
       const totalDepartmentsCount = deptKeys.length;
-      const totalCategoriesCount = typeof totalDistinctCategories !== 'undefined'
-        ? totalDistinctCategories
-        : Object.values(deptCategoryCounts || {}).reduce((sum, n) => sum + (n || 0), 0);
       const defaultDeptBanners = {
         Men: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&q=80',
         Women: 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=500&q=80',
         Unisex: 'https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?w=500&q=80',
         Kids: 'https://images.unsplash.com/photo-1514989940723-e8e51635b782?w=500&q=80'
       };
-      const bannerLookup = Object.assign({}, defaultDeptBanners, (typeof deptBannerMap !== 'undefined' && deptBannerMap) ? deptBannerMap : {});
-
-      // Collect sub-categories per department + category
-      const subCatLookup = {};
-      if (typeof subCategories !== 'undefined' && subCategories) {
-        if (Array.isArray(subCategories)) {
-          subCategories.forEach((sc) => {
-            const dKey = `${(sc.department || '').trim().toLowerCase()}|${(sc.category || '').trim().toLowerCase()}`;
-            const label = (sc.subCategory || sc.name || '').trim();
-            if (!dKey || !label || label.toLowerCase() === 'general') return;
-            if (!subCatLookup[dKey]) subCatLookup[dKey] = [];
-            if (!subCatLookup[dKey].some((x) => x.toLowerCase() === label.toLowerCase())) {
-              subCatLookup[dKey].push(label);
-            }
-          });
-        } else if (typeof subCategories === 'object') {
-          Object.entries(subCategories).forEach(([key, list]) => {
-            const items = Array.isArray(list) ? list : [];
-            const dKey = key.trim().toLowerCase();
-            if (!subCatLookup[dKey]) subCatLookup[dKey] = [];
-            items.forEach((sc) => {
-              const label = typeof sc === 'string' ? sc.trim() : (sc?.subCategory || sc?.name || '').trim();
-              if (!label || label.toLowerCase() === 'general') return;
-              if (!subCatLookup[dKey].some((x) => x.toLowerCase() === label.toLowerCase())) {
-                subCatLookup[dKey].push(label);
-              }
-            });
-          });
-        }
-      }
-
-      if (Array.isArray(records)) {
-        records.forEach((rec) => {
-          const dKey = `${(rec.department || '').trim().toLowerCase()}|${(rec.category || '').trim().toLowerCase()}`;
-          const label = (rec.subCategory || '').trim();
-          if (label && label.toLowerCase() !== 'general') {
-            if (!subCatLookup[dKey]) subCatLookup[dKey] = [];
-            if (!subCatLookup[dKey].some((x) => x.toLowerCase() === label.toLowerCase())) {
-              subCatLookup[dKey].push(label);
-            }
-          }
-        });
-      }
+      const bannerLookup = Object.assign({}, defaultDeptBanners, deptBannerMap);
     %>
 
     <!-- DISCOVER HEADER -->
     <div class="discover-header">
       <div class="discover-header-left">
         <span class="count-pill">
-          <%= totalDepartmentsCount %> DEPARTMENTS • <%= totalCategoriesCount %> CATEGORIES • <%= totalAllCount %> SUB-CATEGORIES
+          <%= totalDepartmentsCount %> DEPARTMENTS • <%= totalCategories %> CATEGORIES • <%= totalSubCategories %> SUB-CATEGORIES
         </span>
         <% if (deptFilter) { %>
           <a href="/admin/categories" class="count-pill count-pill--selected">
@@ -98,7 +54,7 @@
         <% } %>
       </div>
 
-      <button type="button" class="btn-add-category" onclick="openAddModalForDept('<%= deptFilter || (deptKeys[0] || 'Men') %>')">
+      <button type="button" class="btn-add-category" id="openAddCategoryBtn" data-department="<%= deptFilter || deptKeys[0] || 'Men' %>">
         <span class="plus-gold">+</span>
         <span>Add Category</span>
       </button>
@@ -109,8 +65,8 @@
       <% deptKeys.forEach((deptKey, idx) => {
         const isSelected = deptFilter && deptFilter.toLowerCase() === deptKey.toLowerCase();
         const deptBanner = bannerLookup[deptKey] || '';
-        const catCount = (deptCategoryCounts && deptCategoryCounts[deptKey]) || 0;
-        const subCatCount = (typeof deptSubCategoryCounts !== 'undefined' && deptSubCategoryCounts[deptKey]) || 0;
+        const catCount = deptCategoryCounts[deptKey];
+        const subCatCount = deptSubCategoryCounts[deptKey];
         const toggleHref = isSelected
           ? '/admin/categories'
           : '/admin/categories?department=' + encodeURIComponent(deptKey);
@@ -152,7 +108,7 @@
         </div>
         <div class="bar-actions">
           <% if (deptFilter) { %>
-            <button type="button" class="btn-delete-entity" onclick="deleteDepartmentByName('<%= deptFilter %>')">
+            <button type="button" id="deleteDepartmentBtn" class="btn-delete-entity" data-department="<%= deptFilter %>">
               Delete <%= deptFilter %> Department
             </button>
             <a href="/admin/categories" class="toolbar-pill-btn show-all-link">Show All Departments</a>
@@ -163,7 +119,7 @@
       <!-- Status Filter Pills -->
       <div class="filter-pills-row">
         <a href="/admin/categories?status=all<%= search ? '&search=' + encodeURIComponent(search) : '' %><%= deptFilter ? '&department=' + encodeURIComponent(deptFilter) : '' %>" class="filter-pill <%= status === 'all' ? 'active' : '' %>">
-          ALL (<%= typeof filteredTotalCount !== 'undefined' ? filteredTotalCount : totalAllCount %>)
+          ALL (<%= filteredCount %>)
         </a>
         <a href="/admin/categories?status=active<%= search ? '&search=' + encodeURIComponent(search) : '' %><%= deptFilter ? '&department=' + encodeURIComponent(deptFilter) : '' %>" class="filter-pill <%= status === 'active' ? 'active' : '' %>">
           ACTIVE
@@ -187,7 +143,7 @@
             type="text"
             name="search"
             class="customer-search-input"
-            placeholder="Search department or category..."
+            placeholder="Search department, category or sub-category..."
             value="<%= search %>"
           />
         </div>
@@ -223,10 +179,8 @@
               </tr>
             <% } else { %>
               <% records.forEach((item, idx) => { %>
-                <% const rowNum = String((currentPage - 1) * 6 + idx + 1).padStart(2, '0'); %>
+                <% const rowNum = String((currentPage - 1) * limit + idx + 1).padStart(2, '0'); %>
                 <% const createdStr = new Date(item.createdAt).toLocaleDateString('en-GB').replace(/\//g, '-'); %>
-                <% const pairKey = `${(item.department || '').trim().toLowerCase()}|${(item.category || '').trim().toLowerCase()}`; %>
-                <% const itemSubCats = subCatLookup[pairKey] || []; %>
                 <tr id="cat-row-<%= item._id %>">
                   <td><span class="cust-id-text"><%= rowNum %></span></td>
                   <td>
@@ -236,13 +190,18 @@
                         <div class="cust-name-sub"><%= item.description %></div>
                       <% } %>
                       <div class="subcat-tags-row">
-                        <% if (itemSubCats.length > 0) { %>
-                          <% itemSubCats.forEach((subName) => { %>
-                            <span class="subcat-chip"><%= subName %></span>
-                          <% }) %>
-                        <% } else { %>
-                          <span class="subcat-empty-text">No sub-categories yet</span>
-                        <% } %>
+                        <% item.subCategories.forEach((sub) => { %>
+                          <span class="subcat-chip">
+                            <%= sub.name %>
+                            <small title="Products in this sub-category"><%= sub.productCount %></small>
+                            <button type="button" class="subcat-chip-btn edit-subcat-btn" data-id="<%= sub._id %>" data-name="<%= sub.name %>" title="Rename" aria-label="Rename <%= sub.name %>">✎</button>
+                            <button type="button" class="subcat-chip-btn delete-subcat-btn" data-id="<%= sub._id %>" data-name="<%= sub.name %>" title="Delete" aria-label="Delete <%= sub.name %>">✕</button>
+                          </span>
+                        <% }) %>
+                        <% item.unsavedSubCategories.forEach((name) => { %>
+                          <button type="button" class="subcat-chip subcat-chip--add add-subcat-btn" data-id="<%= item._id %>" data-category="<%= item.category %>" data-name="<%= name %>" title="Used by a product but not saved here yet">Save "<%= name %>"</button>
+                        <% }) %>
+                        <button type="button" class="subcat-chip subcat-chip--add add-subcat-btn" data-id="<%= item._id %>" data-category="<%= item.category %>" data-name="">+ Add sub-category</button>
                       </div>
                     </div>
                   </td>
@@ -289,12 +248,10 @@
 
                       <button
                         type="button"
-                        class="row-action-btn delete"
+                        class="row-action-btn delete delete-cat-btn"
                         title="Delete Category"
                         data-id="<%= item._id %>"
-                        data-department="<%= item.department %>"
                         data-name="<%= item.category %>"
-                        onclick="deleteCategoryRow(this)"
                       >
                         Delete
                       </button>
@@ -337,159 +294,106 @@
     </div>
   </main>
 
-  <!-- ADD CATEGORY MODAL -->
-  <div id="addCategoryModal" class="modal-overlay">
+  <!-- CATEGORY MODAL (shared by add and edit) -->
+  <div id="categoryModal" class="modal-overlay">
     <div class="figma-modal">
       <div class="modal-top">
         <div>
-          <h2 class="modal-title">ADD CATEGORY</h2>
-          <p class="modal-subtitle">Select or add a Department and Category. Sub-categories are added when creating products.</p>
+          <h2 id="categoryModalTitle" class="modal-title"></h2>
+          <p id="categoryModalSubtitle" class="modal-subtitle"></p>
         </div>
-        <button type="button" class="modal-close-btn" onclick="document.getElementById('addCategoryModal').classList.remove('open')">✕</button>
+        <button type="button" class="modal-close-btn" data-close-modal aria-label="Close">✕</button>
       </div>
 
-      <div id="addCatModalError" class="modal-inline-err"></div>
+      <div id="categoryModalError" class="modal-inline-err" role="alert"></div>
 
-      <form id="addCategoryForm" action="/admin/categories/add" method="POST" enctype="multipart/form-data" novalidate class="cat-modal-form">
-
-        <!-- 1. DEPARTMENT -->
+      <form id="categoryForm" method="POST" enctype="multipart/form-data" novalidate class="cat-modal-form">
         <div>
           <div class="label-with-edit">
-            <label class="field-label">1. DEPARTMENT *</label>
-            <div class="dept-toolbar-actions">
-              <button type="button" class="btn-edit-options" onclick="document.getElementById('newDeptBox').classList.toggle('open')">+ Add Dept</button>
-              <button type="button" class="btn-delete-entity btn-delete-dept-sm" onclick="deleteDepartmentByName(document.getElementById('addDeptInput').value)">Delete Dept</button>
-            </div>
+            <span class="field-label">DEPARTMENT *</span>
+            <button type="button" id="toggleNewDeptBtn" class="btn-edit-options">+ Add Department</button>
           </div>
-
-          <input type="hidden" name="department" id="addDeptInput" value="<%= oldInput?.department || deptFilter || 'Men' %>" />
-          <div class="parent-pills-row" id="addDeptPills">
-            <% Object.keys(taxonomyMap).forEach(dept => { %>
-              <% const isSel = (oldInput?.department || deptFilter || 'Men') === dept; %>
-              <button type="button" class="parent-pill <%= isSel ? 'selected' : '' %>" data-dept="<%= dept %>">
-                <%= isSel ? '✓ ' + dept : dept %>
-              </button>
-            <% }) %>
-          </div>
-
+          <input type="hidden" name="department" id="departmentInput" />
+          <div class="parent-pills-row" id="departmentPills"></div>
           <div id="newDeptBox" class="inline-add-option-box">
-            <input type="text" id="newDeptNameInput" class="pill-input pill-input--compact" placeholder="Type new department (e.g. Athletes)" />
-            <button type="button" class="btn-publish btn-publish--compact" onclick="addNewDepartmentOption()">+ Add</button>
+            <input type="text" id="newDeptNameInput" class="pill-input pill-input--compact" maxlength="40" placeholder="New department (e.g. Athletes)" aria-label="New department name" />
+            <button type="button" id="addDeptBtn" class="btn-publish btn-publish--compact">+ Add</button>
           </div>
         </div>
 
-        <!-- 2. CATEGORY -->
         <div>
-          <div class="label-with-edit">
-            <label for="addCategorySelect" class="field-label">2. CATEGORY *</label>
-            <button type="button" class="btn-edit-options" onclick="document.getElementById('newCatOptionBox').classList.toggle('open')">+ New Category</button>
-          </div>
-
-          <select id="addCategorySelect" name="category" class="pill-select"></select>
-
-          <div id="newCatOptionBox" class="inline-add-option-box">
-            <input type="text" id="newCatOptionInput" class="pill-input pill-input--compact" placeholder="Type new category name (e.g. Trail Footwear)" />
-            <button type="button" class="btn-publish btn-publish--compact" onclick="addNewCategoryOption()">+ Add</button>
-          </div>
-
-          <div class="info-callout">
-            ⓘ Sub-categories are added directly when you create or edit products in <strong>Add Product</strong>.
+          <label for="categoryNameInput" class="field-label">CATEGORY NAME *</label>
+          <input type="text" id="categoryNameInput" name="category" class="pill-input" maxlength="50" placeholder="e.g. Trail Footwear" />
+          <div class="existing-cats">
+            <div id="existingCatsLabel" class="existing-cats-label"></div>
+            <div id="existingCatsList" class="subcat-tags-row"></div>
           </div>
         </div>
 
-        <!-- 3. OPTIONAL DEPARTMENT BANNER IMAGE -->
-        <div>
-          <label class="field-label">3. DEPARTMENT BANNER (OPTIONAL)</label>
+        <div data-add-only>
+          <label for="subCategoriesInput" class="field-label">SUB-CATEGORIES (OPTIONAL)</label>
+          <input type="text" id="subCategoriesInput" name="subCategory" class="pill-input" placeholder="e.g. Marathon, Trail Running" />
+          <div class="info-callout">ⓘ Separate names with a comma. You can add more from the list later.</div>
+        </div>
+
+        <div data-add-only>
+          <span class="field-label">DEPARTMENT BANNER (OPTIONAL)</span>
           <label for="addBannerInput" class="banner-dropzone">
             <div class="dropzone-icon">☁</div>
-            <strong class="dropzone-title" id="addBannerLabel">Drag &amp; drop department banner, or browse (optional)</strong>
-            <span class="dropzone-hint">Shows on the department card above; if skipped, department card renders clean without banner.</span>
+            <strong class="dropzone-title" id="addBannerLabel">Choose a banner image (optional)</strong>
+            <span class="dropzone-hint">Shown on the department card if it has no banner yet.</span>
             <input type="file" id="addBannerInput" name="bannerImage" accept="image/png,image/jpeg,image/webp" class="hidden-file-input" />
           </label>
         </div>
 
-        <!-- 4. DESCRIPTION -->
         <div>
-          <label for="addCatDesc" class="field-label">4. DESCRIPTION (OPTIONAL)</label>
-          <textarea
-            id="addCatDesc"
-            name="description"
-            class="pill-textarea"
-            placeholder="Short description for storefront filters..."
-          ><%= oldInput?.description || '' %></textarea>
+          <label for="categoryDescInput" class="field-label">DESCRIPTION (OPTIONAL)</label>
+          <textarea id="categoryDescInput" name="description" class="pill-textarea" placeholder="Short description for storefront filters..."></textarea>
         </div>
 
-        <!-- PUBLISH SWITCH -->
         <div class="publish-box">
           <div>
-            <div class="publish-box-title">Publish Immediately</div>
-            <div class="publish-box-desc">Available in Add Product and storefront filters immediately.</div>
+            <div class="publish-box-title">Active on Storefront</div>
+            <div class="publish-box-desc">Visible in Add Product and storefront filters.</div>
           </div>
           <label class="toggle-switch">
-            <input type="checkbox" name="isListed" checked />
+            <input type="checkbox" id="categoryListedInput" name="isListed" aria-label="Active on Storefront" />
             <span class="toggle-slider"></span>
           </label>
         </div>
 
         <div class="modal-footer">
           <div class="modal-footer-right">
-            <button type="button" class="btn-cancel" onclick="document.getElementById('addCategoryModal').classList.remove('open')">Cancel</button>
-            <button type="submit" class="btn-publish">Save &amp; Publish →</button>
+            <button type="button" class="btn-cancel" data-close-modal>Cancel</button>
+            <button type="submit" id="categorySaveBtn" class="btn-publish"></button>
           </div>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- EDIT CATEGORY MODAL -->
-  <div id="editCategoryModal" class="modal-overlay">
-    <div class="figma-modal">
+  <!-- SUB-CATEGORY MODAL (shared by add and rename) -->
+  <div id="subCategoryModal" class="modal-overlay">
+    <div class="figma-modal figma-modal--narrow">
       <div class="modal-top">
         <div>
-          <h2 class="modal-title">EDIT CATEGORY</h2>
-          <p class="modal-subtitle">Update Department, Category, or Description.</p>
+          <h2 id="subCategoryModalTitle" class="modal-title"></h2>
+          <p id="subCategoryModalSubtitle" class="modal-subtitle"></p>
         </div>
-        <button type="button" class="modal-close-btn" onclick="document.getElementById('editCategoryModal').classList.remove('open')">✕</button>
+        <button type="button" class="modal-close-btn" data-close-modal aria-label="Close">✕</button>
       </div>
 
-      <div id="editCatModalError" class="modal-inline-err"></div>
+      <div id="subCategoryModalError" class="modal-inline-err" role="alert"></div>
 
-      <form id="editCategoryForm" method="PATCH" novalidate class="cat-modal-form">
+      <form id="subCategoryForm" novalidate class="cat-modal-form">
         <div>
-          <label for="editDeptSelect" class="field-label">DEPARTMENT *</label>
-          <select id="editDeptSelect" name="department" class="pill-select">
-            <% Object.keys(taxonomyMap).forEach(dept => { %>
-              <option value="<%= dept %>"><%= dept %></option>
-            <% }) %>
-          </select>
+          <label for="subCategoryNameInput" class="field-label">SUB-CATEGORY NAME *</label>
+          <input type="text" id="subCategoryNameInput" class="pill-input" maxlength="50" placeholder="e.g. Marathon Runners" />
         </div>
-
-        <div>
-          <label for="editCategorySelect" class="field-label">CATEGORY *</label>
-          <select id="editCategorySelect" name="category" class="pill-select"></select>
-        </div>
-
-        <div>
-          <label for="editCatDesc" class="field-label">DESCRIPTION</label>
-          <textarea id="editCatDesc" name="description" class="pill-textarea"></textarea>
-        </div>
-
-        <div class="publish-box">
-          <div>
-            <div class="publish-box-title">Active on Storefront</div>
-            <div class="publish-box-desc">Visible in product setup and catalog filters.</div>
-          </div>
-          <label class="toggle-switch">
-            <input type="checkbox" id="editCatListedCheck" name="isListed" />
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-
         <div class="modal-footer">
-          <button type="button" id="modalDeleteCatBtn" class="btn-delete-entity">Delete Category</button>
           <div class="modal-footer-right">
-            <button type="button" class="btn-cancel" onclick="document.getElementById('editCategoryModal').classList.remove('open')">Cancel</button>
-            <button type="submit" class="btn-publish">Save Changes →</button>
+            <button type="button" class="btn-cancel" data-close-modal>Cancel</button>
+            <button type="submit" class="btn-publish">Save →</button>
           </div>
         </div>
       </form>
@@ -498,103 +402,113 @@
 
   <script>
     const taxonomyMap = JSON.parse(document.body.dataset.taxonomy || '{}');
+    const categoryModal = document.getElementById('categoryModal');
+    const categoryForm = document.getElementById('categoryForm');
+    const departmentInput = document.getElementById('departmentInput');
+    const departmentPills = document.getElementById('departmentPills');
+    const categoryNameInput = document.getElementById('categoryNameInput');
+    const newDeptBox = document.getElementById('newDeptBox');
+    const newDeptNameInput = document.getElementById('newDeptNameInput');
+    const subCategoryModal = document.getElementById('subCategoryModal');
+    const subCategoryNameInput = document.getElementById('subCategoryNameInput');
+    let subCategoryRequest = null;
 
     function showCatModalErr(elId, msg) {
       const box = document.getElementById(elId);
-      if (!box) return;
       box.textContent = msg;
-      box.classList.add('visible');
+      box.classList.toggle('visible', Boolean(msg));
     }
-    function clearCatModalErr(elId) {
-      const box = document.getElementById(elId);
-      if (!box) return;
-      box.textContent = '';
-      box.classList.remove('visible');
-    }
+
     function showCatPageNotice(msg, type = 'error') {
       const box = document.getElementById('categoryPageNotice');
-      if (!box) return;
       box.textContent = msg;
       box.className = `inline-page-notice ${type}`;
+      box.scrollIntoView({ block: 'nearest' });
     }
 
-    const addDeptInput = document.getElementById('addDeptInput');
-    const addDeptPillsContainer = document.getElementById('addDeptPills');
-    const addCategorySelect = document.getElementById('addCategorySelect');
-
-    function populateCategoryDropdown(selectEl, deptName, selectedCat = '') {
-      const rawCats = taxonomyMap[deptName] || [];
-      const cats = Array.isArray(rawCats) ? rawCats : Object.keys(rawCats);
-      if (cats.length === 0) {
-        selectEl.innerHTML = '<option value="" selected>No categories yet — click + New Category</option>';
-        return;
+    // Every request on this page answers with { success, message }
+    async function sendCategoryRequest(url, method, body) {
+      const isForm = body instanceof FormData;
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: { 'Accept': 'application/json', ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}) },
+          body: isForm || !body ? body : JSON.stringify(body)
+        });
+        const data = await res.json().catch(() => ({}));
+        return { ...data, success: res.ok && data.success, message: data.message || 'Something went wrong. Please try again.' };
+      } catch (err) {
+        return { success: false, message: 'Network error. Please try again.' };
       }
-      selectEl.innerHTML = cats
-        .map(c => `<option value="${c}" ${c === selectedCat ? 'selected' : ''}>${c.toUpperCase()}</option>`)
-        .join('');
     }
 
-    function selectDepartmentPill(deptName) {
-      addDeptInput.value = deptName;
-      addDeptPillsContainer.querySelectorAll('.parent-pill').forEach(p => {
-        const isMatch = p.dataset.dept === deptName;
-        p.classList.toggle('selected', isMatch);
-        p.textContent = isMatch ? '✓ ' + p.dataset.dept : p.dataset.dept;
-      });
-      populateCategoryDropdown(addCategorySelect, deptName);
-    }
-
-    function openAddModalForDept(deptName) {
-      clearCatModalErr('addCatModalError');
-      if (deptName && taxonomyMap[deptName]) {
-        selectDepartmentPill(deptName);
-      }
-      document.getElementById('addCategoryModal').classList.add('open');
-    }
-
-    addDeptPillsContainer.addEventListener('click', (e) => {
-      const pill = e.target.closest('.parent-pill');
-      if (pill) selectDepartmentPill(pill.dataset.dept);
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => btn.closest('.modal-overlay').classList.remove('open'));
     });
 
-    function addNewDepartmentOption() {
-      const input = document.getElementById('newDeptNameInput');
-      const val = input.value.trim();
-      if (!val) return;
-      if (!taxonomyMap[val]) {
-        taxonomyMap[val] = [];
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'parent-pill';
-        btn.dataset.dept = val;
-        btn.textContent = val;
-        addDeptPillsContainer.appendChild(btn);
+    // Department pills and the list of categories already saved under it
+    function selectDepartment(deptName) {
+      departmentInput.value = deptName;
+      departmentPills.replaceChildren(...Object.keys(taxonomyMap).map((dept) => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'parent-pill' + (dept === deptName ? ' selected' : '');
+        pill.textContent = dept === deptName ? '✓ ' + dept : dept;
+        pill.addEventListener('click', () => selectDepartment(dept));
+        return pill;
+      }));
 
-        const editOpt = document.createElement('option');
-        editOpt.value = val;
-        editOpt.textContent = val;
-        document.getElementById('editDeptSelect').appendChild(editOpt);
-      }
-      selectDepartmentPill(val);
-      input.value = '';
-      document.getElementById('newDeptBox').classList.remove('open');
+      const categories = taxonomyMap[deptName] || [];
+      document.getElementById('existingCatsLabel').textContent = categories.length
+        ? `Already in ${deptName}:`
+        : 'No categories in this department yet.';
+      document.getElementById('existingCatsList').replaceChildren(...categories.map((name) => {
+        const chip = document.createElement('span');
+        chip.className = 'subcat-chip';
+        chip.textContent = name;
+        return chip;
+      }));
     }
 
-    function addNewCategoryOption() {
-      const input = document.getElementById('newCatOptionInput');
-      const val = input.value.trim();
-      const currentDept = addDeptInput.value;
-      if (!val) return;
-      if (!taxonomyMap[currentDept]) taxonomyMap[currentDept] = [];
-      if (!taxonomyMap[currentDept].includes(val)) {
-        taxonomyMap[currentDept].push(val);
-      }
-      populateCategoryDropdown(addCategorySelect, currentDept, val);
-      input.value = '';
-      document.getElementById('newCatOptionBox').classList.remove('open');
+    function openCategoryModal({ id = '', department, category = '', description = '', isListed = true }) {
+      showCatModalErr('categoryModalError', '');
+      categoryForm.reset();
+      newDeptBox.classList.remove('open');
+      document.getElementById('addBannerLabel').textContent = 'Choose a banner image (optional)';
+
+      categoryForm.action = id ? `/admin/categories/edit/${id}` : '/admin/categories/add';
+      document.getElementById('categoryModalTitle').textContent = id ? 'EDIT CATEGORY' : 'ADD CATEGORY';
+      document.getElementById('categoryModalSubtitle').textContent = id
+        ? 'Products in this category follow the new name.'
+        : 'Pick a department and type the new category name.';
+      document.getElementById('categorySaveBtn').textContent = id ? 'Save Changes →' : 'Save Category →';
+      categoryForm.querySelectorAll('[data-add-only]').forEach((el) => { el.hidden = Boolean(id); });
+
+      selectDepartment(department);
+      categoryNameInput.value = category;
+      document.getElementById('categoryDescInput').value = description;
+      document.getElementById('categoryListedInput').checked = isListed;
+      categoryModal.classList.add('open');
+      categoryNameInput.focus();
     }
 
-    populateCategoryDropdown(addCategorySelect, addDeptInput.value);
+    document.getElementById('toggleNewDeptBtn').addEventListener('click', () => newDeptBox.classList.toggle('open'));
+
+    document.getElementById('addDeptBtn').addEventListener('click', () => {
+      const name = newDeptNameInput.value.trim();
+      if (!name) return;
+      const existing = Object.keys(taxonomyMap).find((dept) => dept.toLowerCase() === name.toLowerCase());
+      if (!existing) taxonomyMap[name] = [];
+      selectDepartment(existing || name);
+      newDeptNameInput.value = '';
+      newDeptBox.classList.remove('open');
+    });
+
+    newDeptNameInput.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      document.getElementById('addDeptBtn').click();
+    });
 
     document.getElementById('addBannerInput').addEventListener('change', (e) => {
       if (e.target.files[0]) {
@@ -602,167 +516,106 @@
       }
     });
 
-    // Inline Backend Validation for Add Category Modal
-    document.getElementById('addCategoryForm').addEventListener('submit', async (e) => {
+    categoryForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      clearCatModalErr('addCatModalError');
-      const form = e.target;
-      const formData = new FormData(form);
-
-      try {
-        const res = await fetch(form.action, {
-          method: 'POST',
-          headers: { 'Accept': 'application/json' },
-          body: formData
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data.success !== false) {
-          window.location.reload();
-        } else {
-          showCatModalErr('addCatModalError', data.message || 'Validation failed. Check category details.');
-        }
-      } catch (err) {
-        showCatModalErr('addCatModalError', 'Network error while saving category.');
-      }
+      showCatModalErr('categoryModalError', '');
+      const data = await sendCategoryRequest(categoryForm.action, 'POST', new FormData(categoryForm));
+      if (data.success) return window.location.reload();
+      showCatModalErr('categoryModalError', data.message);
     });
 
-    const editDeptSelect = document.getElementById('editDeptSelect');
-    const editCategorySelect = document.getElementById('editCategorySelect');
-    let activeEditCatId = '';
-    let activeEditCatName = '';
-
-    editDeptSelect.addEventListener('change', () => {
-      populateCategoryDropdown(editCategorySelect, editDeptSelect.value);
+    document.getElementById('openAddCategoryBtn').addEventListener('click', (e) => {
+      openCategoryModal({ department: e.currentTarget.dataset.department });
     });
 
-    document.querySelectorAll('.edit-cat-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        clearCatModalErr('editCatModalError');
-        activeEditCatId = btn.dataset.id;
-        activeEditCatName = btn.dataset.category;
-        document.getElementById('editCategoryForm').action = '/admin/categories/edit/' + btn.dataset.id;
-        editDeptSelect.value = btn.dataset.department;
-        populateCategoryDropdown(editCategorySelect, btn.dataset.department, btn.dataset.category);
-        document.getElementById('editCatDesc').value = btn.dataset.description;
-        document.getElementById('editCatListedCheck').checked = btn.dataset.listed === 'true';
-        document.getElementById('editCategoryModal').classList.add('open');
-      });
+    document.querySelectorAll('.edit-cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => openCategoryModal({ ...btn.dataset, isListed: btn.dataset.listed === 'true' }));
     });
 
-    // Inline Backend Validation for Edit Category Modal
-    document.getElementById('editCategoryForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      clearCatModalErr('editCatModalError');
-      const form = e.target;
-      const payload = Object.fromEntries(new FormData(form).entries());
-      payload.isListed = document.getElementById('editCatListedCheck').checked;
-
-      try {
-        const res = await fetch(form.action, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data.success !== false) {
-          window.location.reload();
-        } else {
-          showCatModalErr('editCatModalError', data.message || 'Validation failed. Check category details.');
-        }
-      } catch (err) {
-        showCatModalErr('editCatModalError', 'Network error while updating category.');
-      }
-    });
-
-    document.getElementById('modalDeleteCatBtn').addEventListener('click', async () => {
-      if (!activeEditCatId) return;
-      if (!confirm(`Delete category "${activeEditCatName}"?`)) return;
-      try {
-        const res = await fetch(`/admin/categories/${activeEditCatId}`, {
-          method: 'DELETE',
-          headers: { 'Accept': 'application/json' }
-        });
-        const data = await res.json();
-        if (data.success) {
-          document.getElementById('editCategoryModal').classList.remove('open');
-          window.location.reload();
-        } else {
-          showCatModalErr('editCatModalError', data.message || 'Failed to delete category.');
-        }
-      } catch (err) {
-        showCatModalErr('editCatModalError', 'Network error.');
-      }
-    });
-
-    async function deleteDepartmentByName(deptName) {
-      if (!deptName) return;
-      if (!confirm(`Delete department "${deptName}" and its categories?`)) return;
-      try {
-        const res = await fetch(`/admin/categories/department/${encodeURIComponent(deptName)}`, {
-          method: 'DELETE',
-          headers: { 'Accept': 'application/json' }
-        });
-        const data = await res.json();
-        if (data.success) {
-          window.location.href = '/admin/categories';
-        } else {
-          showCatPageNotice(data.message || 'Failed to delete department.', 'error');
-        }
-      } catch (err) {
-        showCatPageNotice('Network error.', 'error');
-      }
+    // Sub-categories
+    function openSubCategoryModal({ title, subtitle, name = '', request }) {
+      showCatModalErr('subCategoryModalError', '');
+      document.getElementById('subCategoryModalTitle').textContent = title;
+      document.getElementById('subCategoryModalSubtitle').textContent = subtitle;
+      subCategoryNameInput.value = name;
+      subCategoryRequest = request;
+      subCategoryModal.classList.add('open');
+      subCategoryNameInput.focus();
     }
+
+    document.querySelectorAll('.add-subcat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => openSubCategoryModal({
+        title: 'ADD SUB-CATEGORY',
+        subtitle: `Under ${btn.dataset.category}`,
+        name: btn.dataset.name,
+        request: { url: `/admin/categories/${btn.dataset.id}/subcategories`, method: 'POST' }
+      }));
+    });
+
+    document.querySelectorAll('.edit-subcat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => openSubCategoryModal({
+        title: 'RENAME SUB-CATEGORY',
+        subtitle: 'Products in this sub-category follow the new name.',
+        name: btn.dataset.name,
+        request: { url: `/admin/categories/subcategories/${btn.dataset.id}`, method: 'PATCH' }
+      }));
+    });
+
+    document.getElementById('subCategoryForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showCatModalErr('subCategoryModalError', '');
+      const { url, method } = subCategoryRequest;
+      const data = await sendCategoryRequest(url, method, { name: subCategoryNameInput.value.trim() });
+      if (data.success) return window.location.reload();
+      showCatModalErr('subCategoryModalError', data.message);
+    });
+
+    // Deletes
+    async function confirmAndDelete(url, title, message, nextUrl) {
+      if (!(await showConfirm({ title, message }))) return;
+      const data = await sendCategoryRequest(url, 'DELETE');
+      if (!data.success) return showCatPageNotice(data.message);
+      if (nextUrl) window.location.href = nextUrl;
+      else window.location.reload();
+    }
+
+    document.querySelectorAll('.delete-subcat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => confirmAndDelete(
+        `/admin/categories/subcategories/${btn.dataset.id}`,
+        `Delete sub-category "${btn.dataset.name}"?`,
+        'It will no longer be available for products.'
+      ));
+    });
+
+    document.querySelectorAll('.delete-cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => confirmAndDelete(
+        `/admin/categories/${btn.dataset.id}`,
+        `Delete category "${btn.dataset.name}"?`,
+        'Its sub-categories are deleted too, and its products are hidden from the shop.'
+      ));
+    });
+
+    document.getElementById('deleteDepartmentBtn')?.addEventListener('click', (e) => {
+      const name = e.currentTarget.dataset.department;
+      confirmAndDelete(
+        `/admin/categories/department/${encodeURIComponent(name)}`,
+        `Delete department "${name}"?`,
+        'All its categories are deleted too, and its products are hidden from the shop.',
+        '/admin/categories'
+      );
+    });
 
     async function toggleCategoryStatus(btn) {
       const id = btn.dataset.id;
-      try {
-        const res = await fetch(`/admin/categories/${id}/toggle-status`, {
-          method: 'PATCH',
-          headers: { 'Accept': 'application/json' }
-        });
-        const data = await res.json();
-        if (data.success) {
-          const cell = document.getElementById(`cat-status-${id}`);
-          cell.innerHTML = data.isListed
-            ? '<span class="status-pill status-active"><span class="status-pill-dot"></span><span>Active</span></span>'
-            : '<span class="status-pill status-inactive"><span class="status-pill-dot"></span><span>Unlisted</span></span>';
-          btn.textContent = data.isListed ? 'Unlist' : 'List';
-          showCatPageNotice(data.message, 'success');
-        } else {
-          showCatPageNotice(data.message || 'Failed to update status.', 'error');
-        }
-      } catch (err) {
-        showCatPageNotice('Network error.', 'error');
+      const data = await sendCategoryRequest(`/admin/categories/${id}/toggle-status`, 'PATCH');
+      if (data.success) {
+        document.getElementById(`cat-status-${id}`).innerHTML = data.isListed
+          ? '<span class="status-pill status-active"><span class="status-pill-dot"></span><span>Active</span></span>'
+          : '<span class="status-pill status-inactive"><span class="status-pill-dot"></span><span>Unlisted</span></span>';
+        btn.textContent = data.isListed ? 'Unlist' : 'List';
+        btn.closest('.row-actions').querySelector('.edit-cat-btn').dataset.listed = String(data.isListed);
       }
-    }
-
-    async function deleteCategoryRow(btn) {
-      const id = btn.dataset.id;
-      const dept = btn.dataset.department;
-      const catName = btn.dataset.name;
-      if (!confirm(`Delete category "${catName}"?`)) return;
-      try {
-        const res = await fetch(`/admin/categories/${id}`, {
-          method: 'DELETE',
-          headers: { 'Accept': 'application/json' }
-        });
-        const data = await res.json();
-        if (data.success) {
-          document.getElementById(`cat-row-${id}`).remove();
-          if (taxonomyMap[dept]) {
-            taxonomyMap[dept] = taxonomyMap[dept].filter(c => c.toLowerCase() !== catName.toLowerCase());
-          }
-          populateCategoryDropdown(addCategorySelect, addDeptInput.value);
-          showCatPageNotice(data.message || 'Category deleted.', 'success');
-        } else {
-          showCatPageNotice(data.message || 'Failed to delete.', 'error');
-        }
-      } catch (err) {
-        showCatPageNotice('Network error.', 'error');
-      }
-    }
-    if (document.body.dataset.hasOldInput === 'true') {
-      document.getElementById('addCategoryModal').classList.add('open');
+      showCatPageNotice(data.message, data.success ? 'success' : 'error');
     }
   </script>
 </body>

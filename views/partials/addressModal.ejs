@@ -1,0 +1,37 @@
+<dialog id="addressModal" class="sx-modal sx-modal--wide" aria-labelledby="addressModalTitle">
+  <form id="addressModalForm" class="sx-modal__body">
+    <h2 id="addressModalTitle" class="sx-modal__title"></h2>
+    <button type="button" id="addressModalClose" class="sx-modal__close" aria-label="Close">&times;</button>
+
+    <div class="sx-form-grid">
+      <label class="sx-field">Full Name
+        <input type="text" name="fullName" placeholder="e.g. Ajithesh KS" minlength="2" maxlength="50" autocomplete="name" required />
+      </label>
+      <label class="sx-field">Phone Number
+        <input type="tel" name="phone" placeholder="10-digit mobile number" maxlength="15" inputmode="tel" autocomplete="tel" required />
+      </label>
+      <label class="sx-field sx-form-grid__full">Street / House / Area
+        <input type="text" name="street" placeholder="House No., Street, Landmark" minlength="5" maxlength="120" autocomplete="street-address" required />
+      </label>
+      <label class="sx-field">City
+        <input type="text" name="city" placeholder="e.g. Kochi" minlength="2" maxlength="50" required />
+      </label>
+      <label class="sx-field">State
+        <input type="text" name="state" placeholder="e.g. Kerala" minlength="2" maxlength="50" required />
+      </label>
+      <label class="sx-field sx-form-grid__full">PIN Code
+        <input type="text" name="pincode" placeholder="6-digit PIN code (e.g. 682304)" maxlength="6" inputmode="numeric" pattern="[1-9][0-9]{5}" title="Enter a valid 6-digit PIN code" autocomplete="postal-code" required />
+      </label>
+    </div>
+
+    <label id="addressModalOption" class="sx-check" hidden>
+      <input type="checkbox" /><span></span>
+    </label>
+    <p id="addressModalError" class="sx-modal__error" role="alert"></p>
+
+    <div class="sx-modal__actions">
+      <button type="submit" id="addressModalSave" class="sx-modal__btn">Save Address</button>
+    </div>
+  </form>
+</dialog>
+<script src="/js/address-modal.js"></script>

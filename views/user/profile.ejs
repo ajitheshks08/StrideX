@@ -6,8 +6,10 @@
   <title>StrideX | My Account</title>
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/user-account.css" />
+  <link rel="stylesheet" href="/css/modals.css" />
+  <script src="/js/confirm-modal.js" defer></script>
 </head>
-<body class="account-page" data-has-old-input="<%= (typeof oldInput !== 'undefined' && oldInput && Object.keys(oldInput).length > 0) ? 'true' : 'false' %>">
+<body class="account-page">
   <% const userOrders = typeof orders !== 'undefined' && Array.isArray(orders) ? orders : []; %>
 
   <!-- Yellow Store Header -->
@@ -391,7 +393,7 @@
               <h1 class="panel-title">Addresses</h1>
               <p class="panel-subtitle"><%= addresses.length %> saved addresses</p>
             </div>
-            <button type="button" class="btn-pill-blue" onclick="document.getElementById('addAddrModal').classList.add('open')">
+            <button type="button" class="btn-pill-blue" onclick="openAddAddress()">
               <span>+</span>
               <span>Add a new address</span>
             </button>
@@ -436,7 +438,7 @@
                       data-pincode="<%= addr.pincode %>"
                     >Edit</button>
 
-                    <form action="/addresses/<%= addr._id %>?_method=DELETE" method="POST" class="addr-inline-form" onsubmit="return confirm('Delete this address?');">
+                    <form action="/addresses/<%= addr._id %>?_method=DELETE" method="POST" class="addr-inline-form" data-confirm="Delete this address?" data-confirm-text="Delete">
                       <button type="submit" class="btn-mini-pill btn-mini-danger">Delete</button>
                     </form>
                   </div>
@@ -648,98 +650,7 @@
     </div>
   </main>
 
-  <!-- ADD NEW ADDRESS MODAL -->
-  <div id="addAddrModal" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="addr-modal-header">
-        <h3 class="addr-modal-title">Add New Address</h3>
-        <button type="button" onclick="document.getElementById('addAddrModal').classList.remove('open')" class="addr-modal-close">✕</button>
-      </div>
-      <form action="/addresses/add" method="POST">
-        <div class="modal-grid-2">
-          <div class="modal-field-group">
-            <label for="addFullName" class="modal-field-label">Full Name</label>
-            <input type="text" id="addFullName" name="fullName" class="form-input" placeholder="e.g. Ajithesh KS" value="<%= typeof oldInput !== 'undefined' && oldInput && oldInput.fullName ? oldInput.fullName : '' %>" minlength="2" maxlength="50" pattern="^[a-zA-Z]{2,}(\s[a-zA-Z]+)*$" required />
-          </div>
-          <div class="modal-field-group">
-            <label for="addPhone" class="modal-field-label">Phone Number</label>
-            <input type="tel" id="addPhone" name="phone" class="form-input" placeholder="10-digit mobile number" value="<%= typeof oldInput !== 'undefined' && oldInput && oldInput.phone ? oldInput.phone : '' %>" maxlength="10" inputmode="numeric" pattern="^[6-9]\d{9}$" required />
-          </div>
-        </div>
-
-        <div class="modal-field-group modal-field-group--spaced">
-          <label for="addStreet" class="modal-field-label">Street / House / Area</label>
-          <input type="text" id="addStreet" name="street" class="form-input" placeholder="House No., Street, Landmark" value="<%= typeof oldInput !== 'undefined' && oldInput && oldInput.street ? oldInput.street : '' %>" minlength="5" maxlength="120" required />
-        </div>
-
-        <div class="modal-grid-2">
-          <div class="modal-field-group">
-            <label for="addCity" class="modal-field-label">City</label>
-            <input type="text" id="addCity" name="city" class="form-input" placeholder="e.g. Kochi" value="<%= typeof oldInput !== 'undefined' && oldInput && oldInput.city ? oldInput.city : '' %>" minlength="2" maxlength="50" required />
-          </div>
-          <div class="modal-field-group">
-            <label for="addState" class="modal-field-label">State</label>
-            <input type="text" id="addState" name="state" class="form-input" placeholder="e.g. Kerala" value="<%= typeof oldInput !== 'undefined' && oldInput && oldInput.state ? oldInput.state : '' %>" minlength="2" maxlength="50" required />
-          </div>
-        </div>
-
-        <div class="modal-field-group modal-field-group--pin-add">
-          <label for="addPincode" class="modal-field-label">PIN Code</label>
-          <input type="text" id="addPincode" name="pincode" class="form-input" placeholder="6-digit PIN code (e.g. 682304)" value="<%= typeof oldInput !== 'undefined' && oldInput && oldInput.pincode ? oldInput.pincode : '' %>" maxlength="6" inputmode="numeric" pattern="^[1-9]\d{5}$" required />
-        </div>
-
-        <label class="addr-default-check">
-          <input type="checkbox" name="isDefault" <%= (typeof oldInput !== 'undefined' && oldInput && oldInput.isDefault === 'on') ? 'checked' : '' %> /> Set as default delivery address
-        </label>
-        <button type="submit" class="btn-verify-pill">SAVE ADDRESS →</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- EDIT ADDRESS MODAL -->
-  <div id="editAddrModal" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="addr-modal-header">
-        <h3 class="addr-modal-title">Edit Address</h3>
-        <button type="button" onclick="document.getElementById('editAddrModal').classList.remove('open')" class="addr-modal-close">✕</button>
-      </div>
-      <form id="editAddrForm" method="POST">
-        <div class="modal-grid-2">
-          <div class="modal-field-group">
-            <label for="editFullName" class="modal-field-label">Full Name</label>
-            <input type="text" name="fullName" id="editFullName" class="form-input" minlength="2" maxlength="50" required />
-          </div>
-          <div class="modal-field-group">
-            <label for="editPhone" class="modal-field-label">Phone Number</label>
-            <input type="tel" name="phone" id="editPhone" class="form-input" maxlength="10" inputmode="numeric" pattern="^[6-9]\d{9}$" required />
-          </div>
-        </div>
-
-        <div class="modal-field-group modal-field-group--spaced">
-          <label for="editStreet" class="modal-field-label">Street / House / Area</label>
-          <input type="text" name="street" id="editStreet" class="form-input" minlength="5" maxlength="120" required />
-        </div>
-
-        <div class="modal-grid-2">
-          <div class="modal-field-group">
-            <label for="editCity" class="modal-field-label">City</label>
-            <input type="text" name="city" id="editCity" class="form-input" minlength="2" maxlength="50" required />
-          </div>
-          <div class="modal-field-group">
-            <label for="editState" class="modal-field-label">State</label>
-            <input type="text" name="state" id="editState" class="form-input" minlength="2" maxlength="50" required />
-          </div>
-        </div>
-
-        <div class="modal-field-group modal-field-group--pin-edit">
-          <label for="editPincode" class="modal-field-label">PIN Code</label>
-          <input type="text" name="pincode" id="editPincode" class="form-input" maxlength="6" inputmode="numeric" pattern="^[1-9]\d{5}$" required />
-        </div>
-
-        <button type="submit" class="btn-verify-pill">UPDATE ADDRESS →</button>
-      </form>
-    </div>
-  </div>
+  <%- include('../partials/addressModal') %>
 
   <script>
     const navButtons = document.querySelectorAll('.account-nav-item[data-tab]');
@@ -785,16 +696,29 @@
       });
     }
 
+    // One modal is shared for adding and editing an address
+    const showAddressTab = () => { window.location.href = '/profile?tab=addresses'; };
+
+    function openAddAddress() {
+      openAddressModal({
+        title: 'Add New Address',
+        option: { label: 'Set as default delivery address', checked: false },
+        getRequest: (address, isDefault) => ({
+          url: '/addresses/add',
+          body: isDefault ? { ...address, isDefault: 'on' } : address
+        }),
+        onSaved: showAddressTab
+      });
+    }
+
     document.querySelectorAll('.edit-address-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.getElementById('editAddrForm').action = '/addresses/edit/' + btn.dataset.id;
-        document.getElementById('editFullName').value = btn.dataset.fullname;
-        document.getElementById('editPhone').value = btn.dataset.phone;
-        document.getElementById('editStreet').value = btn.dataset.street;
-        document.getElementById('editCity').value = btn.dataset.city;
-        document.getElementById('editState').value = btn.dataset.state;
-        document.getElementById('editPincode').value = btn.dataset.pincode;
-        document.getElementById('editAddrModal').classList.add('open');
+        openAddressModal({
+          title: 'Edit Address',
+          address: { ...btn.dataset, fullName: btn.dataset.fullname },
+          getRequest: () => ({ url: '/addresses/edit/' + btn.dataset.id }),
+          onSaved: showAddressTab
+        });
       });
     });
 
@@ -803,10 +727,6 @@
       switchTab(initialTab);
     }
 
-    if (document.body.dataset.hasOldInput === 'true') {
-      switchTab('addresses');
-      document.getElementById('addAddrModal').classList.add('open');
-    }
   </script>
 </body>
 </html>
