@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StrideX Admin | Dashboard</title>
   <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/admin-dashboard.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -340,6 +341,7 @@
     const safeStats = typeof stats !== 'undefined' && stats ? stats : {};
     const safeOrders = Array.isArray(recentOrders) ? recentOrders : [];
     const safeAdmin = typeof admin !== 'undefined' && admin ? admin : { name: 'Anu' };
+    const formatMoney = (amount) => `₹${Number(amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
   %>
   <div class="admin-layout">
     <%- include('../partials/adminSidebar', { activePage: 'dashboard', adminName: safeAdmin.name, adminEmail: safeAdmin.email }) %>
@@ -356,10 +358,188 @@
       <% if (typeof message !== 'undefined' && message) { %>
         <div class="stx-notice"><%= message %></div>
       <% } %>
+      <% if (error) { %>
+        <div class="stx-notice" role="alert"><%= error %></div>
+      <% } %>
+
+      <section class="dash-filter">
+        <form action="/admin/dashboard" method="GET" id="rangeForm" class="dash-filter" style="margin:0;">
+          <label>Sales period
+            <select name="range" id="rangeSelect">
+              <% Object.entries(rangeLabels).forEach(([value, label]) => { %>
+                <option value="<%= value %>" <%= reportRange.range === value ? 'selected' : '' %>><%= label %></option>
+              <% }) %>
+            </select>
+          </label>
+          <div class="dash-dates" id="rangeDates" <%= reportRange.range === 'custom' ? '' : 'hidden' %>>
+            <label>From <input type="date" name="from" value="<%= reportRange.from %>" required /></label>
+            <label>To <input type="date" name="to" value="<%= reportRange.to %>" required /></label>
+            <button type="submit" class="dash-btn dash-btn--dark" style="align-self:flex-end;">Apply</button>
+          </div>
+        </form>
+        <% const reportQuery = `range=${reportRange.range}&from=${reportRange.from}&to=${reportRange.to}`; %>
+        <div class="dash-downloads">
+          <a href="/admin/reports/sales?format=pdf&<%= reportQuery %>" class="dash-btn dash-btn--dark">Download PDF report</a>
+          <a href="/admin/reports/sales?format=orders&<%= reportQuery %>" class="dash-btn">Orders CSV</a>
+          <a href="/admin/reports/sales?format=products&<%= reportQuery %>" class="dash-btn">Products CSV</a>
+        </div>
+      </section>
 
       <section class="stx-kpi-grid">
         <div class="stx-kpi is-yellow">
-          <div class="stx-kpi-label">Revenue</div>
+          <div class="stx-kpi-label">Net Sales</div>
+          <div class="stx-kpi-val"><%= formatMoney(report.summary.net) %></div>
+        </div>
+        <div class="stx-kpi">
+          <div class="stx-kpi-label">Paid Orders</div>
+          <div class="stx-kpi-val"><%= report.summary.orders %></div>
+        </div>
+        <div class="stx-kpi">
+          <div class="stx-kpi-label">Units Sold</div>
+          <div class="stx-kpi-val"><%= report.summary.units %></div>
+        </div>
+        <div class="stx-kpi">
+          <div class="stx-kpi-label">Average Order</div>
+          <div class="stx-kpi-val"><%= formatMoney(report.summary.averageOrder) %></div>
+        </div>
+        <div class="stx-kpi">
+          <div class="stx-kpi-label">Refunds</div>
+          <div class="stx-kpi-val"><%= formatMoney(report.summary.refunded) %></div>
+        </div>
+        <div class="stx-kpi">
+          <div class="stx-kpi-label">Coupon Discounts</div>
+          <div class="stx-kpi-val"><%= formatMoney(report.summary.couponDiscount) %></div>
+        </div>
+      </section>
+
+      <%
+        const topValue = Math.max(...report.timeline.map((t) => t.net), 0);
+        const step = 10 ** Math.max(1, Math.floor(Math.log10(topValue || 1)));
+        const axisMax = [1, 2, 4, 6, 8, 10].map((n) => n * step).find((n) => n >= topValue) || step;
+        const lastIdx = report.timeline.length - 1;
+        const labelIdx = [...new Set([0, Math.round(lastIdx / 2), lastIdx])];
+      %>
+      <section class="stx-card">
+        <div class="stx-card-head">
+          <h2>Net Sales by <%= report.isDaily ? 'Day' : 'Month' %></h2>
+        </div>
+        <% if (topValue === 0) { %>
+          <p class="dash-note">No sales in this period.</p>
+        <% } else { %>
+          <div class="sales-chart" aria-hidden="true">
+            <div class="sales-chart__axis">
+              <span><%= formatMoney(axisMax) %></span>
+              <span><%= formatMoney(axisMax / 2) %></span>
+              <span>₹0</span>
+            </div>
+            <div class="sales-chart__plot" id="salesPlot">
+              <% report.timeline.forEach((point) => { %>
+                <div class="sales-chart__slot" data-label="<%= point.label %>" data-net="<%= formatMoney(point.net) %>" data-orders="<%= point.orders %>">
+                  <div class="sales-chart__bar" style="height: <%= (point.net / axisMax) * 100 %>%;"></div>
+                </div>
+              <% }) %>
+              <div class="sales-chart__tip" id="salesTip" hidden></div>
+            </div>
+            <div class="sales-chart__labels">
+              <% labelIdx.forEach((i) => { %><span><%= report.timeline[i].label %></span><% }) %>
+            </div>
+          </div>
+          <details class="sales-table">
+            <summary>Show as table</summary>
+            <table>
+              <thead><tr><th>Date</th><th class="dash-num">Orders</th><th class="dash-num">Net Sales</th></tr></thead>
+              <tbody>
+                <% report.timeline.filter((t) => t.orders > 0).forEach((point) => { %>
+                  <tr><td><%= point.label %></td><td class="dash-num"><%= point.orders %></td><td class="dash-num"><%= formatMoney(point.net) %></td></tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </details>
+        <% } %>
+        <p class="dash-note">Net sales = money received minus refunds, counted on the order date. Cash on Delivery orders count after delivery.</p>
+      </section>
+
+      <div class="dash-grid">
+        <section class="stx-card">
+          <div class="stx-card-head"><h2>Top Products</h2></div>
+          <table>
+            <thead><tr><th>Product</th><th class="dash-num">Units</th><th class="dash-num">Sales</th><th class="dash-num">Stock</th></tr></thead>
+            <tbody>
+              <% if (report.products.length === 0) { %><tr><td colspan="4">No products sold in this period.</td></tr><% } %>
+              <% report.products.forEach((p) => { %>
+                <tr>
+                  <td class="dash-wrap-cell"><a href="/admin/products/<%= p.productId %>"><%= p.name %></a></td>
+                  <td class="dash-num"><%= p.units %></td>
+                  <td class="dash-num"><%= formatMoney(p.sales) %></td>
+                  <td class="dash-num"><%= p.stock %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="stx-card">
+          <div class="stx-card-head"><h2>Top Categories</h2></div>
+          <table>
+            <thead><tr><th>Category</th><th class="dash-num">Units</th><th class="dash-num">Sales</th></tr></thead>
+            <tbody>
+              <% if (report.categories.length === 0) { %><tr><td colspan="3">No sales in this period.</td></tr><% } %>
+              <% report.categories.forEach((c) => { %>
+                <tr><td class="dash-wrap-cell"><%= c.name %></td><td class="dash-num"><%= c.units %></td><td class="dash-num"><%= formatMoney(c.sales) %></td></tr>
+              <% }) %>
+            </tbody>
+          </table>
+          <p class="dash-note">Product and category sales are after coupon discounts and leave out delivery and handling fees.</p>
+        </section>
+
+        <section class="stx-card">
+          <div class="stx-card-head"><h2>Orders and Payments</h2></div>
+          <table>
+            <thead><tr><th>Order Status</th><th class="dash-num">Orders</th></tr></thead>
+            <tbody>
+              <% if (report.statuses.length === 0) { %><tr><td colspan="2">No orders in this period.</td></tr><% } %>
+              <% report.statuses.forEach((s) => { %>
+                <tr><td><%= s.name %></td><td class="dash-num"><%= s.orders %></td></tr>
+              <% }) %>
+            </tbody>
+          </table>
+          <% if (report.payments.length > 0) { %>
+            <table style="margin-top:14px;">
+              <thead><tr><th>Payment Method</th><th class="dash-num">Paid Orders</th><th class="dash-num">Net Sales</th></tr></thead>
+              <tbody>
+                <% report.payments.forEach((p) => { %>
+                  <tr><td><%= p.name %></td><td class="dash-num"><%= p.orders %></td><td class="dash-num"><%= formatMoney(p.sales) %></td></tr>
+                <% }) %>
+              </tbody>
+            </table>
+          <% } %>
+        </section>
+
+        <section class="stx-card">
+          <div class="stx-card-head">
+            <h2>Low Stock<%= lowStockCount > 0 ? ` (${lowStockCount})` : '' %></h2>
+          </div>
+          <table>
+            <thead><tr><th>Product</th><th>Colour / Size</th><th class="dash-num">Stock</th></tr></thead>
+            <tbody>
+              <% if (lowStockItems.length === 0) { %><tr><td colspan="3">All sizes have enough stock.</td></tr><% } %>
+              <% lowStockItems.forEach((item) => { %>
+                <tr>
+                  <td class="dash-wrap-cell"><a href="/admin/products/<%= item.productId %>"><%= item.name %></a></td>
+                  <td><%= item.colorName %> / <%= item.size %></td>
+                  <td class="dash-num dash-stock <%= item.stock === 0 ? 'dash-stock--out' : '' %>"><%= item.stock === 0 ? 'Sold out' : item.stock %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+          <% if (lowStockCount > lowStockItems.length) { %><p class="dash-note">Showing the lowest <%= lowStockItems.length %> of <%= lowStockCount %> sizes.</p><% } %>
+        </section>
+      </div>
+
+      <h2 class="dash-section-title">Store Totals</h2>
+      <section class="stx-kpi-grid">
+        <div class="stx-kpi">
+          <div class="stx-kpi-label">All-Time Net Sales</div>
           <div class="stx-kpi-val">₹<%= Number(safeStats.totalRevenue || 0).toLocaleString('en-IN') %></div>
         </div>
         <div class="stx-kpi">
@@ -422,5 +602,41 @@
       </section>
     </main>
   </div>
+  <script>
+    const rangeSelect = document.getElementById('rangeSelect');
+    const rangeDates = document.getElementById('rangeDates');
+
+    // Dates are only needed for the custom period
+    function updateRangeDates() {
+      const isCustom = rangeSelect.value === 'custom';
+      rangeDates.hidden = !isCustom;
+      rangeDates.querySelectorAll('input').forEach((input) => {
+        input.disabled = !isCustom;
+      });
+    }
+
+    rangeSelect.addEventListener('change', () => {
+      updateRangeDates();
+      if (rangeSelect.value !== 'custom') document.getElementById('rangeForm').submit();
+    });
+    updateRangeDates();
+
+    // Sales chart tooltip
+    const salesPlot = document.getElementById('salesPlot');
+    const salesTip = document.getElementById('salesTip');
+    salesPlot?.addEventListener('mousemove', (e) => {
+      const slot = e.target.closest('.sales-chart__slot');
+      if (!slot) return;
+      const { label, net, orders } = slot.dataset;
+      salesTip.textContent = `${label}: ${net} (${orders} order${orders === '1' ? '' : 's'})`;
+      salesTip.hidden = false;
+      const left = slot.offsetLeft + slot.offsetWidth / 2 - salesTip.offsetWidth / 2;
+      const maxLeft = salesPlot.clientWidth - salesTip.offsetWidth;
+      salesTip.style.left = `${Math.max(0, Math.min(left, maxLeft))}px`;
+    });
+    salesPlot?.addEventListener('mouseleave', () => {
+      salesTip.hidden = true;
+    });
+  </script>
 </body>
 </html>

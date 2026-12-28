@@ -6,7 +6,8 @@ import { isUserLoggedIn } from '../middlewares/authMiddleware.js';
 import upload from '../middlewares/uploadMiddleware.js';
 import { verifyUploadedImages } from '../utils/imageFile.js';
 import { authLimiter, otpLimiter } from '../middlewares/rateLimitMiddleware.js';
-import { getShopPage, getProductDetail } from '../controllers/userShopController.js';
+import { getShopPage, getStoreMenu, getProductDetail } from '../controllers/userShopController.js';
+import { postReview } from '../controllers/reviewController.js';
 import * as cartController from '../controllers/cartController.js';
 import * as wishlistController from '../controllers/wishlistController.js';
 import * as orderController from '../controllers/orderController.js';
@@ -53,7 +54,9 @@ router.patch('/addresses/:id/default', isUserLoggedIn, profileController.setDefa
 
 // Storefront Catalog & Product Detail
 router.get('/shop', getShopPage);
+router.get('/shop/menu', getStoreMenu);
 router.get('/product/:id', getProductDetail);
+router.post('/product/:id/reviews', isUserLoggedIn, postReview);
 
 // Cart Routes
 router.get('/cart', isUserLoggedIn, cartController.getCartPage);

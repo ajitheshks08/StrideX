@@ -1,0 +1,195 @@
+/* Dashboard sales section */
+.dash-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.dash-filter label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dash-filter select,
+.dash-filter input {
+  display: block;
+  height: 40px;
+  margin-top: 4px;
+  padding: 0 12px;
+  border: 1px solid #9CA3AF;
+  border-radius: 10px;
+  background: #FFFFFF;
+  font: inherit;
+  font-size: 13px;
+}
+
+.dash-dates {
+  display: flex;
+  gap: 12px;
+}
+
+.dash-dates[hidden] {
+  display: none;
+}
+
+.dash-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid #0B0D10;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #0B0D10;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dash-btn:hover,
+.dash-btn--dark {
+  background: #0B0D10;
+  color: #FFFFFF;
+}
+
+.dash-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.dash-section-title {
+  margin: 26px 0 12px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 18px;
+  margin: 18px 0;
+}
+
+.dash-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #5A6270;
+}
+
+.dash-num {
+  text-align: right;
+}
+
+.dash-wrap-cell {
+  white-space: normal;
+  min-width: 140px;
+}
+
+.dash-wrap-cell a {
+  color: inherit;
+  font-weight: 700;
+}
+
+.dash-stock {
+  font-weight: 700;
+  color: #92400E;
+}
+
+.dash-stock--out {
+  color: #B91C1C;
+}
+
+/* Sales chart */
+.sales-chart {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 10px;
+  min-width: 460px;
+}
+
+.sales-chart__axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: -7px 0;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: right;
+  color: #5A6270;
+  height: 234px;
+}
+
+.sales-chart__plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 220px;
+  background: linear-gradient(#E5E7EB, #E5E7EB) 0 0 / 100% 1px no-repeat,
+    linear-gradient(#E5E7EB, #E5E7EB) 0 50% / 100% 1px no-repeat;
+  border-bottom: 1px solid #9CA3AF;
+}
+
+.sales-chart__slot {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: 100%;
+  padding: 0 1px;
+}
+
+.sales-chart__bar {
+  width: 100%;
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: #0B0D10;
+}
+
+.sales-chart__slot:hover {
+  background: #FFF6CC;
+}
+
+.sales-chart__labels {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #5A6270;
+}
+
+.sales-chart__tip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  padding: 8px 12px;
+  border: 2px solid #FFFFFF;
+  border-radius: 8px;
+  background: #0B0D10;
+  color: #FFFFFF;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sales-chart__tip[hidden] {
+  display: none;
+}
+
+.sales-table {
+  margin-top: 14px;
+  font-size: 13px;
+}
+
+.sales-table summary {
+  font-weight: 700;
+  cursor: pointer;
+}

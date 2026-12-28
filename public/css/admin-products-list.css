@@ -1052,3 +1052,19 @@ body.admin-dash-body button {
 }
 
 /* Cropper Overlay */
+
+
+.prod-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.prod-details-link {
+  color: #191C1D;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.prod-title-link:hover {
+  text-decoration: underline;
+}

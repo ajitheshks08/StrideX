@@ -219,11 +219,32 @@ export const PRODUCT_MESSAGES = {
 
 export const SHOP_ERRORS = {
   LOAD_CATALOG_FAILED: 'Failed to load catalog.',
+  LOAD_MENU_FAILED: 'Failed to load categories.',
   PRODUCT_NOT_FOUND_NOTICE: 'The requested footwear item could not be found.',
   PRODUCT_UNAVAILABLE_NOTICE: 'This product is currently unavailable or unlisted.',
   NO_ACTIVE_VARIANTS_NOTICE: 'This product has no active variants available right now.',
   CATEGORY_UNAVAILABLE_NOTICE: 'This product category is currently unavailable.',
   LOAD_DETAIL_FAILED: 'Unable to load product details right now.'
+};
+
+export const REVIEW_ERRORS = {
+  PRODUCT_NOT_FOUND: 'This product could not be found.',
+  NOT_FOUND: 'Review not found.',
+  RATING_REQUIRED: 'Please choose a rating from 1 to 5 stars.',
+  TITLE_TOO_LONG: (max) => `Title can have up to ${max} characters.`,
+  COMMENT_LENGTH: (min, max) => `Your review must be ${min} to ${max} characters long.`,
+  RETURN_PERIOD_OPEN: (date) =>
+    `You can write a review after the return period ends on ${new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
+  NOT_PURCHASED: 'Only customers who bought and kept this product can review it.',
+  ALREADY_REVIEWED: 'You have already reviewed this product. Refresh the page to edit your review.',
+  SAVE_FAILED: 'Could not save the review. Please try again.'
+};
+
+export const REVIEW_MESSAGES = {
+  ADDED: 'Thank you! Your review has been added.',
+  UPDATED: 'Your review has been updated.',
+  HIDDEN: 'Review hidden from customers.',
+  SHOWN: 'Review is visible to customers again.'
 };
 
 export const WISHLIST_ERRORS = {

@@ -23,6 +23,7 @@ import {
   getAddProduct,
   postAddProduct,
   getProductsList,
+  getAdminProductDetail,
   postAddVariant,
   postEditVariant,
   quickUpdateVariantStock,
@@ -33,6 +34,7 @@ import {
   softDeleteProduct,
   publishDraftProduct
 } from '../controllers/productController.js';
+import { toggleReviewStatus } from '../controllers/reviewController.js';
 
 const MAX_VARIANT_IMAGES = 6;
 const router = express.Router();
@@ -79,6 +81,7 @@ router.post('/reset-password', adminController.postAdminResetPassword);
 
 // Protected Admin Dashboard & Settings Routes
 router.get('/dashboard', isAdminLoggedIn, adminController.getDashboard);
+router.get('/reports/sales', isAdminLoggedIn, adminController.downloadSalesReport);
 router.get('/settings', isAdminLoggedIn, adminController.getSettings);
 router.post('/settings', isAdminLoggedIn, adminController.postSettings);
 
@@ -106,6 +109,8 @@ router.patch('/products/:id/publish-draft', isAdminLoggedIn, publishDraftProduct
 
 // Product List & Base Product Management
 router.get('/products', isAdminLoggedIn, getProductsList);
+router.get('/products/:id', isAdminLoggedIn, getAdminProductDetail);
+router.patch('/reviews/:id/toggle-status', isAdminLoggedIn, toggleReviewStatus);
 router.post('/products/edit/:id', isAdminLoggedIn, postEditProduct);
 router.patch('/products/edit/:id', isAdminLoggedIn, postEditProduct);
 router.patch('/products/:id/toggle-status', isAdminLoggedIn, toggleProductStatus);

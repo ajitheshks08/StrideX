@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import mongoose from 'mongoose';
+import PDFDocument from 'pdfkit';
 import User from '../models/User.js';
 import Product from '../models/Product.js';
 import Order from '../models/Order.js';
@@ -13,6 +14,15 @@ import {
   HTTP_STATUS
 } from '../utils/errorConstants.js';
 import { FREE_SHIPPING_THRESHOLD } from '../utils/pricing.js';
+import { drawSalesReport, getOrdersCsv, getProductsCsv } from '../utils/reportFile.js';
+import {
+  REPORT_RANGES,
+  buildSalesReport,
+  getAllTimeSales,
+  getLowStockItems,
+  getReportRange,
+  toDateInput
+} from '../utils/salesReport.js';
 import {
   isValidEmail,
   isStrongPassword,
@@ -23,6 +33,8 @@ const OTP_TTL_MS = 60 * 1000;
 const BCRYPT_SALT_ROUNDS = 10;
 const DEFAULT_USERS_LIMIT = 6;
 const MAX_SEARCH_LENGTH = 100;
+const DASHBOARD_LIST_LIMIT = 8;
+const RECENT_ORDERS_LIMIT = 6;
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -91,28 +103,29 @@ export const postAdminLogin = async (req, res) => {
 // Render Admin Dashboard
 export const getDashboard = async (req, res) => {
   try {
-    const [totalUsers, totalProducts, totalCoupons, orders] = await Promise.all([
+    const reportRange = getReportRange(req.query);
+    const [
+      totalUsers,
+      totalProducts,
+      totalCoupons,
+      totalOrders,
+      totalRevenue,
+      recentOrders,
+      lowStockItems,
+      report
+    ] = await Promise.all([
       User.countDocuments({ role: { $ne: 'admin' } }),
       Product.countDocuments({ isDeleted: false }),
       Coupon.countDocuments({ isActive: true }),
-      Order.find().sort({ createdAt: -1 }).lean()
+      Order.countDocuments(),
+      getAllTimeSales(),
+      Order.find().sort({ createdAt: -1 }).limit(RECENT_ORDERS_LIMIT).lean(),
+      getLowStockItems(),
+      buildSalesReport(reportRange)
     ]);
 
-    const totalRevenue = orders
-      .filter((o) => o.paymentStatus === 'Paid' || o.orderStatus === 'Delivered')
-      .reduce((sum, o) => {
-        const amount =
-          o.pricing?.payableAmount ??
-          o.pricing?.finalAmount ??
-          o.pricing?.total ??
-          o.totalAmount ??
-          0;
-        return sum + Number(amount || 0);
-      }, 0);
-
-    const recentOrders = orders.slice(0, 6);
     const message = req.session.successMessage || null;
-    const error = req.session.errorMessage || null;
+    const error = reportRange.error || req.session.errorMessage || null;
     delete req.session.successMessage;
     delete req.session.errorMessage;
 
@@ -122,16 +135,65 @@ export const getDashboard = async (req, res) => {
         totalUsers,
         totalProducts,
         totalCoupons,
-        totalOrders: orders.length,
+        totalOrders,
         totalRevenue
       },
       recentOrders,
+      report: {
+        ...report,
+        products: report.products.slice(0, DASHBOARD_LIST_LIMIT),
+        categories: report.categories.slice(0, DASHBOARD_LIST_LIMIT)
+      },
+      reportRange: {
+        range: reportRange.range,
+        from: toDateInput(reportRange.from),
+        to: toDateInput(reportRange.to)
+      },
+      rangeLabels: REPORT_RANGES,
+      lowStockCount: lowStockItems.length,
+      lowStockItems: lowStockItems.slice(0, DASHBOARD_LIST_LIMIT),
       message,
       error
     });
   } catch (error) {
     console.error('Admin Dashboard Error:', error);
     return res.status(HTTP_STATUS.SERVER_ERROR).send(`Dashboard error: ${error.message}`);
+  }
+};
+
+// GET /admin/reports/sales?format=pdf|orders|products (Download the sales report)
+export const downloadSalesReport = async (req, res) => {
+  try {
+    const reportRange = getReportRange(req.query);
+    if (reportRange.error) {
+      req.session.errorMessage = reportRange.error;
+      return res.redirect('/admin/dashboard');
+    }
+
+    const report = await buildSalesReport(reportRange);
+    const dates = `${toDateInput(reportRange.from)}-to-${toDateInput(reportRange.to)}`;
+
+    if (req.query.format === 'orders' || req.query.format === 'products') {
+      const csv = req.query.format === 'orders' ? getOrdersCsv(report) : getProductsCsv(report);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="stridex-${req.query.format}-${dates}.csv"`
+      );
+      return res.send(csv);
+    }
+
+    const doc = new PDFDocument({ size: 'A4', margin: 48, bufferPages: true });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="stridex-sales-${dates}.pdf"`);
+    doc.pipe(res);
+    drawSalesReport(doc, report);
+    return doc.end();
+  } catch (error) {
+    console.error('Download Sales Report Error:', error);
+    if (res.headersSent) return res.destroy();
+    req.session.errorMessage = COMMON_ERRORS.SERVER_ERROR;
+    return res.redirect('/admin/dashboard');
   }
 };
 

@@ -6,6 +6,7 @@ import Product from '../models/Product.js';
 import Coupon from '../models/Coupon.js';
 import Order from '../models/Order.js';
 import Payment from '../models/Payment.js';
+import Review from '../models/Review.js';
 import User from '../models/User.js';
 import { creditWallet, debitWallet } from '../utils/wallet.js';
 import { validateAddress } from '../utils/validator.js';
@@ -15,6 +16,7 @@ import {
   getOrderCharges
 } from '../utils/pricing.js';
 import { drawOrderInvoice } from '../utils/invoice.js';
+import { getItemReviewState } from '../utils/reviewHelper.js';
 import {
   RETURN_WINDOW_DAYS,
   canRequestReturn,
@@ -1519,9 +1521,15 @@ export const getUserOrderDetail = async (req, res) => {
     return res.redirect('/orders');
   }
 
-  const [hydratedOrder, payments] = await Promise.all([
+  const [hydratedOrder, payments, myReviews] = await Promise.all([
     hydrateOrdersWithProducts(rawOrder),
-    Payment.find({ orderId: rawOrder._id }).sort({ createdAt: -1 }).lean()
+    Payment.find({ orderId: rawOrder._id }).sort({ createdAt: -1 }).lean(),
+    Review.find({
+      userId: req.session.user.id,
+      productId: { $in: rawOrder.items.map((i) => i.productId) }
+    })
+      .select('productId')
+      .lean()
   ]);
 
   return res.render('user/orderDetail', {
@@ -1530,6 +1538,10 @@ export const getUserOrderDetail = async (req, res) => {
     payments,
     returnWindow: getReturnWindow(rawOrder),
     canReturn: canRequestReturn(rawOrder),
+    reviewStates: rawOrder.items.map((item) => ({
+      ...getItemReviewState(rawOrder, item),
+      isReviewed: myReviews.some((r) => String(r.productId) === String(item.productId))
+    })),
     canRetry: canRetryPayment(rawOrder),
     isPaymentFailed: isPaymentFailedOrder(rawOrder),
     razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',

@@ -2,12 +2,23 @@ import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import User from '../models/User.js';
+import Review from '../models/Review.js';
 import {
   HTTP_STATUS,
   SHOP_ERRORS,
   UI_LABELS
 } from '../utils/errorConstants.js';
+import { buildTaxonomy } from '../utils/categoryHelper.js';
 import { COD_MAX_ORDER_AMOUNT, FREE_SHIPPING_THRESHOLD } from '../utils/pricing.js';
+import {
+  REVIEW_COMMENT_MAX,
+  REVIEW_COMMENT_MIN,
+  REVIEW_TITLE_MAX,
+  getProductRating,
+  getProductReviews,
+  getRatingMap,
+  getReviewEligibility
+} from '../utils/reviewHelper.js';
 
 const DEFAULT_SHOP_LIMIT = 12;
 const SIMILAR_PRODUCTS_LIMIT = 12;
@@ -46,6 +57,25 @@ const formatStorefrontProduct = (prodDoc) => {
   };
 };
 
+// GET /shop/menu (Departments and categories for the slide-out store menu)
+export const getStoreMenu = async (req, res) => {
+  try {
+    const categories = await Category.find({ isDeleted: false, isListed: true })
+      .sort({ department: 1, category: 1 })
+      .lean();
+    const departments = Object.entries(buildTaxonomy(categories)).map(([department, group]) => ({
+      department,
+      categories: Object.keys(group)
+    }));
+    return res.json({ success: true, departments });
+  } catch (error) {
+    console.error('Get Store Menu Error:', error);
+    return res
+      .status(HTTP_STATUS.SERVER_ERROR)
+      .json({ success: false, message: SHOP_ERRORS.LOAD_MENU_FAILED });
+  }
+};
+
 // GET /shop (Customer Product Catalog with Search, Filters, Sort & Backend Pagination)
 export const getShopPage = async (req, res) => {
   try {
@@ -63,10 +93,11 @@ export const getShopPage = async (req, res) => {
 
     const userId = req.session?.user?._id || req.session?.user?.id;
 
-    const [allPublishedRaw, activeCategories, userDoc] = await Promise.all([
+    const [allPublishedRaw, activeCategories, userDoc, ratingMap] = await Promise.all([
       Product.find({ isDeleted: false, isListed: true }).sort({ createdAt: -1 }),
       Category.find({ isDeleted: false, isListed: true }).sort({ department: 1, category: 1, subCategory: 1 }),
-      userId ? User.findById(userId).select('wishlist').lean() : null
+      userId ? User.findById(userId).select('wishlist').lean() : null,
+      getRatingMap()
     ]);
 
     const wishlistIds = (userDoc?.wishlist || []).map((id) => id.toString());
@@ -83,7 +114,8 @@ export const getShopPage = async (req, res) => {
         if (!p) return false;
         const deptCatKey = `${(p.department || '').trim().toLowerCase()}|${(p.category || '').trim().toLowerCase()}`;
         return activeDeptCatSet.size === 0 || activeDeptCatSet.has(deptCatKey);
-      });
+      })
+      .map((p) => ({ ...p, rating: getProductRating(ratingMap, p._id) }));
 
     // Department counts across all valid products & active categories
     const deptCounts = {};
@@ -223,6 +255,14 @@ export const getShopPage = async (req, res) => {
       filtered.sort((a, b) => a.name.localeCompare(b.name));
     } else if (sort === 'name-desc') {
       filtered.sort((a, b) => b.name.localeCompare(a.name));
+    } else if (sort === 'rating-desc') {
+      filtered.sort(
+        (a, b) => b.rating.average - a.rating.average || b.rating.count - a.rating.count
+      );
+    } else if (sort === 'reviews-desc') {
+      filtered.sort(
+        (a, b) => b.rating.count - a.rating.count || b.rating.average - a.rating.average
+      );
     } else {
       filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     }
@@ -313,6 +353,12 @@ export const getProductDetail = async (req, res) => {
       isWishlisted = (userDoc?.wishlist || []).some((wid) => wid.toString() === product._id.toString());
     }
 
+    const [reviews, myReview, reviewEligibility] = await Promise.all([
+      getProductReviews(product._id, { sort: req.query.reviewSort, page: req.query.reviewPage }),
+      userId ? Review.findOne({ productId: product._id, userId }).lean() : null,
+      userId ? getReviewEligibility(userId, product._id) : { canReview: false, reviewFrom: null }
+    ]);
+
     // Fetch products strictly in the same category first (case-insensitive)
     const sameCategoryRaw = await Product.find({
       _id: { $ne: product._id },
@@ -357,6 +403,14 @@ export const getProductDetail = async (req, res) => {
       highlightBullets,
       similarProducts,
       isWishlisted,
+      reviews,
+      myReview,
+      reviewEligibility,
+      reviewLimits: {
+        titleMax: REVIEW_TITLE_MAX,
+        commentMin: REVIEW_COMMENT_MIN,
+        commentMax: REVIEW_COMMENT_MAX
+      },
       freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
       codMaxAmount: COD_MAX_ORDER_AMOUNT,
       user: req.session.user || null

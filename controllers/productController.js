@@ -4,12 +4,19 @@ import sharp from 'sharp';
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
+import Order from '../models/Order.js';
+import Review from '../models/Review.js';
 import { buildTaxonomy, escapeRegex, findSubCategory } from '../utils/categoryHelper.js';
+import { getProductRating, getRatingMap } from '../utils/reviewHelper.js';
+import { LOW_STOCK_LIMIT, getItemSales, getProductStock, isSaleOrder } from '../utils/salesReport.js';
 import {
+  COMMON_ERRORS,
   HTTP_STATUS,
   PRODUCT_ERRORS,
   PRODUCT_MESSAGES
 } from '../utils/errorConstants.js';
+
+const RECENT_PRODUCT_ORDERS_LIMIT = 8;
 
 const removeFiles = (files = []) => {
   files.forEach((f) => {
@@ -326,6 +333,67 @@ export const publishDraftProduct = async (req, res) => {
   } catch (error) {
     console.error('Publish Draft Error:', error);
     return res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: PRODUCT_ERRORS.PUBLISH_DRAFT_FAILED });
+  }
+};
+
+// GET /admin/products/:id
+export const getAdminProductDetail = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const product = mongoose.Types.ObjectId.isValid(id)
+      ? await Product.findOne({ _id: id, isDeleted: false }).lean()
+      : null;
+    if (!product) {
+      req.session.errorMessage = PRODUCT_ERRORS.NOT_FOUND;
+      return res.redirect('/admin/products');
+    }
+
+    const [orders, reviews, ratingMap] = await Promise.all([
+      Order.find({ 'items.productId': product._id }).sort({ createdAt: -1 }).lean(),
+      Review.find({ productId: product._id })
+        .sort({ createdAt: -1 })
+        .populate('userId', 'name email')
+        .lean(),
+      getRatingMap({ productId: product._id })
+    ]);
+
+    // Units sold per colorway and size, from orders that were paid
+    const sales = { units: 0, amount: 0, returned: 0, orders: 0 };
+    const soldBySize = {};
+    orders.filter(isSaleOrder).forEach((order) => {
+      const items = order.items.filter((i) => String(i.productId) === String(product._id));
+      sales.orders += 1;
+      items.forEach((item) => {
+        const itemSales = getItemSales(order, item);
+        const key = `${item.variantId}|${item.size}`;
+        sales.units += itemSales.units;
+        sales.amount += itemSales.sales;
+        if (item.itemStatus === 'RETURNED') sales.returned += item.quantity;
+        soldBySize[key] = (soldBySize[key] || 0) + itemSales.units;
+      });
+    });
+
+    const variants = product.variants
+      .filter((v) => !v.isDeleted)
+      .map((v) => ({
+        ...v,
+        sizes: v.sizes.map((size) => ({ ...size, sold: soldBySize[`${v._id}|${size.size}`] || 0 }))
+      }));
+
+    return res.render('admin/productDetail', {
+      adminEmail: req.session.adminEmail || 'admin@stridex.com',
+      product: { ...product, variants },
+      totalStock: getProductStock(product),
+      sales,
+      rating: getProductRating(ratingMap, product._id),
+      reviews,
+      lowStockLimit: LOW_STOCK_LIMIT,
+      recentOrders: orders.slice(0, RECENT_PRODUCT_ORDERS_LIMIT)
+    });
+  } catch (error) {
+    console.error('Admin Product Detail Error:', error);
+    req.session.errorMessage = COMMON_ERRORS.SERVER_ERROR;
+    return res.redirect('/admin/products');
   }
 };
 

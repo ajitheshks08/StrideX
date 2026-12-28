@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StrideX | Shop Footwear Collection</title>
   <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/reviews.css" />
   <link rel="stylesheet" href="/css/user-shop.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -55,11 +56,7 @@
   <!-- Yellow Store Header -->
   <header class="store-header">
     <div class="store-header-inner">
-      <button type="button" class="header-icon-btn" aria-label="Menu" onclick="window.location.href='/shop'">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round">
-          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
-        </svg>
-      </button>
+      <%- include('../partials/storeMenu') %>
 
       <a href="/" class="store-logo">STRIDEX</a>
 
@@ -336,6 +333,8 @@
               <option value="price-desc" <%= activeSort === 'price-desc' ? 'selected' : '' %>>Price: High to Low</option>
               <option value="name-asc" <%= activeSort === 'name-asc' ? 'selected' : '' %>>Name: A – Z</option>
               <option value="name-desc" <%= activeSort === 'name-desc' ? 'selected' : '' %>>Name: Z – A</option>
+              <option value="rating-desc" <%= activeSort === 'rating-desc' ? 'selected' : '' %>>Top Rated</option>
+              <option value="reviews-desc" <%= activeSort === 'reviews-desc' ? 'selected' : '' %>>Most Reviewed</option>
             </select>
           </form>
         </div>
@@ -364,6 +363,12 @@
                 <div>
                   <div class="prod-cat-tag"><%= item.department %> • <%= item.subCategory %></div>
                   <a href="/product/<%= item._id %>" class="prod-name-link"><%= item.name %></a>
+                  <% if (item.rating.count > 0) { %>
+                    <div class="card-rating">
+                      <%- include('../partials/ratingStars', { rating: item.rating.average }) %>
+                      <span><%= item.rating.average.toFixed(1) %> (<%= item.rating.count %>)</span>
+                    </div>
+                  <% } %>
                 </div>
 
                 <div>

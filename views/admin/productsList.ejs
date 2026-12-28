@@ -144,10 +144,11 @@
                       </div>
                       <div>
                         <div class="prod-title-row">
-                          <span class="prod-title-upper"><%= prod.name %></span>
+                          <a href="/admin/products/<%= prod._id %>" class="prod-title-upper prod-title-link" title="View product details"><%= prod.name %></a>
                           <span class="prod-row-chevron" id="prod-chevron-<%= prod._id %>" aria-hidden="true">›</span>
                         </div>
                         <div class="prod-sku-mono">SKU: <%= prod.sku %> • <%= prod.variants.length %> Colorway(s)</div>
+                        <a href="/admin/products/<%= prod._id %>" class="prod-details-link">View details</a>
                       </div>
                     </div>
                   </td>

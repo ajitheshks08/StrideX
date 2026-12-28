@@ -181,7 +181,8 @@
       <!-- Items -->
       <div class="od-section">
         <div class="od-section-title">Items (<%= order.items.length %>)</div>
-        <% order.items.forEach(item => {
+        <% order.items.forEach((item, idx) => {
+          const reviewState = reviewStates[idx];
           const itemStatus = item.itemStatus || 'ACTIVE';
           const isItemCancelable = canCancelRemaining && !['CANCELLED', 'RETURNED', 'DELIVERED'].includes(itemStatus);
         %>
@@ -195,6 +196,7 @@
               </div>
               <div class="od-item-sub"><%= item.colorName %> | Size <%= item.size %> &bull; Qty <%= item.quantity %></div>
               <% if (itemStatus === 'CANCELLED' && item.cancelReason) { %><div class="od-item-sub">Reason: <%= item.cancelReason %></div><% } %>
+              <% if (!reviewState.canReview && reviewState.reviewFrom && !reviewState.isReviewed) { %><div class="od-item-sub">You can review this after <%= formatDate(reviewState.reviewFrom) %></div><% } %>
             </div>
             <div class="od-item-actions">
               <strong class="od-item-price">&#8377;<%= Number(item.lineTotal || 0).toLocaleString('en-IN') %></strong>
@@ -208,6 +210,9 @@
                 >
                   Cancel Item
                 </button>
+              <% } %>
+              <% if (reviewState.canReview || reviewState.isReviewed) { %>
+                <a href="/product/<%= item.productId %>#write-review" class="btn-outline-pill od-btn-sm"><%= reviewState.isReviewed ? 'Edit Review' : 'Write a Review' %></a>
               <% } %>
             </div>
           </div>

@@ -6,6 +6,9 @@
   <title>StrideX | <%= product.name %></title>
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/user-product-detail.css" />
+  <link rel="stylesheet" href="/css/reviews.css" />
+  <link rel="stylesheet" href="/css/toast.css" />
+  <script src="/js/toast.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -15,11 +18,7 @@
   <!-- Yellow Store Header -->
   <header class="store-header">
     <div class="store-header-inner">
-      <button type="button" class="header-icon-btn" aria-label="Menu" onclick="window.location.href='/shop'">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round">
-          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
-        </svg>
-      </button>
+      <%- include('../partials/storeMenu') %>
 
       <a href="/" class="store-logo">STRIDEX</a>
 
@@ -117,6 +116,14 @@
           <span class="detail-off-pill" id="detailOffPill" style="<%= product.discountPercent > 0 ? '' : 'display:none;' %>">
             <%= product.discountPercent %>% OFF
           </span>
+          <a href="#reviews" class="detail-reviews-link" id="detailReviewsLink">
+            <% if (reviews.count > 0) { %>
+              <%- include('../partials/ratingStars', { rating: reviews.average }) %>
+              <%= reviews.average.toFixed(1) %> (<%= reviews.count %> review<%= reviews.count === 1 ? '' : 's' %>)
+            <% } else { %>
+              No reviews yet
+            <% } %>
+          </a>
         </div>
 
         <p class="detail-desc"><%= product.description %></p>
@@ -226,9 +233,10 @@
     </div>
 
     <!-- DESCRIPTION SECTION -->
-    <div class="tabs-card">
+    <div class="tabs-card" id="reviews">
       <div class="tab-btns">
         <button type="button" class="tab-btn active" onclick="switchDetailTab('desc', this)">Description</button>
+        <button type="button" class="tab-btn" id="reviewsTabBtn" onclick="switchDetailTab('reviews', this)">Reviews (<%= reviews.count %>)</button>
       </div>
 
       <div id="tab-desc" class="tab-desc-panel">
@@ -236,6 +244,10 @@
         <% if (product.highlights) { %>
           <p class="tab-highlights-line"><strong>Key Highlights:</strong> <%= product.highlights %></p>
         <% } %>
+      </div>
+
+      <div id="tab-reviews" class="tab-reviews-panel">
+        <%- include('../partials/productReviews') %>
       </div>
     </div>
 
@@ -646,7 +658,55 @@
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById('tab-desc').style.display = tabName === 'desc' ? 'block' : 'none';
+      document.getElementById('tab-reviews').style.display = tabName === 'reviews' ? 'block' : 'none';
     }
+
+    // Links ending in #reviews or #write-review open the Reviews tab
+    function openReviewsFromLink() {
+      if (!['#reviews', '#write-review'].includes(window.location.hash)) return;
+      switchDetailTab('reviews', document.getElementById('reviewsTabBtn'));
+      document.querySelector(window.location.hash).scrollIntoView();
+    }
+    window.addEventListener('hashchange', openReviewsFromLink);
+    document.getElementById('detailReviewsLink').addEventListener('click', () => setTimeout(openReviewsFromLink));
+    openReviewsFromLink();
+
+    document.getElementById('reviewSortSelect')?.addEventListener('change', (e) => {
+      window.location.href = e.target.value;
+    });
+
+    // Add or update a review
+    document.getElementById('reviewForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const submitBtn = document.getElementById('reviewSubmitBtn');
+      submitBtn.disabled = true;
+
+      try {
+        const res = await fetch(`/product/${form.dataset.productId}/reviews`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(Object.fromEntries(new FormData(form)))
+        });
+        if (res.redirected) {
+          window.location.href = '/login';
+          return;
+        }
+
+        const data = await res.json();
+        window.showToast(data.message, data.success ? 'success' : 'error');
+        if (data.success) {
+          setTimeout(() => {
+            window.location.hash = 'reviews';
+            window.location.reload();
+          }, 1200);
+          return;
+        }
+      } catch (err) {
+        window.showToast('Network error while saving your review. Please try again.', 'error');
+      }
+      submitBtn.disabled = false;
+    });
 
     // Initialize default variant on load
     renderActiveVariant(0);

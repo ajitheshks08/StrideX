@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrideX Admin | <%= product.name %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/admin-layout.css" />
+  <link rel="stylesheet" href="/css/reviews.css" />
+  <link rel="stylesheet" href="/css/admin-product-detail.css" />
+  <link rel="stylesheet" href="/css/toast.css" />
+  <script src="/js/toast.js" defer></script>
+</head>
+<body class="admin-dash-body">
+  <%
+    const formatMoney = (amount) => `₹${Number(amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+    const formatDate = (date) =>
+      new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    const allImages = product.variants.flatMap((v) => v.images.map((im) => ({ ...im, colorName: v.colorName })));
+    const mainImage = allImages.find((im) => im.isThumbnail) || allImages[0];
+    const salePrice = product.salePrice || product.regularPrice;
+    const highlights = (product.highlights || '').split(/\r?\n|•|;/).map((s) => s.trim()).filter(Boolean);
+  %>
+  <%- include('../partials/adminSidebar', { activePage: 'products', adminEmail }) %>
+
+  <main class="admin-main-wrap">
+    <%- include('../partials/adminHeader', { pageTitle: 'Product Details' }) %>
+
+    <div class="pd-wrap">
+      <div class="pd-topbar">
+        <a href="/admin/products" class="pd-btn">&larr; Back to Products</a>
+        <% if (product.isListed) { %>
+          <a href="/product/<%= product._id %>" class="pd-btn" target="_blank" rel="noopener">View in Store</a>
+        <% } %>
+      </div>
+
+      <section class="pd-card pd-main">
+        <div>
+          <div class="pd-photo">
+            <% if (mainImage) { %>
+              <img id="pdMainPhoto" src="<%= mainImage.url %>" alt="<%= product.name %>" />
+            <% } else { %>
+              <span>No photos yet</span>
+            <% } %>
+          </div>
+          <div class="pd-thumbs">
+            <% allImages.forEach((im) => { %>
+              <button type="button" class="pd-thumb" data-url="<%= im.url %>" title="<%= im.colorName %>">
+                <img src="<%= im.url %>" alt="<%= product.name %> in <%= im.colorName %>" />
+              </button>
+            <% }) %>
+          </div>
+        </div>
+
+        <div>
+          <div class="pd-title-row">
+            <h2><%= product.name %></h2>
+            <span class="pd-status <%= product.isListed ? 'pd-status--live' : '' %>"><%= product.isListed ? 'Published' : 'Draft / Hidden' %></span>
+          </div>
+          <div class="pd-price">
+            <strong><%= formatMoney(salePrice) %></strong>
+            <% if (product.regularPrice > salePrice) { %><s><%= formatMoney(product.regularPrice) %></s><% } %>
+          </div>
+
+          <dl class="pd-facts">
+            <div><dt>SKU</dt><dd><%= product.sku %></dd></div>
+            <div><dt>Department</dt><dd><%= product.department %></dd></div>
+            <div><dt>Category</dt><dd><%= product.category %></dd></div>
+            <div><dt>Sub-category</dt><dd><%= product.subCategory %></dd></div>
+            <div><dt>Added on</dt><dd><%= formatDate(product.createdAt) %></dd></div>
+            <div><dt>Last updated</dt><dd><%= formatDate(product.updatedAt) %></dd></div>
+          </dl>
+
+          <h3>Description</h3>
+          <p class="pd-text"><%= product.description %></p>
+          <% if (highlights.length > 0) { %>
+            <h3>Highlights</h3>
+            <ul class="pd-text"><% highlights.forEach((line) => { %><li><%= line %></li><% }) %></ul>
+          <% } %>
+        </div>
+      </section>
+
+      <section class="pd-stats">
+        <div class="pd-card"><span>Units sold</span><strong><%= sales.units %></strong></div>
+        <div class="pd-card"><span>Product sales</span><strong><%= formatMoney(sales.amount) %></strong></div>
+        <div class="pd-card"><span>Paid orders</span><strong><%= sales.orders %></strong></div>
+        <div class="pd-card"><span>Units returned</span><strong><%= sales.returned %></strong></div>
+        <div class="pd-card"><span>Stock left</span><strong><%= totalStock %></strong></div>
+        <div class="pd-card"><span>Rating</span><strong><%= rating.count > 0 ? `${rating.average.toFixed(1)} / 5` : 'None yet' %></strong></div>
+      </section>
+
+      <section class="pd-card">
+        <h2>Colours, Sizes and Stock</h2>
+        <% if (product.variants.length === 0) { %>
+          <p class="pd-text">No colours added yet.</p>
+        <% } %>
+        <% product.variants.forEach((v) => { %>
+          <div class="pd-variant">
+            <div class="pd-variant__head">
+              <span class="pd-dot" style="background: <%= v.colorHex %>;"></span>
+              <strong><%= v.colorName %></strong>
+              <span><%= formatMoney(v.salePrice) %></span>
+              <% if (v.regularPrice > v.salePrice) { %><s><%= formatMoney(v.regularPrice) %></s><% } %>
+              <% if (v.isFeatured) { %><span class="pd-status">Featured</span><% } %>
+              <span class="pd-status <%= v.isListed && !v.isDraft ? 'pd-status--live' : '' %>"><%= v.isListed && !v.isDraft ? 'Live' : 'Draft / Hidden' %></span>
+            </div>
+            <div class="pd-scroll">
+              <table class="pd-table">
+                <thead><tr><th>Size</th><th>SKU</th><th class="pd-num">Stock</th><th class="pd-num">Sold</th></tr></thead>
+                <tbody>
+                  <% v.sizes.forEach((size) => { %>
+                    <tr>
+                      <td><%= size.size %></td>
+                      <td><%= size.sku %></td>
+                      <td class="pd-num <%= size.stock < lowStockLimit ? 'pd-low' : '' %>"><%= size.stock === 0 ? 'Sold out' : size.stock < lowStockLimit ? `${size.stock} (low)` : size.stock %></td>
+                      <td class="pd-num"><%= size.sold %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        <% }) %>
+      </section>
+
+      <section class="pd-card">
+        <h2>Recent Orders</h2>
+        <% if (recentOrders.length === 0) { %>
+          <p class="pd-text">No orders for this product yet.</p>
+        <% } else { %>
+          <div class="pd-scroll">
+            <table class="pd-table">
+              <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Item</th><th>Status</th></tr></thead>
+              <tbody>
+                <% recentOrders.forEach((order) => { %>
+                  <tr>
+                    <td><a href="/admin/orders/<%= order._id %>">#<%= order.orderNumber %></a></td>
+                    <td><%= formatDate(order.createdAt) %></td>
+                    <td><%= order.shippingAddress.fullName %></td>
+                    <td>
+                      <% order.items.filter((i) => String(i.productId) === String(product._id)).forEach((i) => { %>
+                        <div><%= i.colorName %> / <%= i.size %> x <%= i.quantity %></div>
+                      <% }) %>
+                    </td>
+                    <td><%= order.orderStatus %> (<%= order.paymentStatus %>)</td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </section>
+
+      <section class="pd-card">
+        <h2>Reviews (<%= reviews.length %>)</h2>
+        <% if (reviews.length === 0) { %>
+          <p class="pd-text">No reviews yet.</p>
+        <% } else { %>
+          <p class="pd-text">Hidden reviews are not shown in the store and do not count in the rating.</p>
+        <% } %>
+        <% reviews.forEach((review) => { %>
+          <article class="review-card pd-review <%= review.isHidden ? 'is-hidden' : '' %>">
+            <div>
+              <div class="review-card__top">
+                <%- include('../partials/ratingStars', { rating: review.rating }) %>
+                <% if (review.title) { %><strong><%= review.title %></strong><% } %>
+                <span class="pd-status pd-review__badge">Hidden</span>
+              </div>
+              <p class="review-body-text"><%= review.comment %></p>
+              <div class="pd-text"><%= review.userId ? `${review.userId.name} (${review.userId.email})` : 'Deleted customer' %> • <%= formatDate(review.createdAt) %></div>
+            </div>
+            <button type="button" class="pd-btn review-toggle-btn" data-id="<%= review._id %>"><%= review.isHidden ? 'Show' : 'Hide' %></button>
+          </article>
+        <% }) %>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    document.querySelectorAll('.pd-thumb').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('pdMainPhoto').src = btn.dataset.url;
+      });
+    });
+
+    // Hide or show a review in the store
+    document.querySelectorAll('.review-toggle-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          const res = await fetch(`/admin/reviews/${btn.dataset.id}/toggle-status`, {
+            method: 'PATCH',
+            headers: { Accept: 'application/json' }
+          });
+          const data = await res.json();
+          window.showToast(data.message, data.success ? 'success' : 'error');
+          if (data.success) {
+            setTimeout(() => window.location.reload(), 900);
+            return;
+          }
+        } catch (err) {
+          window.showToast('Network error. Please try again.', 'error');
+        }
+        btn.disabled = false;
+      });
+    });
+  </script>
+</body>
+</html>

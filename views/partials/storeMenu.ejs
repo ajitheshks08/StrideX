@@ -1,0 +1,75 @@
+<%
+  const menuUser = typeof user !== 'undefined' && user ? user : null;
+  const menuCartCount = typeof cartCount !== 'undefined' ? cartCount : 0;
+%>
+<button type="button" class="header-icon-btn" id="storeMenuBtn" aria-label="Open menu" aria-haspopup="dialog" aria-controls="storeMenu">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round">
+    <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+  </svg>
+</button>
+
+<link rel="stylesheet" href="/css/store-menu.css" />
+<dialog id="storeMenu" class="store-menu" aria-label="Store menu">
+  <div class="store-menu__head">
+    <div>
+      <% if (menuUser) { %>
+        <strong class="store-menu__hello">Hello, <%= (menuUser.name || 'Customer').split(' ')[0] %></strong>
+        <a href="/profile" class="store-menu__sub">View my account</a>
+      <% } else { %>
+        <strong class="store-menu__hello">Welcome to StrideX</strong>
+        <span class="store-menu__sub"><a href="/login">Sign in</a> or <a href="/register">Create account</a></span>
+      <% } %>
+    </div>
+    <button type="button" class="store-menu__close" id="storeMenuClose" aria-label="Close menu">&times;</button>
+  </div>
+
+  <div class="store-menu__body">
+    <form action="/shop" method="GET" class="store-menu__search" role="search">
+      <input type="search" name="search" placeholder="Search shoes" aria-label="Search shoes" maxlength="100" />
+      <button type="submit">Search</button>
+    </form>
+
+    <nav aria-label="Shop">
+      <h2 class="store-menu__title">Shop</h2>
+      <a href="/shop" class="store-menu__link">All Shoes</a>
+      <a href="/shop?sort=newest" class="store-menu__link">New Arrivals</a>
+      <a href="/shop?sort=rating-desc" class="store-menu__link">Top Rated</a>
+    </nav>
+
+    <nav aria-label="Shop by category">
+      <h2 class="store-menu__title">Shop by Category</h2>
+      <!-- Filled from /shop/menu when the menu is first opened -->
+      <div id="storeMenuDepartments" class="store-menu__note" aria-live="polite">Loading categories...</div>
+    </nav>
+
+    <nav aria-label="My account">
+      <h2 class="store-menu__title">My Account</h2>
+      <a href="/orders" class="store-menu__link">My Orders</a>
+      <a href="/wishlist" class="store-menu__link">Wishlist</a>
+      <a href="/cart" class="store-menu__link">
+        <span>Cart</span>
+        <% if (menuCartCount > 0) { %><span class="store-menu__count"><%= menuCartCount %></span><% } %>
+      </a>
+      <a href="/profile?tab=credit" class="store-menu__link">Store Credit</a>
+      <a href="/profile?tab=coupons" class="store-menu__link">Coupons &amp; Offers</a>
+      <a href="/profile?tab=addresses" class="store-menu__link">Saved Addresses</a>
+    </nav>
+
+    <nav aria-label="Help">
+      <h2 class="store-menu__title">Help</h2>
+      <a href="/profile?tab=returns" class="store-menu__link">Returns &amp; Exchanges</a>
+      <a href="mailto:support@stridex.in" class="store-menu__link">Contact Support</a>
+    </nav>
+  </div>
+
+  <div class="store-menu__foot">
+    <% if (menuUser) { %>
+      <form action="/logout" method="POST">
+        <button type="submit" class="store-menu__logout">Log out</button>
+      </form>
+    <% } else { %>
+      <a href="/login" class="store-menu__login">Sign in</a>
+    <% } %>
+  </div>
+</dialog>
+<script src="/js/store-menu.js" defer></script>
