@@ -92,7 +92,11 @@ const orderSchema = new mongoose.Schema(
       handlingFee: { type: Number, default: 0, min: 0 },
       freeShippingThreshold: { type: Number, default: 1999, min: 0 },
       taxAmount: { type: Number, default: 0, min: 0 },
-      payableAmount: { type: Number, required: true, min: 0 }
+      payableAmount: { type: Number, required: true, min: 0 },
+      storeCreditApplied: { type: Number, default: 0, min: 0 },
+      remainingPayable: { type: Number, default: null, min: 0 },
+      storeCreditReleased: { type: Number, default: 0, min: 0 },
+      couponReleased: { type: Boolean, default: false }
     },
     paymentMethod: {
       type: String,

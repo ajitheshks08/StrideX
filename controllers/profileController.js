@@ -5,6 +5,7 @@ import User from '../models/User.js';
 import Address from '../models/Address.js';
 import Order from '../models/Order.js';
 import Coupon from '../models/Coupon.js';
+import WalletTransaction from '../models/WalletTransaction.js';
 import { hydrateOrdersWithProducts } from './orderController.js';
 import { ensureUserReferralCode } from './referralController.js';
 import sendEmail from '../utils/mailer.js';
@@ -18,16 +19,26 @@ import {
 import {
   isValidName,
   isValidEmail,
-  isValidPhone,
   isStrongPassword,
   isValidOtp,
-  isValidPincode
+  validateAddress
 } from '../utils/validator.js';
 
 const OTP_TTL_MS = 60 * 1000;
 const BCRYPT_SALT_ROUNDS = 10;
 
 const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
+
+const wantsJson = (req) => Boolean(req.headers.accept?.includes('application/json'));
+
+// Address actions are used by page forms (redirect) and by fetch (JSON)
+const sendAddressResult = (req, res, { success, message, status, address }) => {
+  if (wantsJson(req)) {
+    return res.status(status).json({ success, message, ...(address ? { address } : {}) });
+  }
+  req.session[success ? 'successMessage' : 'errorMessage'] = message;
+  return res.redirect('/profile?tab=addresses');
+};
 
 const removeUploadedFile = (file) => {
   if (file?.path) {
@@ -47,7 +58,7 @@ export const getProfile = async (req, res) => {
     }
 
     const now = new Date();
-    const [addresses, rawOrders, rawCoupons] = await Promise.all([
+    const [addresses, rawOrders, rawCoupons, walletTransactions] = await Promise.all([
       Address.find({ userId: user._id }).sort({ isDefault: -1, createdAt: -1 }).lean(),
       Order.find({ userId: user._id }).sort({ createdAt: -1 }).lean(),
       Coupon.find({
@@ -58,7 +69,8 @@ export const getProfile = async (req, res) => {
         ]
       })
         .sort({ isPersonal: -1, createdAt: -1 })
-        .lean()
+        .lean(),
+      WalletTransaction.find({ userId: user._id }).sort({ createdAt: -1, _id: -1 }).lean()
     ]);
 
     const availableCoupons = rawCoupons.map((c) => {
@@ -89,6 +101,7 @@ export const getProfile = async (req, res) => {
       addresses,
       orders,
       availableCoupons,
+      walletTransactions,
       oldInput: oldAddressInput,
       message: res.locals.successMessage,
       error: res.locals.errorMessage
@@ -336,46 +349,39 @@ export const postChangePassword = async (req, res) => {
 
 export const postAddAddress = async (req, res) => {
   try {
-    const { fullName, phone, street, city, state, pincode, isDefault } = req.body;
     const userId = req.session.user.id;
-
-    const failValidation = (msg) => {
-      req.session.errorMessage = msg;
-      req.session.oldAddressInput = req.body;
-      return res.redirect('/profile');
-    };
-
-    if (!isValidName(fullName)) return failValidation(PROFILE_ERRORS.INVALID_RECIPIENT_NAME);
-    if (!isValidPhone(phone)) return failValidation(PROFILE_ERRORS.INVALID_PHONE_NUMBER);
-    if (!street?.trim() || !city?.trim() || !state?.trim()) {
-      return failValidation(PROFILE_ERRORS.ADDRESS_FIELDS_REQUIRED);
+    const { error, address } = validateAddress(req.body);
+    if (error) {
+      if (!wantsJson(req)) req.session.oldAddressInput = req.body;
+      return sendAddressResult(req, res, {
+        success: false,
+        message: error,
+        status: HTTP_STATUS.BAD_REQUEST
+      });
     }
-    if (!isValidPincode(pincode)) return failValidation(PROFILE_ERRORS.INVALID_PINCODE);
 
     const existingCount = await Address.countDocuments({ userId });
-    const makeDefault = isDefault === 'on' || existingCount === 0;
+    const makeDefault = req.body.isDefault === 'on' || existingCount === 0;
 
     if (makeDefault) {
       await Address.updateMany({ userId }, { $set: { isDefault: false } });
     }
 
-    await Address.create({
-      userId,
-      fullName: fullName.trim(),
-      phone: phone.trim(),
-      street: street.trim(),
-      city: city.trim(),
-      state: state.trim(),
-      pincode: pincode.trim(),
-      isDefault: makeDefault
-    });
+    const savedAddress = await Address.create({ ...address, userId, isDefault: makeDefault });
 
-    req.session.successMessage = PROFILE_MESSAGES.ADDRESS_ADDED;
-    res.redirect('/profile');
+    return sendAddressResult(req, res, {
+      success: true,
+      message: PROFILE_MESSAGES.ADDRESS_ADDED,
+      status: HTTP_STATUS.CREATED,
+      address: savedAddress
+    });
   } catch (error) {
     console.error('Add Address Error:', error);
-    req.session.errorMessage = PROFILE_ERRORS.ADD_ADDRESS_FAILED;
-    res.redirect('/profile');
+    return sendAddressResult(req, res, {
+      success: false,
+      message: PROFILE_ERRORS.ADD_ADDRESS_FAILED,
+      status: HTTP_STATUS.SERVER_ERROR
+    });
   }
 };
 
@@ -383,77 +389,116 @@ export const postEditAddress = async (req, res) => {
   try {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      req.session.errorMessage = PROFILE_ERRORS.INVALID_ADDRESS_ID;
-      return res.redirect('/profile');
+      return sendAddressResult(req, res, {
+        success: false,
+        message: PROFILE_ERRORS.INVALID_ADDRESS_ID,
+        status: HTTP_STATUS.BAD_REQUEST
+      });
     }
 
-    const { fullName, phone, street, city, state, pincode } = req.body;
-
-    if (!isValidName(fullName)) {
-      req.session.errorMessage = PROFILE_ERRORS.INVALID_RECIPIENT_NAME;
-      return res.redirect('/profile');
-    }
-    if (!isValidPhone(phone)) {
-      req.session.errorMessage = PROFILE_ERRORS.INVALID_PHONE_NUMBER;
-      return res.redirect('/profile');
-    }
-    if (!street?.trim() || !city?.trim() || !state?.trim()) {
-      req.session.errorMessage = PROFILE_ERRORS.ADDRESS_FIELDS_REQUIRED;
-      return res.redirect('/profile');
-    }
-    if (!isValidPincode(pincode)) {
-      req.session.errorMessage = PROFILE_ERRORS.INVALID_PINCODE;
-      return res.redirect('/profile');
+    const { error, address } = validateAddress(req.body);
+    if (error) {
+      return sendAddressResult(req, res, {
+        success: false,
+        message: error,
+        status: HTTP_STATUS.BAD_REQUEST
+      });
     }
 
-    await Address.findOneAndUpdate(
+    const updatedAddress = await Address.findOneAndUpdate(
       { _id: id, userId: req.session.user.id },
-      {
-        fullName: fullName.trim(),
-        phone: phone.trim(),
-        street: street.trim(),
-        city: city.trim(),
-        state: state.trim(),
-        pincode: pincode.trim()
-      }
+      address,
+      { returnDocument: 'after' }
     );
+    if (!updatedAddress) {
+      return sendAddressResult(req, res, {
+        success: false,
+        message: PROFILE_ERRORS.ADDRESS_NOT_FOUND,
+        status: HTTP_STATUS.NOT_FOUND
+      });
+    }
 
-    req.session.successMessage = PROFILE_MESSAGES.ADDRESS_UPDATED;
-    res.redirect('/profile');
+    return sendAddressResult(req, res, {
+      success: true,
+      message: PROFILE_MESSAGES.ADDRESS_UPDATED,
+      status: HTTP_STATUS.OK,
+      address: updatedAddress
+    });
   } catch (error) {
     console.error('Edit Address Error:', error);
-    req.session.errorMessage = PROFILE_ERRORS.EDIT_ADDRESS_FAILED;
-    res.redirect('/profile');
+    return sendAddressResult(req, res, {
+      success: false,
+      message: PROFILE_ERRORS.EDIT_ADDRESS_FAILED,
+      status: HTTP_STATUS.SERVER_ERROR
+    });
   }
 };
 
 export const deleteAddress = async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: PROFILE_ERRORS.INVALID_ADDRESS_ID });
+      return sendAddressResult(req, res, {
+        success: false,
+        message: PROFILE_ERRORS.INVALID_ADDRESS_ID,
+        status: HTTP_STATUS.BAD_REQUEST
+      });
     }
 
     await Address.findOneAndDelete({ _id: req.params.id, userId: req.session.user.id });
-    res.status(HTTP_STATUS.OK).json({ success: true, message: PROFILE_MESSAGES.ADDRESS_DELETED });
+    return sendAddressResult(req, res, {
+      success: true,
+      message: PROFILE_MESSAGES.ADDRESS_DELETED,
+      status: HTTP_STATUS.OK
+    });
   } catch (error) {
     console.error('Delete Address Error:', error);
-    res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: PROFILE_ERRORS.DELETE_ADDRESS_FAILED });
+    return sendAddressResult(req, res, {
+      success: false,
+      message: PROFILE_ERRORS.DELETE_ADDRESS_FAILED,
+      status: HTTP_STATUS.SERVER_ERROR
+    });
   }
 };
 
 export const setDefaultAddress = async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: PROFILE_ERRORS.INVALID_ADDRESS_ID });
+      return sendAddressResult(req, res, {
+        success: false,
+        message: PROFILE_ERRORS.INVALID_ADDRESS_ID,
+        status: HTTP_STATUS.BAD_REQUEST
+      });
     }
 
     const userId = req.session.user.id;
-    await Address.updateMany({ userId }, { $set: { isDefault: false } });
-    await Address.findOneAndUpdate({ _id: req.params.id, userId }, { $set: { isDefault: true } });
+    const defaultAddress = await Address.findOneAndUpdate(
+      { _id: req.params.id, userId },
+      { $set: { isDefault: true } }
+    );
+    if (!defaultAddress) {
+      return sendAddressResult(req, res, {
+        success: false,
+        message: PROFILE_ERRORS.ADDRESS_NOT_FOUND,
+        status: HTTP_STATUS.NOT_FOUND
+      });
+    }
+    await Address.updateMany(
+      { userId, _id: { $ne: defaultAddress._id } },
+      { $set: { isDefault: false } }
+    );
 
-    res.status(HTTP_STATUS.OK).json({ success: true, message: PROFILE_MESSAGES.DEFAULT_ADDRESS_UPDATED });
+    return sendAddressResult(req, res, {
+      success: true,
+      message: PROFILE_MESSAGES.DEFAULT_ADDRESS_UPDATED,
+      status: HTTP_STATUS.OK
+    });
   } catch (error) {
     console.error('Default Address Error:', error);
-    res.status(HTTP_STATUS.SERVER_ERROR).json({ success: false, message: PROFILE_ERRORS.DEFAULT_ADDRESS_FAILED });
+    return sendAddressResult(req, res, {
+      success: false,
+      message: PROFILE_ERRORS.DEFAULT_ADDRESS_FAILED,
+      status: HTTP_STATUS.SERVER_ERROR
+    });
   }
 };
+

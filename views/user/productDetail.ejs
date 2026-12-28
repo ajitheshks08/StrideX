@@ -197,7 +197,14 @@
             <span class="trust-icon">🚚</span>
             <div>
               <strong class="trust-title">FREE SHIPPING</strong>
-              <span class="trust-sub">On orders above ₹999</span>
+              <span class="trust-sub">On orders of ₹<%= freeShippingThreshold.toLocaleString('en-IN') %> or more</span>
+            </div>
+          </div>
+          <div class="trust-box">
+            <span class="trust-icon">💵</span>
+            <div>
+              <strong class="trust-title">CASH ON DELIVERY</strong>
+              <span class="trust-sub">No extra fee • Orders up to ₹<%= codMaxAmount.toLocaleString('en-IN') %></span>
             </div>
           </div>
           <div class="trust-box">

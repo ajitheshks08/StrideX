@@ -44,7 +44,7 @@
 
             <div>
               <label class="cf-label">Discount Type *</label>
-              <select name="discountType" class="cf-select">
+              <select name="discountType" id="discountTypeSelect" class="cf-select" onchange="syncDiscountType()">
                 <option value="PERCENT">Percentage (%)</option>
                 <option value="FLAT">Flat Amount (₹)</option>
               </select>
@@ -52,7 +52,7 @@
 
             <div>
               <label class="cf-label">Discount Value *</label>
-              <input type="number" name="discountValue" class="cf-input" min="1" placeholder="e.g. 30" required />
+              <input type="number" name="discountValue" id="discountValueInput" class="cf-input" min="1" placeholder="e.g. 30" required />
             </div>
 
             <div>
@@ -60,9 +60,9 @@
               <input type="number" name="minOrderAmount" class="cf-input" min="0" value="0" required />
             </div>
 
-            <div>
+            <div id="maxDiscountField">
               <label class="cf-label">Max Discount Limit (₹)</label>
-              <input type="number" name="maxDiscountAmount" class="cf-input" min="0" placeholder="Optional cap" />
+              <input type="number" name="maxDiscountAmount" id="maxDiscountInput" class="cf-input" min="0" placeholder="Optional cap" />
             </div>
 
             <div>
@@ -95,6 +95,16 @@
     </main>
   </div>
   <script>
+    function syncDiscountType() {
+      const isPercent = document.getElementById('discountTypeSelect').value === 'PERCENT';
+      const valueInput = document.getElementById('discountValueInput');
+      document.getElementById('maxDiscountField').style.display = isPercent ? '' : 'none';
+      document.getElementById('maxDiscountInput').disabled = !isPercent;
+      if (isPercent) valueInput.max = 100;
+      else valueInput.removeAttribute('max');
+    }
+    syncDiscountType();
+
     function genCode() {
       const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
       document.getElementById('couponCodeInput').value = `STRIDE${rand}`;

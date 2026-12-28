@@ -7,6 +7,7 @@ import {
   SHOP_ERRORS,
   UI_LABELS
 } from '../utils/errorConstants.js';
+import { COD_MAX_ORDER_AMOUNT, FREE_SHIPPING_THRESHOLD } from '../utils/pricing.js';
 
 const DEFAULT_SHOP_LIMIT = 12;
 const SIMILAR_PRODUCTS_LIMIT = 12;
@@ -356,6 +357,8 @@ export const getProductDetail = async (req, res) => {
       highlightBullets,
       similarProducts,
       isWishlisted,
+      freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
+      codMaxAmount: COD_MAX_ORDER_AMOUNT,
       user: req.session.user || null
     });
   } catch (error) {

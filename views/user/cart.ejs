@@ -126,7 +126,7 @@
           </div>
 
           <div class="cart-table-footer">
-            <span><strong class="cart-check-icon">✓</strong> Free Standard Delivery</span>
+            <span><strong class="cart-check-icon">✓</strong> Free delivery on orders of ₹<%= freeShippingThreshold.toLocaleString('en-IN') %> or more</span>
             <span><strong class="cart-check-icon">✓</strong> 14-Day Free Returns</span>
           </div>
         </section>
@@ -137,7 +137,7 @@
           <div class="summary-body">
             <div class="summary-row">
               <span>SUBTOTAL</span>
-              <strong class="summary-subtotal-val">₹<%= subtotal.toLocaleString('en-IN') %></strong>
+              <strong class="summary-subtotal-val">₹<%= totalMrp.toLocaleString('en-IN') %></strong>
             </div>
             <div class="summary-row">
               <span>DISCOUNT</span>
@@ -147,7 +147,11 @@
             </div>
             <div class="summary-row">
               <span>SHIPPING</span>
-              <strong class="summary-shipping-val">FREE</strong>
+              <strong class="<%= shippingFee === 0 ? 'summary-shipping-val' : '' %>"><%= shippingFee === 0 ? 'FREE' : '₹' + shippingFee.toLocaleString('en-IN') %></strong>
+            </div>
+            <div class="summary-row">
+              <span>HANDLING FEE</span>
+              <strong>₹<%= handlingFee.toLocaleString('en-IN') %></strong>
             </div>
 
             <div class="summary-total-row">

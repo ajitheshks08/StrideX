@@ -1,8 +1,13 @@
 import mongoose from 'mongoose';
 import Order from '../models/Order.js';
 import Payment from '../models/Payment.js';
-import User from '../models/User.js';
-import { hydrateOrdersWithProducts, restoreOrderItemsStock } from './orderController.js';
+import { creditWallet } from '../utils/wallet.js';
+import {
+  getOrderPaidTotal,
+  hydrateOrdersWithProducts,
+  releaseCouponUse,
+  restoreOrderItemsStock
+} from './orderController.js';
 import { awardReferrerCreditOnDelivery } from './referralController.js';
 import {
   HTTP_STATUS,
@@ -70,14 +75,14 @@ async function creditStoreCreditForOrder({
   sourceNote,
   allowReturnCredit = false
 }) {
-  if (!allowReturnCredit && !isRefundEligibleOrder(order)) {
-    return 0;
-  }
-
   const userId = order.userId?._id || order.userId;
   if (!userId) throw new Error('MISSING_USER_ID');
 
-  const payable = Number(order.pricing?.payableAmount ?? order.pricing?.subtotal ?? 0);
+  // An unpaid order (COD or pending Razorpay) only gets back the store credit used on it
+  const payable =
+    allowReturnCredit || isRefundEligibleOrder(order)
+      ? getOrderPaidTotal(order)
+      : Number(order.pricing?.storeCreditApplied || 0);
   const alreadyRefunded = Number(order.refundedAmount || 0);
   const remainingRefund = Math.max(0, Math.round((payable - alreadyRefunded) * 100) / 100);
 
@@ -85,13 +90,14 @@ async function creditStoreCreditForOrder({
     return 0;
   }
 
-  const sessionOpt = session ? { session } : {};
-  const updatedUser = await User.findByIdAndUpdate(
+  await creditWallet({
     userId,
-    { $inc: { storeCredit: remainingRefund } },
-    { new: true, ...sessionOpt }
-  );
-  if (!updatedUser) throw new Error('USER_NOT_FOUND');
+    amount: remainingRefund,
+    source: allowReturnCredit ? 'RETURN_REFUND' : 'ORDER_REFUND',
+    note: `${allowReturnCredit ? 'Return refund' : 'Refund'} for order #${order.orderNumber}`,
+    orderId: order._id,
+    session
+  });
 
   order.refundedAmount = alreadyRefunded + remainingRefund;
   order.paymentStatus = PAYMENT_STATUSES.REFUNDED;
@@ -234,6 +240,20 @@ export const updateAdminOrderStatus = async (req, res) => {
           cancelledAt: new Date(),
           cancelledBy: 'admin'
         };
+
+        if (
+          order.paymentMethod === 'RAZORPAY' &&
+          !isRefundEligibleOrder(order) &&
+          order.pricing.couponCode &&
+          !order.pricing.couponReleased
+        ) {
+          await releaseCouponUse({
+            couponCode: order.pricing.couponCode,
+            userId: order.userId,
+            session
+          });
+          order.pricing.couponReleased = true;
+        }
 
         await creditStoreCreditForOrder({
           order,

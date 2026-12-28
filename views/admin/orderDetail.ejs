@@ -203,6 +203,10 @@
               <div class="adm-summary-row adm-summary-savings"><span>Store Credit Credited</span><span>&#8377;<%= refundedAmount.toLocaleString('en-IN') %></span></div>
             <% } %>
             <div class="adm-summary-total"><span>Total</span><span>&#8377;<%= Number(pricing.payableAmount || 0).toLocaleString('en-IN') %></span></div>
+            <% if (Number(pricing.storeCreditApplied || 0) > 0) { %>
+              <div class="adm-summary-row"><span>Store Credit Used</span><span>-&#8377;<%= Number(pricing.storeCreditApplied).toLocaleString('en-IN') %></span></div>
+              <div class="adm-summary-row"><span><%= order.paymentMethod === 'COD' ? 'Pay by Cash' : 'Paid by Razorpay' %></span><span>&#8377;<%= Number(pricing.remainingPayable || 0).toLocaleString('en-IN') %></span></div>
+            <% } %>
           </div>
         </div>
 

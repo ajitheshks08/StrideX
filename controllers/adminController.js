@@ -12,6 +12,7 @@ import {
   EMAIL_TEMPLATES,
   HTTP_STATUS
 } from '../utils/errorConstants.js';
+import { FREE_SHIPPING_THRESHOLD } from '../utils/pricing.js';
 import {
   isValidEmail,
   isStrongPassword,
@@ -140,7 +141,7 @@ export const getSettings = (req, res) => {
   const settings = req.app.locals.storeSettings || {
     storeName: 'STRIDEX',
     supportEmail: 'support@stridex.in',
-    freeShippingMin: 999,
+    freeShippingMin: FREE_SHIPPING_THRESHOLD,
     referralCreditReward: 300,
     referralFriendDiscount: 200,
     maintenanceMode: false
@@ -173,7 +174,7 @@ export const postSettings = (req, res) => {
   req.app.locals.storeSettings = {
     storeName: (storeName || 'STRIDEX').trim(),
     supportEmail: (supportEmail || 'support@stridex.in').trim(),
-    freeShippingMin: Math.max(0, Number(freeShippingMin || 999)),
+    freeShippingMin: Math.max(0, Number(freeShippingMin || FREE_SHIPPING_THRESHOLD)),
     referralCreditReward: Math.max(0, Number(referralCreditReward || 300)),
     referralFriendDiscount: Math.max(0, Number(referralFriendDiscount || 200)),
     maintenanceMode: maintenanceMode === 'on'

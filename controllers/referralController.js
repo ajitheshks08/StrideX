@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import mongoose from 'mongoose';
 import Coupon from '../models/Coupon.js';
 import User from '../models/User.js';
+import { creditWallet } from '../utils/wallet.js';
 
 const REFERRAL_FRIEND_DISCOUNT = 200;
 const REFERRAL_FRIEND_MIN_ORDER = 999;
@@ -169,11 +170,17 @@ export const awardReferrerCreditOnDelivery = async ({ refereeId, session = null 
 
   if (!claimedReferee?.referredBy) return 0;
 
+  await creditWallet({
+    userId: claimedReferee.referredBy,
+    amount: REFERRAL_CREDIT_AMOUNT,
+    source: 'REFERRAL_REWARD',
+    note: 'Referral reward',
+    session
+  });
   await User.findByIdAndUpdate(
     claimedReferee.referredBy,
     {
       $inc: {
-        storeCredit: REFERRAL_CREDIT_AMOUNT,
         referralCount: 1,
         referralRewardsEarned: REFERRAL_CREDIT_AMOUNT
       }

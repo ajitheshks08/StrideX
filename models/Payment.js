@@ -5,7 +5,7 @@ const paymentSchema = new mongoose.Schema(
   {
     orderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', required: true, index: true },
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    method: { type: String, enum: ['COD', 'RAZORPAY'], required: true },
+    method: { type: String, enum: ['COD', 'RAZORPAY', 'WALLET'], required: true },
     amount: { type: Number, required: true, min: 0 },
     currency: { type: String, default: 'INR' },
     status: {
@@ -15,6 +15,7 @@ const paymentSchema = new mongoose.Schema(
     },
     razorpayOrderId: { type: String, default: '', index: true },
     razorpayPaymentId: { type: String, default: '', index: true },
+    razorpayRefundId: { type: String, default: '' },
     failureReason: { type: String, default: '' },
     verifiedAt: { type: Date, default: null }
   },

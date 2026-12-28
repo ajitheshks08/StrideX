@@ -8,10 +8,10 @@ import {
   CART_MESSAGES,
   HTTP_STATUS
 } from '../utils/errorConstants.js';
+import { FREE_SHIPPING_THRESHOLD, getOrderCharges } from '../utils/pricing.js';
 
 const MAX_QTY_PER_ITEM = 5;
 const MIN_QTY_PER_ITEM = 1;
-const DEFAULT_SHIPPING_FEE = 0;
 
 // Helper: Inline backend validation for product, variant & size stock
 const resolveProductVariantSize = async (productId, variantId, size) => {
@@ -171,8 +171,8 @@ export const getCartPage = async (req, res) => {
       .slice(0, 4);
 
     const totalDiscount = Math.max(0, totalMrp - subtotal);
-    const shippingFee = DEFAULT_SHIPPING_FEE;
-    const grandTotal = subtotal + shippingFee;
+    const { shippingCharge: shippingFee, handlingFee } = getOrderCharges(subtotal);
+    const grandTotal = subtotal + shippingFee + handlingFee;
 
     res.render('user/cart', {
       user: req.session.user,
@@ -181,9 +181,12 @@ export const getCartPage = async (req, res) => {
       totalMrp,
       totalDiscount,
       shippingFee,
+      handlingFee,
+      freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
       grandTotal,
       hasStockIssue,
-      recommendedProducts
+      recommendedProducts,
+      error: res.locals.errorMessage
     });
   } catch (error) {
     console.error('Get Cart Error:', error);

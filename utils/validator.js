@@ -1,3 +1,5 @@
+import { PROFILE_ERRORS } from './errorConstants.js';
+
 export const isValidEmail = (email) => {
   if (!email || typeof email !== 'string') return false;
   const trimmed = email.trim();
@@ -41,19 +43,43 @@ export const isValidOtp = (otp) => {
 export const isValidStreet = (street) => {
   if (!street || typeof street !== 'string') return false;
   const trimmed = street.trim();
-  // 5–120 chars, must include at least one letter or number (blocks "-----" or spaces)
-  return /^(?=.*[a-zA-Z0-9])[a-zA-Z0-9\s,./#-]{5,120}$/.test(trimmed);
+  // 5–120 chars, must include at least one letter (blocks "-----", "12345" or spaces)
+  return /^(?=.*[a-zA-Z])[a-zA-Z0-9\s,./#&'():-]{5,120}$/.test(trimmed);
 };
 
 export const isValidPlace = (value) => {
   if (!value || typeof value !== 'string') return false;
   const trimmed = value.trim();
-  // City / State: 2–50 English letters with single spaces
-  return /^[a-zA-Z]{2,}(?:\s[a-zA-Z]+)*$/.test(trimmed) && trimmed.length <= 50;
+  // City / State: 2–50 English letters, allowing names like "Jammu & Kashmir"
+  return /^[a-zA-Z]{2,}(?:[\s.&-]+[a-zA-Z]+)*$/.test(trimmed) && trimmed.length <= 50;
 };
 
 export const isValidPincode = (pincode) => {
   if (!pincode || typeof pincode !== 'string') return false;
   // 6-digit Indian PIN code (starts with 1–9)
   return /^[1-9]\d{5}$/.test(pincode.trim());
+};
+
+// Checks an address form and returns the clean values to save
+export const validateAddress = (input) => {
+  const text = (value) => String(value || '').trim();
+  const address = {
+    fullName: text(input?.fullName),
+    phone: text(input?.phone),
+    street: text(input?.street),
+    city: text(input?.city),
+    state: text(input?.state),
+    pincode: text(input?.pincode)
+  };
+
+  if (!isValidName(address.fullName)) return { error: PROFILE_ERRORS.INVALID_RECIPIENT_NAME };
+  if (!isValidPhone(address.phone)) return { error: PROFILE_ERRORS.INVALID_PHONE_NUMBER };
+  if (!isValidStreet(address.street)) return { error: PROFILE_ERRORS.INVALID_STREET };
+  if (!isValidPlace(address.city)) return { error: PROFILE_ERRORS.INVALID_CITY };
+  if (!isValidPlace(address.state)) return { error: PROFILE_ERRORS.INVALID_STATE };
+  if (!isValidPincode(address.pincode)) return { error: PROFILE_ERRORS.INVALID_PINCODE };
+
+  // Save only the 10 digits, without +91 or 0
+  address.phone = address.phone.replace(/\D/g, '').slice(-10);
+  return { address };
 };

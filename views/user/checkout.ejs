@@ -64,6 +64,14 @@
     .co-item-price { text-align: right; font-size: 12px; font-weight: 800; color: #111827; }
     .co-coupon-box { margin-top: 16px; padding: 14px 16px; border: 1px solid #E5E7EB; border-radius: 12px; background: #FFFFFF; }
     .co-input { width: 100%; height: 42px; padding: 10px 14px; border: 1px solid #D1D5DB; border-radius: 8px; background: #FFFFFF; font-size: 13px; color: #111827; }
+    .co-coupon-applied { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; padding: 10px 12px; border: 1px solid #A7F3D0; border-radius: 8px; background: #ECFDF5; color: #065F46; font-size: 12px; font-weight: 700; }
+    .co-coupon-error { margin: 8px 0 0; color: #B91C1C; font-size: 12px; font-weight: 600; }
+    .co-coupon-list { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; margin-top: 8px; }
+    .co-coupon-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px dashed #D1D5DB; border-radius: 8px; font-size: 12px; color: #374151; }
+    .co-coupon-item.is-applied { border: 1px solid #10B981; background: #ECFDF5; }
+    .co-coupon-item.is-disabled { background: #F9FAFB; color: #6B7280; }
+    .co-coupon-item .co-pill-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .co-saved-note { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: #ECFDF5; color: #065F46; font-size: 12px; font-weight: 700; text-align: center; }
     .co-bill-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; font-size: 12px; color: #374151; }
     .co-bill-row strong { color: #111827; }
     .co-saved-val { color: #059669 !important; font-weight: 800; }
@@ -172,10 +180,10 @@
                           <strong style="font-size:15px;color:#111827;"><%= addr.fullName %></strong>
                           <% if (addr.isDefault) { %><span class="co-default-pill">DEFAULT</span><% } %>
                         </div>
-                        <div style="font-size:13px;color:#374151;margin-top:4px;">
+                        <div class="co-addr-line" style="font-size:13px;color:#374151;margin-top:4px;">
                           <%= addr.street %>, <%= addr.city %>, <%= addr.state %> - <strong><%= addr.pincode %></strong>, India
                         </div>
-                        <div style="font-size:12px;color:#6B7280;margin-top:4px;">📞 <%= addr.phone %></div>
+                        <div class="co-addr-phone" style="font-size:12px;color:#6B7280;margin-top:4px;">📞 <%= addr.phone %></div>
                       </div>
                     </div>
                     <span class="co-pill-btn co-addr-badge"><%= (addr.isDefault || idx === 0) ? 'Selected' : 'Use' %></span>
@@ -222,6 +230,7 @@
               <span class="co-pill-btn" id="creditAppliedBadge" style="display:none;">-₹0</span>
             </label>
 
+            <div id="otherPaymentMethods">
             <div class="co-head" style="margin-top:16px;">
               <h2 class="co-kicker">REMAINING BALANCE PAYMENT METHOD</h2>
             </div>
@@ -243,16 +252,17 @@
               <span class="co-pill-btn co-pay-badge">Selected</span>
             </label>
 
-            <label class="co-pay-card">
+            <label class="co-pay-card" id="codCard">
               <div style="display:flex;gap:14px;align-items:flex-start;">
-                <input type="radio" name="paymentMethod" value="COD" onchange="syncPaymentUI()" />
+                <input type="radio" name="paymentMethod" id="codRadio" value="COD" onchange="syncPaymentUI()" />
                 <div>
                   <strong>Cash on Delivery (COD)</strong>
-                  <div class="co-pay-desc">Pay the full amount or remaining balance in cash upon delivery.</div>
+                  <div class="co-pay-desc" id="codDesc">Pay the full amount or remaining balance in cash upon delivery. No extra COD fee.</div>
                 </div>
               </div>
               <span class="co-pill-btn co-pay-badge" style="display:none;">Selected</span>
             </label>
+            </div>
 
             <div class="co-trust-grid">
               <div class="co-trust-card">✓ 100% Original StrideX Products Guaranteed</div>
@@ -334,8 +344,8 @@
 
           <div id="billDetailsSection" style="display:none;">
             <div class="co-bill-row">
-              <span>Cart Total</span>
-              <strong id="billSubtotal">₹<%= Number(pricing.subtotal || 0).toLocaleString('en-IN') %></strong>
+              <span>Total MRP (<%= items.reduce((sum, i) => sum + i.quantity, 0) %> items)</span>
+              <strong id="billRegularSubtotal">₹<%= Number(pricing.regularSubtotal || 0).toLocaleString('en-IN') %></strong>
             </div>
 
             <div class="co-bill-row">
@@ -343,6 +353,11 @@
               <strong id="billItemSavings" class="co-saved-val">
                 -₹<%= Number(pricing.productSavings || 0).toLocaleString('en-IN') %>
               </strong>
+            </div>
+
+            <div class="co-bill-row">
+              <span>Item Subtotal</span>
+              <strong id="billSubtotal">₹<%= Number(pricing.subtotal || 0).toLocaleString('en-IN') %></strong>
             </div>
 
             <div class="co-bill-row" id="couponDiscountRow" style="<%= Number(pricing.discount || 0) > 0 ? '' : 'display:none;' %>">
@@ -353,7 +368,7 @@
             </div>
 
             <div class="co-bill-row">
-              <span>Delivery Charge <span style="color:#9CA3AF;">(Free ≥ ₹1,999)</span></span>
+              <span>Delivery Charge <span style="color:#9CA3AF;">(Free ≥ ₹<%= Number(pricing.freeShippingThreshold).toLocaleString('en-IN') %>)</span></span>
               <span id="billShipping" class="<%= Number(pricing.shippingCharge || 0) === 0 ? 'co-free-badge' : '' %>">
                 <%= Number(pricing.shippingCharge || 0) === 0 ? 'FREE' : '₹' + Number(pricing.shippingCharge).toLocaleString('en-IN') %>
               </span>
@@ -361,7 +376,7 @@
 
             <div class="co-bill-row">
               <span>Handling Fee</span>
-              <strong id="billHandling">₹<%= Number(pricing.handlingFee ?? 29).toLocaleString('en-IN') %></strong>
+              <strong id="billHandling">₹<%= Number(pricing.handlingFee || 0).toLocaleString('en-IN') %></strong>
             </div>
 
             <div class="co-bill-row" id="storeCreditRow" style="display:none;">
@@ -380,13 +395,39 @@
                   placeholder="Enter coupon code"
                   value="<%= pricing.couponCode || '' %>"
                 />
-                <button type="button" class="co-black-btn co-black-btn--sm" onclick="applyCoupon()">Apply</button>
+                <button type="button" class="co-black-btn co-black-btn--sm" onclick="applyCoupon(document.getElementById('couponInput').value)">Apply</button>
               </div>
+              <p id="couponError" class="co-coupon-error" role="alert"><%= couponError %></p>
+
+              <div id="couponApplied" class="co-coupon-applied" style="<%= pricing.couponCode ? '' : 'display:none;' %>">
+                <span id="couponAppliedText">✓ <%= pricing.couponCode %> applied — you save ₹<%= Number(pricing.discount || 0).toLocaleString('en-IN') %></span>
+                <button type="button" class="co-pill-btn" onclick="applyCoupon('')">Remove</button>
+              </div>
+
+              <% if (coupons.length > 0) { %>
+                <div class="co-label" style="margin-top:14px;">AVAILABLE COUPONS</div>
+                <div class="co-coupon-list">
+                  <% coupons.forEach(cp => { %>
+                    <div class="co-coupon-item <%= cp.isEligible ? '' : 'is-disabled' %>" data-coupon="<%= cp.code %>">
+                      <div>
+                        <strong><%= cp.code %></strong> •
+                        <%= cp.discountType === 'PERCENT' ? `${cp.discountValue}% OFF` : `Flat ₹${cp.discountValue.toLocaleString('en-IN')} OFF` %>
+                        <%= cp.discountType === 'PERCENT' && cp.maxDiscountAmount > 0 ? `(up to ₹${cp.maxDiscountAmount.toLocaleString('en-IN')})` : '' %>
+                        <div style="margin-top:2px;"><%= cp.isEligible ? `Save ₹${cp.discount.toLocaleString('en-IN')} on this order` : cp.reason %></div>
+                      </div>
+                      <button type="button" class="co-pill-btn" data-code="<%= cp.code %>" onclick="applyCoupon(this.dataset.code)" <%= cp.isEligible ? '' : 'disabled' %>>Apply</button>
+                    </div>
+                  <% }) %>
+                </div>
+              <% } %>
             </div>
 
             <div class="co-bill-total">
               <span id="billTotalLabel">Total Payable</span>
               <span id="billPayable">₹<%= Number(pricing.payableAmount || 0).toLocaleString('en-IN') %></span>
+            </div>
+            <div id="billTotalSaved" class="co-saved-note" style="<%= Number(pricing.totalSaved || 0) > 0 ? '' : 'display:none;' %>">
+              You save ₹<%= Number(pricing.totalSaved || 0).toLocaleString('en-IN') %> on this order
             </div>
           </div>
 
@@ -406,14 +447,15 @@
 
       <form id="newAddressModalForm" onsubmit="saveAddressFromModal(event)">
         <div class="co-modal-grid">
-          <label class="co-label">FULL NAME<input type="text" id="modalFullName" class="co-input" required /></label>
-          <label class="co-label">PHONE NUMBER<input type="tel" id="modalPhone" class="co-input" required /></label>
-          <label class="co-label co-span-2">STREET / HOUSE / AREA<input type="text" id="modalStreet" class="co-input" required /></label>
-          <label class="co-label">CITY<input type="text" id="modalCity" class="co-input" required /></label>
-          <label class="co-label">STATE<input type="text" id="modalState" class="co-input" required /></label>
-          <label class="co-label co-span-2">PIN CODE<input type="text" id="modalPincode" class="co-input" maxlength="6" required /></label>
+          <label class="co-label">FULL NAME<input type="text" id="modalFullName" class="co-input" minlength="2" maxlength="50" required /></label>
+          <label class="co-label">PHONE NUMBER<input type="tel" id="modalPhone" class="co-input" inputmode="tel" maxlength="15" placeholder="10-digit mobile number" required /></label>
+          <label class="co-label co-span-2">STREET / HOUSE / AREA<input type="text" id="modalStreet" class="co-input" minlength="5" maxlength="120" required /></label>
+          <label class="co-label">CITY<input type="text" id="modalCity" class="co-input" minlength="2" maxlength="50" required /></label>
+          <label class="co-label">STATE<input type="text" id="modalState" class="co-input" minlength="2" maxlength="50" required /></label>
+          <label class="co-label co-span-2">PIN CODE<input type="text" id="modalPincode" class="co-input" inputmode="numeric" maxlength="6" pattern="[1-9][0-9]{5}" title="Enter a valid 6-digit PIN code" required /></label>
         </div>
         <label class="co-checkbox"><input type="checkbox" id="modalAddToAddresses" checked /><span>Add this address to addresses</span></label>
+        <p id="addressModalError" class="co-coupon-error" role="alert"></p>
         <button type="submit" id="saveAddressModalBtn" class="co-black-btn" style="margin-top:20px;"><span>SAVE ADDRESS</span><span aria-hidden="true">→</span></button>
       </form>
     </div>
@@ -454,6 +496,8 @@
     let currentPayableAmount = <%= Number(pricing.payableAmount || 0) %>;
     let currentStep = 1;
     let tempAddress = null;
+    let appliedCouponCode = <%- JSON.stringify(pricing.couponCode || '').replace(/</g, '\\u003c') %>;
+    const COD_MAX_AMOUNT = <%= Number(codMaxAmount) %>;
 
     function handleTopBack() {
       if (currentStep > 1) return goToStep(currentStep - 1);
@@ -517,7 +561,6 @@
     }
 
     function onSavedAddressChange() {
-      tempAddress = null;
       document.querySelectorAll('.co-addr-card').forEach((card) => {
         const radio = card.querySelector('input[type="radio"]');
         const active = Boolean(radio && radio.checked);
@@ -545,16 +588,21 @@
     function appendSavedAddressCard(addr, selectIt = true) {
       const list = document.getElementById('savedAddressList');
       list.querySelector('p')?.remove();
+      list.querySelector(`input[value="${addr._id}"]`)?.closest('.co-addr-card').remove();
       if (selectIt) list.querySelectorAll('input[name="savedAddressChoice"]').forEach((r) => { r.checked = false; });
       const label = document.createElement('label');
       label.className = `co-addr-card ${selectIt ? 'is-selected' : ''}`;
+      const pillText = addr._id === 'temp' ? 'THIS ORDER ONLY' : addr.isDefault ? 'DEFAULT' : '';
       label.innerHTML = `
         <div style="display:flex;gap:14px;align-items:flex-start;">
           <input type="radio" name="savedAddressChoice" value="${addr._id}" ${selectIt ? 'checked' : ''} onchange="onSavedAddressChange()" />
           <div>
-            <strong style="font-size:15px;color:#111827;">${escapeHtml(addr.fullName)}</strong>
-            <div style="font-size:13px;color:#374151;margin-top:4px;">${escapeHtml(addr.street)}, ${escapeHtml(addr.city)}, ${escapeHtml(addr.state)} - <strong>${escapeHtml(addr.pincode)}</strong>, India</div>
-            <div style="font-size:12px;color:#6B7280;margin-top:4px;">📞 ${escapeHtml(addr.phone)}</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="font-size:15px;color:#111827;">${escapeHtml(addr.fullName)}</strong>
+              ${pillText ? `<span class="co-default-pill">${pillText}</span>` : ''}
+            </div>
+            <div class="co-addr-line" style="font-size:13px;color:#374151;margin-top:4px;">${escapeHtml(addr.street)}, ${escapeHtml(addr.city)}, ${escapeHtml(addr.state)} - <strong>${escapeHtml(addr.pincode)}</strong>, India</div>
+            <div class="co-addr-phone" style="font-size:12px;color:#6B7280;margin-top:4px;">📞 ${escapeHtml(addr.phone)}</div>
           </div>
         </div>
         <span class="co-pill-btn co-addr-badge">${selectIt ? 'Selected' : 'Use'}</span>
@@ -575,37 +623,38 @@
         pincode: document.getElementById('modalPincode').value.trim()
       };
       const addToAddresses = document.getElementById('modalAddToAddresses').checked;
-      if (!/^\d{6}$/.test(payload.pincode)) return window.showToast('Please enter a valid 6-digit PIN code.', 'error');
-      if (payload.phone.replace(/\D/g, '').length < 10) return window.showToast('Please enter a valid 10-digit phone number.', 'error');
+      const errorEl = document.getElementById('addressModalError');
+      errorEl.textContent = '';
       const btn = document.getElementById('saveAddressModalBtn');
       btn.disabled = true;
       try {
-        if (addToAddresses) {
-          const res = await fetch('/addresses/add', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ ...payload, isDefault: false }) });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || data.success === false) { btn.disabled = false; return window.showToast(data.message || 'Could not save address.', 'error'); }
-          appendSavedAddressCard(data.address || { ...payload, _id: data._id || `tmp-${Date.now()}` }, true);
-          tempAddress = null;
-          window.showToast('Address added to your addresses.', 'success');
-        } else {
-          tempAddress = payload;
-          document.querySelectorAll('input[name="savedAddressChoice"]').forEach((r) => { r.checked = false; });
-          onSavedAddressChange();
-          window.showToast('Using this address for this order.', 'success');
+        // Saved addresses go to the profile, others are only checked and used for this order
+        const res = await fetch(addToAddresses ? '/addresses/add' : '/checkout/check-address', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          errorEl.textContent = data.message || 'Could not save address.';
+          return;
         }
+        if (!addToAddresses) tempAddress = data.address;
+        appendSavedAddressCard(addToAddresses ? data.address : { ...data.address, _id: 'temp' }, true);
+        window.showToast(data.message, 'success');
         document.getElementById('newAddressModalForm').reset();
         document.getElementById('modalAddToAddresses').checked = true;
         closeAddressModal();
       } catch {
-        window.showToast('Network error while saving address.', 'error');
+        errorEl.textContent = 'Network error while saving address.';
       } finally {
         btn.disabled = false;
       }
     }
 
     function getAddressPayload() {
-      if (tempAddress) return { addressMode: 'new', saveToProfile: false, newAddress: tempAddress };
       const selectedId = document.querySelector('input[name="savedAddressChoice"]:checked')?.value;
+      if (selectedId === 'temp') return { addressMode: 'new', saveToProfile: false, newAddress: tempAddress };
       return { addressMode: 'saved', addressId: selectedId || '' };
     }
 
@@ -650,7 +699,31 @@
       if (payableEl) payableEl.textContent = `₹${remaining.toLocaleString('en-IN')}`;
     }
 
+    // When the wallet covers the full bill, only the wallet option is shown
+    function syncWalletOnlyMode() {
+      const walletCoversBill = currentPayableAmount > 0 && currentWalletBalance >= currentPayableAmount;
+      const checkbox = document.getElementById('useStoreCreditCheckbox');
+      if (walletCoversBill) checkbox.checked = true;
+      checkbox.style.display = walletCoversBill ? 'none' : '';
+      document.getElementById('otherPaymentMethods').style.display = walletCoversBill ? 'none' : '';
+    }
+
+    function syncCodLimit() {
+      const isOverLimit = currentPayableAmount > COD_MAX_AMOUNT;
+      const codRadio = document.getElementById('codRadio');
+      codRadio.disabled = isOverLimit;
+      if (isOverLimit && codRadio.checked) {
+        document.querySelector('input[name="paymentMethod"][value="RAZORPAY"]').checked = true;
+      }
+      document.getElementById('codCard').classList.toggle('is-disabled', isOverLimit);
+      document.getElementById('codDesc').textContent = isOverLimit
+        ? `Not available for orders above ₹${COD_MAX_AMOUNT.toLocaleString('en-IN')}.`
+        : 'Pay the full amount or remaining balance in cash upon delivery. No extra COD fee.';
+    }
+
     function syncPaymentUI() {
+      syncWalletOnlyMode();
+      syncCodLimit();
       syncWalletUI();
       document.querySelectorAll('input[name="paymentMethod"]').forEach((radio) => {
         const card = radio.closest('.co-pay-card');
@@ -667,19 +740,12 @@
       const defEl = document.getElementById('confirmAddrDefault');
       const lineEl = document.getElementById('confirmAddrLine');
       const phoneEl = document.getElementById('confirmAddrPhone');
-      if (tempAddress) {
-        nameEl.textContent = tempAddress.fullName; defEl.style.display = 'none';
-        lineEl.textContent = `${tempAddress.street}, ${tempAddress.city}, ${tempAddress.state} - ${tempAddress.pincode}, India`;
-        phoneEl.textContent = `📞 ${tempAddress.phone}`;
-      } else {
-        const card = document.querySelector('.co-addr-card.is-selected');
-        if (card) {
-          nameEl.textContent = card.querySelector('strong')?.textContent || 'Saved Address';
-          defEl.style.display = card.querySelector('.co-default-pill') ? 'inline-flex' : 'none';
-          const divs = card.querySelectorAll('div > div');
-          lineEl.textContent = divs[1]?.textContent.trim() || '';
-          phoneEl.textContent = divs[2]?.textContent.trim() || '';
-        }
+      const card = document.querySelector('.co-addr-card.is-selected');
+      if (card) {
+        nameEl.textContent = card.querySelector('strong').textContent;
+        defEl.style.display = card.querySelector('.co-default-pill')?.textContent === 'DEFAULT' ? 'inline-flex' : 'none';
+        lineEl.textContent = card.querySelector('.co-addr-line').textContent.trim();
+        phoneEl.textContent = card.querySelector('.co-addr-phone').textContent.trim();
       }
 
       const { creditApplied, remaining } = getSplitAmounts();
@@ -699,6 +765,7 @@
 
     function renderBill(p) {
       const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+      document.getElementById('billRegularSubtotal').textContent = fmt(p.regularSubtotal);
       document.getElementById('billSubtotal').textContent = fmt(p.subtotal);
       document.getElementById('billItemSavings').textContent = '-' + fmt(p.productSavings);
       const couponDiscount = Number(p.discount || 0);
@@ -716,22 +783,54 @@
       const shipEl = document.getElementById('billShipping');
       shipEl.textContent = shipCharge === 0 ? 'FREE' : fmt(shipCharge);
       shipEl.className = shipCharge === 0 ? 'co-free-badge' : '';
-      document.getElementById('billHandling').textContent = fmt(p.handlingFee ?? 29);
+      document.getElementById('billHandling').textContent = fmt(p.handlingFee);
+      const savedNote = document.getElementById('billTotalSaved');
+      savedNote.style.display = Number(p.totalSaved || 0) > 0 ? '' : 'none';
+      savedNote.textContent = `You save ${fmt(p.totalSaved)} on this order`;
+      appliedCouponCode = p.couponCode || '';
+      syncCouponUI(couponDiscount);
       currentPayableAmount = Number(p.payableAmount || 0);
       syncPaymentUI();
     }
 
-    async function applyCoupon() {
-      const couponCode = document.getElementById('couponInput').value.trim();
-      if (!couponCode) return window.showToast('Enter a coupon code first.', 'warning');
+    function syncCouponUI(discount) {
+      document.getElementById('couponError').textContent = '';
+      document.getElementById('couponInput').value = appliedCouponCode;
+      document.getElementById('couponApplied').style.display = appliedCouponCode ? '' : 'none';
+      document.getElementById('couponAppliedText').textContent =
+        `✓ ${appliedCouponCode} applied — you save ₹${Number(discount || 0).toLocaleString('en-IN')}`;
+      markAppliedCoupon();
+    }
+
+    function markAppliedCoupon() {
+      document.querySelectorAll('.co-coupon-item').forEach((item) => {
+        const isApplied = item.dataset.coupon === appliedCouponCode;
+        item.classList.toggle('is-applied', isApplied);
+        const btn = item.querySelector('button');
+        btn.textContent = isApplied ? 'Applied' : 'Apply';
+        btn.disabled = isApplied || item.classList.contains('is-disabled');
+      });
+    }
+
+    // An empty code removes the applied coupon
+    async function applyCoupon(code) {
+      const couponCode = String(code || '').trim();
+      const errorEl = document.getElementById('couponError');
+      if (!couponCode && !appliedCouponCode) {
+        errorEl.textContent = 'Enter a coupon code first.';
+        return;
+      }
       try {
         const res = await fetch('/checkout/apply-coupon', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ couponCode }) });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) return window.showToast(data.message || 'Could not apply coupon.', 'error');
+        if (!res.ok || !data.success) {
+          errorEl.textContent = data.message || 'Could not apply coupon.';
+          return;
+        }
         renderBill(data.pricing);
-        window.showToast('Coupon applied — bill updated.', 'success');
+        window.showToast(data.message, 'success');
       } catch {
-        window.showToast('Network error applying coupon.', 'error');
+        errorEl.textContent = 'Network error applying coupon.';
       }
     }
 
@@ -745,7 +844,7 @@
       const addrPayload = getAddressPayload();
       const paymentMethod = getSelectedPaymentMethod();
       const { useCredit, creditApplied } = getSplitAmounts();
-      const couponCode = document.getElementById('couponInput').value.trim();
+      const couponCode = appliedCouponCode;
       const btn = document.getElementById('sidebarActionBtn');
       btn.disabled = true;
       try {
@@ -755,7 +854,11 @@
           body: JSON.stringify({ ...addrPayload, paymentMethod, couponCode, useStoreCredit: useCredit })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) { btn.disabled = false; return window.showToast(data.message || 'Could not place order.', 'error'); }
+        if (!res.ok || !data.success) {
+          if (data.redirectUrl) return (window.location.href = data.redirectUrl);
+          btn.disabled = false;
+          return window.showToast(data.message || 'Could not place order.', 'error');
+        }
 
         if (typeof data.walletBalance === 'number') {
           currentWalletBalance = data.walletBalance;
@@ -843,7 +946,11 @@
     }
 
     syncPaymentUI();
+    markAppliedCoupon();
     updateConfirmationPreview();
+    window.addEventListener('DOMContentLoaded', () => {
+      window.showToast(<%- JSON.stringify(couponError || '') %>, 'error');
+    });
   </script>
 </body>
 </html>

@@ -67,6 +67,7 @@ router.delete('/wishlist/remove/:itemId', isUserLoggedIn, wishlistController.del
 
 // Checkout & Razorpay (Test Mode)
 router.get('/checkout', isUserLoggedIn, orderController.getCheckoutPage);
+router.post('/checkout/check-address', isUserLoggedIn, orderController.checkCheckoutAddress);
 router.post('/checkout/apply-coupon', isUserLoggedIn, orderController.applyCheckoutCoupon);
 router.post('/checkout/place-order', isUserLoggedIn, orderController.placeOrder);
 router.post('/checkout/razorpay/verify', isUserLoggedIn, orderController.verifyRazorpayPayment);

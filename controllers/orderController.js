@@ -7,6 +7,13 @@ import Coupon from '../models/Coupon.js';
 import Order from '../models/Order.js';
 import Payment from '../models/Payment.js';
 import User from '../models/User.js';
+import { creditWallet, debitWallet } from '../utils/wallet.js';
+import { validateAddress } from '../utils/validator.js';
+import {
+  COD_MAX_ORDER_AMOUNT,
+  FREE_SHIPPING_THRESHOLD,
+  getOrderCharges
+} from '../utils/pricing.js';
 import { getRazorpayClient, verifyRazorpaySignature } from '../config/razorpay.js';
 import {
   HTTP_STATUS,
@@ -17,9 +24,6 @@ import {
   RETURN_STATUSES
 } from '../utils/errorConstants.js';
 
-const FREE_SHIPPING_THRESHOLD = 1999;
-const STANDARD_SHIPPING_FEE = 99;
-const HANDLING_FEE = 29;
 const EXPECTED_DELIVERY_DAYS = 7;
 
 const generateOrderNumber = () => {
@@ -58,28 +62,31 @@ const getChargeableAmount = (order) => {
   return Math.max(0, payable - creditApplied);
 };
 
+const roundMoney = (amount) => Math.round(Number(amount || 0) * 100) / 100;
+
+// Store credit used + amount paid (or due) by Razorpay/COD
+export const getOrderPaidTotal = (order) => {
+  if (order.pricing?.remainingPayable == null) {
+    return Number(order.pricing?.payableAmount || 0);
+  }
+  return roundMoney(
+    Number(order.pricing.storeCreditApplied || 0) + Number(order.pricing.remainingPayable)
+  );
+};
+
 const validateCouponForUser = (coupon, userId, subtotal) => {
   const now = new Date();
   if (!coupon || !coupon.isActive) {
     return { error: ORDER_ERRORS.INVALID_COUPON };
   }
   if (coupon.startsAt && new Date(coupon.startsAt) > now) {
-    return { error: 'This coupon is not active yet.' };
+    return { error: ORDER_ERRORS.COUPON_NOT_STARTED };
   }
   if (coupon.expiresAt && new Date(coupon.expiresAt) < now) {
     return { error: ORDER_ERRORS.INVALID_COUPON };
   }
   if (coupon.assignedTo && String(coupon.assignedTo) !== String(userId)) {
-    return { error: 'This coupon is not assigned to your account.' };
-  }
-  if (subtotal < (coupon.minOrderAmount || 0)) {
-    return { error: ORDER_ERRORS.COUPON_MIN_ORDER(coupon.minOrderAmount) };
-  }
-  if (
-    coupon.totalUsageLimit != null &&
-    Number(coupon.usedCount || 0) >= Number(coupon.totalUsageLimit)
-  ) {
-    return { error: 'This coupon has reached its total usage limit.' };
+    return { error: ORDER_ERRORS.COUPON_NOT_ASSIGNED };
   }
 
   const perUserLimit = Math.max(1, Number(coupon.usageLimitPerUser || 1));
@@ -87,10 +94,62 @@ const validateCouponForUser = (coupon, userId, subtotal) => {
     (u) => String(u.userId) === String(userId)
   );
   if (userEntry && Number(userEntry.usedCount || 0) >= perUserLimit) {
-    return { error: 'You have already reached the usage limit for this coupon.' };
+    return { error: ORDER_ERRORS.COUPON_ALREADY_USED };
+  }
+  if (
+    coupon.totalUsageLimit != null &&
+    Number(coupon.usedCount || 0) >= Number(coupon.totalUsageLimit)
+  ) {
+    return { error: ORDER_ERRORS.COUPON_LIMIT_REACHED };
+  }
+  if (subtotal < (coupon.minOrderAmount || 0)) {
+    return { error: ORDER_ERRORS.COUPON_MIN_ORDER(coupon.minOrderAmount) };
   }
 
   return { ok: true };
+};
+
+const getCouponDiscount = (coupon, subtotal) => {
+  let discount =
+    coupon.discountType === 'PERCENT'
+      ? Math.round((subtotal * coupon.discountValue) / 100)
+      : coupon.discountValue;
+
+  if (coupon.maxDiscountAmount != null && coupon.maxDiscountAmount > 0) {
+    discount = Math.min(discount, coupon.maxDiscountAmount);
+  }
+  return Math.min(discount, subtotal);
+};
+
+// Coupons shown at checkout: usable ones first, the rest with the reason
+const getCheckoutCoupons = async (userId, subtotal) => {
+  const now = new Date();
+  const coupons = await Coupon.find({
+    isActive: true,
+    $and: [
+      { $or: [{ startsAt: null }, { startsAt: { $lte: now } }] },
+      { $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] },
+      { $or: [{ isPersonal: false, assignedTo: null }, { assignedTo: userId }] }
+    ]
+  }).lean();
+
+  return coupons
+    .map((coupon) => {
+      const check = validateCouponForUser(coupon, userId, subtotal);
+      return {
+        code: coupon.code,
+        description: coupon.description,
+        discountType: coupon.discountType,
+        discountValue: coupon.discountValue,
+        maxDiscountAmount: coupon.maxDiscountAmount,
+        minOrderAmount: coupon.minOrderAmount,
+        isEligible: !check.error,
+        reason: check.error || '',
+        discount: check.error ? 0 : getCouponDiscount(coupon, subtotal)
+      };
+    })
+    .filter((coupon) => coupon.reason !== ORDER_ERRORS.COUPON_LIMIT_REACHED)
+    .sort((a, b) => Number(b.isEligible) - Number(a.isEligible) || b.discount - a.discount);
 };
 
 const consumeCouponForUser = async ({ couponCode, userId, session }) => {
@@ -163,6 +222,19 @@ const consumeCouponForUser = async ({ couponCode, userId, session }) => {
   return newUserUpdate;
 };
 
+export const releaseCouponUse = async ({ couponCode, userId, session = null }) => {
+  if (!couponCode) return;
+  await Coupon.updateOne(
+    {
+      code: couponCode,
+      usedCount: { $gt: 0 },
+      usedBy: { $elemMatch: { userId, usedCount: { $gt: 0 } } }
+    },
+    { $inc: { usedCount: -1, 'usedBy.$.usedCount': -1 } },
+    session ? { session } : {}
+  );
+};
+
 const isStandaloneTxError = (err) =>
   err?.code === 20 ||
   err?.codeName === 'IllegalOperation' ||
@@ -175,14 +247,28 @@ async function runWithOptionalTransaction(work) {
   try {
     let result;
     await session.withTransaction(async () => {
-      result = await work(session);
+      result = await work(session, []);
     });
     return result;
   } catch (err) {
     if (!isStandaloneTxError(err)) {
       throw err;
     }
-    return work(null);
+
+    // Standalone MongoDB has no rollback, so undo the finished steps ourselves
+    const undoSteps = [];
+    try {
+      return await work(null, undoSteps);
+    } catch (workError) {
+      for (const undo of undoSteps.reverse()) {
+        try {
+          await undo();
+        } catch (undoError) {
+          console.error('Undo Step Error:', undoError);
+        }
+      }
+      throw workError;
+    }
   } finally {
     await session.endSession();
   }
@@ -317,24 +403,15 @@ const resolveCheckoutCartAndPricing = async (userId, couponCode = '', session = 
     const coupon = await withSession(Coupon.findOne({ code: cleanCode }), session);
     const check = validateCouponForUser(coupon, userId, subtotal);
     if (check.error) {
-      return { error: check.error, status: HTTP_STATUS.BAD_REQUEST };
+      return { error: check.error, isCouponError: true, status: HTTP_STATUS.BAD_REQUEST };
     }
 
-    discount =
-      coupon.discountType === 'PERCENT'
-        ? Math.round((subtotal * coupon.discountValue) / 100)
-        : coupon.discountValue;
-
-    if (coupon.maxDiscountAmount != null && coupon.maxDiscountAmount > 0) {
-      discount = Math.min(discount, coupon.maxDiscountAmount);
-    }
-    discount = Math.min(discount, subtotal);
+    discount = getCouponDiscount(coupon, subtotal);
     appliedCouponCode = coupon.code;
   }
 
   const discountedSubtotal = Math.max(0, subtotal - discount);
-  const shippingCharge = discountedSubtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
-  const handlingFee = discountedSubtotal > 0 ? HANDLING_FEE : 0;
+  const { shippingCharge, handlingFee } = getOrderCharges(subtotal);
   const payableAmount = Math.max(0, discountedSubtotal + shippingCharge + handlingFee);
   const totalSaved = productSavings + discount;
 
@@ -419,21 +496,225 @@ export const restoreOrderItemsStock = async (items, session = null) => {
   }
 };
 
+// Gives back the store credit and coupon held by an unpaid Razorpay order
+const releaseOrderHold = async (order) => {
+  const heldCredit = Number(order.pricing?.storeCreditApplied || 0);
+  if (heldCredit > 0) {
+    const released = await Order.findOneAndUpdate(
+      { _id: order._id, 'pricing.storeCreditApplied': heldCredit },
+      {
+        $set: {
+          'pricing.storeCreditApplied': 0,
+          'pricing.remainingPayable': order.pricing.payableAmount,
+          'pricing.storeCreditReleased': heldCredit
+        }
+      }
+    );
+    if (released) {
+      await creditWallet({
+        userId: order.userId,
+        amount: heldCredit,
+        source: 'ORDER_REFUND',
+        note: `Payment not completed for order #${order.orderNumber}`,
+        orderId: order._id
+      });
+    }
+  }
+
+  if (order.pricing?.couponCode && !order.pricing.couponReleased) {
+    const released = await Order.findOneAndUpdate(
+      { _id: order._id, 'pricing.couponReleased': { $ne: true } },
+      { $set: { 'pricing.couponReleased': true } }
+    );
+    if (released) {
+      await releaseCouponUse({ couponCode: order.pricing.couponCode, userId: order.userId });
+    }
+  }
+};
+
+const markOrderPaymentFailed = async (orderId, reason) => {
+  const order = await Order.findOneAndUpdate(
+    {
+      _id: orderId,
+      paymentMethod: 'RAZORPAY',
+      orderStatus: ORDER_STATUSES.PENDING,
+      paymentStatus: PAYMENT_STATUSES.PENDING
+    },
+    { $set: { paymentStatus: PAYMENT_STATUSES.FAILED, 'razorpay.lastError': reason } },
+    { returnDocument: 'after' }
+  );
+  if (!order) return;
+
+  await Payment.updateMany(
+    { orderId: order._id, method: 'RAZORPAY', status: 'Created' },
+    { $set: { status: 'Failed', failureReason: reason } }
+  );
+  await releaseOrderHold(order);
+};
+
+// Takes the store credit and coupon again when a failed order is retried
+const holdOrderAgain = async (order) => {
+  await runWithOptionalTransaction(async (session, undoSteps) => {
+    const sessionOpt = session ? { session } : {};
+    const { couponCode, couponReleased, payableAmount } = order.pricing;
+    const updates = {};
+
+    if (couponCode && couponReleased) {
+      await consumeCouponForUser({ couponCode, userId: order.userId, session });
+      undoSteps.push(() => releaseCouponUse({ couponCode, userId: order.userId }));
+      updates['pricing.couponReleased'] = false;
+    }
+
+    const releasedCredit = Number(order.pricing.storeCreditReleased || 0);
+    if (releasedCredit > 0) {
+      const userDoc = await withSession(User.findById(order.userId).select('storeCredit'), session);
+      const credit = Math.min(releasedCredit, Number(userDoc?.storeCredit || 0));
+      if (credit > 0) {
+        const walletEntry = {
+          userId: order.userId,
+          amount: credit,
+          source: 'ORDER_PAYMENT',
+          orderId: order._id
+        };
+        await debitWallet({ ...walletEntry, note: `Used for order #${order.orderNumber}`, session });
+        undoSteps.push(() =>
+          creditWallet({
+            ...walletEntry,
+            source: 'ORDER_REFUND',
+            note: `Payment not completed for order #${order.orderNumber}`
+          })
+        );
+      }
+      updates['pricing.storeCreditApplied'] = credit;
+      updates['pricing.remainingPayable'] = roundMoney(payableAmount - credit);
+      updates['pricing.storeCreditReleased'] = 0;
+    }
+
+    if (Object.keys(updates).length > 0) {
+      await Order.updateOne({ _id: order._id }, { $set: updates }, sessionOpt);
+    }
+  });
+};
+
+const findOutOfStockItem = async (items) => {
+  for (const item of items) {
+    const inStock = await Product.exists({
+      _id: item.productId,
+      isDeleted: false,
+      variants: {
+        $elemMatch: {
+          _id: item.variantId,
+          isDeleted: false,
+          sizes: { $elemMatch: { size: item.size, stock: { $gte: item.quantity } } }
+        }
+      }
+    });
+    if (!inStock) return item;
+  }
+  return null;
+};
+
+// Sends a captured payment back when its order cannot be confirmed
+const refundUnconfirmedPayment = async ({ order, paymentDoc, gatewayPayment, reason, cancelOrder }) => {
+  if (cancelOrder) {
+    await releaseOrderHold(order);
+    await Order.updateOne(
+      { _id: order._id, orderStatus: ORDER_STATUSES.PENDING },
+      {
+        $set: {
+          orderStatus: ORDER_STATUSES.CANCELLED,
+          paymentStatus: PAYMENT_STATUSES.REFUND_INITIATED,
+          'razorpay.razorpayPaymentId': gatewayPayment.id,
+          'razorpay.lastError': reason,
+          'items.$[].itemStatus': 'CANCELLED',
+          'items.$[].cancelReason': reason,
+          'items.$[].cancelledAt': new Date(),
+          cancellation: { reason, cancelledAt: new Date(), cancelledBy: null }
+        }
+      }
+    );
+  }
+
+  let refundStatus = PAYMENT_STATUSES.REFUND_INITIATED;
+  let refundId = '';
+  let refundNote = `₹${paymentDoc.amount} refund started to the original payment method`;
+
+  // Razorpay releases an authorized (not captured) payment by itself
+  if (gatewayPayment.status === 'captured') {
+    try {
+      const refund = await getRazorpayClient().payments.refund(gatewayPayment.id, {
+        amount: Math.round(paymentDoc.amount * 100),
+        notes: { orderId: String(order._id), reason }
+      });
+      refundId = refund.id;
+      if (refund.status === 'processed') refundStatus = PAYMENT_STATUSES.REFUNDED;
+    } catch (error) {
+      console.error('Razorpay Refund Error:', error);
+      if (error?.statusCode >= 400 && error.statusCode < 500) {
+        // Razorpay rejected the refund, so return the money as store credit
+        await creditWallet({
+          userId: order.userId,
+          amount: paymentDoc.amount,
+          source: 'ORDER_REFUND',
+          note: `Refund for order #${order.orderNumber}`,
+          orderId: order._id
+        });
+        refundStatus = PAYMENT_STATUSES.REFUNDED;
+        refundNote = `₹${paymentDoc.amount} refunded to store credit`;
+      } else {
+        refundNote = `₹${paymentDoc.amount} refund not confirmed by Razorpay — check payment ${gatewayPayment.id}`;
+      }
+    }
+  }
+
+  await Payment.updateOne(
+    { _id: paymentDoc._id },
+    { $set: { status: refundStatus, razorpayRefundId: refundId, failureReason: reason } }
+  );
+
+  const freshOrder = await Order.findById(order._id).select('orderStatus').lean();
+  await Order.updateOne(
+    { _id: order._id },
+    {
+      $push: {
+        statusHistory: { status: freshOrder.orderStatus, note: `${reason} • ${refundNote}` }
+      },
+      ...(cancelOrder
+        ? {
+            $set: { paymentStatus: refundStatus },
+            $inc: { refundedAmount: Number(order.pricing.payableAmount || 0) }
+          }
+        : {})
+    }
+  );
+};
+
 export const getCheckoutPage = async (req, res) => {
   try {
     const userId = req.session.user.id;
-    const couponCode = req.query.coupon || req.session.checkoutCoupon || '';
+    const couponCode = String(req.query.coupon || req.session.checkoutCoupon || '');
 
-    const [addresses, resolved, userDoc] = await Promise.all([
+    const [addresses, firstResolved, userDoc] = await Promise.all([
       Address.find({ userId }).sort({ isDefault: -1, createdAt: -1 }).lean(),
       resolveCheckoutCartAndPricing(userId, couponCode),
       User.findById(userId).select('name email storeCredit').lean()
     ]);
 
+    // A coupon that no longer works should not block the whole checkout
+    let resolved = firstResolved;
+    let couponError = '';
+    if (resolved.isCouponError) {
+      couponError = resolved.error;
+      resolved = await resolveCheckoutCartAndPricing(userId, '');
+    }
+
     if (resolved.error) {
       req.session.errorMessage = resolved.error;
       return res.redirect('/cart');
     }
+    req.session.checkoutCoupon = resolved.pricing.couponCode;
+
+    const coupons = await getCheckoutCoupons(userId, resolved.pricing.subtotal);
 
     const sessionUser = {
       ...req.session.user,
@@ -446,6 +727,9 @@ export const getCheckoutPage = async (req, res) => {
       addresses,
       items: resolved.orderItems,
       pricing: resolved.pricing,
+      coupons,
+      couponError,
+      codMaxAmount: COD_MAX_ORDER_AMOUNT,
       razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
       error: res.locals.errorMessage,
       message: res.locals.successMessage
@@ -457,10 +741,24 @@ export const getCheckoutPage = async (req, res) => {
   }
 };
 
+// Checks an address that is used for this order only
+export const checkCheckoutAddress = (req, res) => {
+  const { error, address } = validateAddress(req.body);
+  if (error) {
+    return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: error });
+  }
+  return res.status(HTTP_STATUS.OK).json({
+    success: true,
+    message: ORDER_MESSAGES.ADDRESS_FOR_ORDER,
+    address
+  });
+};
+
 export const applyCheckoutCoupon = async (req, res) => {
   try {
     const userId = req.session.user.id;
-    const code = (req.body.couponCode || '').trim().toUpperCase();
+    // An empty code removes the applied coupon
+    const code = String(req.body.couponCode || '').trim().toUpperCase();
 
     const resolved = await resolveCheckoutCartAndPricing(userId, code);
     if (resolved.error) {
@@ -473,6 +771,9 @@ export const applyCheckoutCoupon = async (req, res) => {
     req.session.checkoutCoupon = resolved.pricing.couponCode;
     return res.status(HTTP_STATUS.OK).json({
       success: true,
+      message: resolved.pricing.couponCode
+        ? ORDER_MESSAGES.COUPON_APPLIED(resolved.pricing.couponCode)
+        : ORDER_MESSAGES.COUPON_REMOVED,
       pricing: resolved.pricing
     });
   } catch (error) {
@@ -504,46 +805,24 @@ export const placeOrder = async (req, res) => {
     let shippingAddress = null;
 
     if (addressMode === 'new') {
-      const a = newAddress || {};
-      const cleanPhone = String(a.phone || '').replace(/\D/g, '');
-      const cleanPin = String(a.pincode || '').trim();
-      if (
-        !String(a.fullName || '').trim() ||
-        !String(a.street || '').trim() ||
-        !String(a.city || '').trim() ||
-        !String(a.state || '').trim() ||
-        !/^\d{6}$/.test(cleanPin) ||
-        cleanPhone.length < 10
-      ) {
-        return res.status(HTTP_STATUS.BAD_REQUEST).json({
-          success: false,
-          message: ORDER_ERRORS.INVALID_ADDRESS
-        });
+      const { error, address } = validateAddress(newAddress);
+      if (error) {
+        return res.status(HTTP_STATUS.BAD_REQUEST).json({ success: false, message: error });
       }
 
       let savedDoc = null;
       if (saveToProfile) {
         const existingCount = await Address.countDocuments({ userId });
         savedDoc = await Address.create({
+          ...address,
           userId,
-          fullName: String(a.fullName).trim(),
-          phone: String(a.phone).trim(),
-          street: String(a.street).trim(),
-          city: String(a.city).trim(),
-          state: String(a.state).trim(),
-          pincode: cleanPin,
           isDefault: existingCount === 0
         });
       }
 
       shippingAddress = {
         addressId: savedDoc?._id || null,
-        fullName: String(a.fullName).trim(),
-        phone: String(a.phone).trim(),
-        street: String(a.street).trim(),
-        city: String(a.city).trim(),
-        state: String(a.state).trim(),
-        pincode: cleanPin
+        ...address
       };
     } else {
       if (!addressId || !mongoose.Types.ObjectId.isValid(addressId)) {
@@ -577,11 +856,13 @@ export const placeOrder = async (req, res) => {
     let remainingPayable = 0;
     let effectivePaymentMethod = method;
 
-    const createdOrder = await runWithOptionalTransaction(async (session) => {
+    const createdOrder = await runWithOptionalTransaction(async (session, undoSteps) => {
       const sessionOpt = session ? { session } : {};
+      const orderObjectId = new mongoose.Types.ObjectId();
+      const orderNumber = generateOrderNumber();
       const resolved = await resolveCheckoutCartAndPricing(
         userId,
-        couponCode || req.session.checkoutCoupon || '',
+        String(couponCode ?? req.session.checkoutCoupon ?? ''),
         session
       );
 
@@ -595,6 +876,9 @@ export const placeOrder = async (req, res) => {
           userId,
           session
         });
+        undoSteps.push(() =>
+          releaseCouponUse({ couponCode: resolved.pricing.couponCode, userId })
+        );
       }
 
       const totalPayable = Number(resolved.pricing.payableAmount || 0);
@@ -606,31 +890,47 @@ export const placeOrder = async (req, res) => {
       );
       const availableCredit = Math.max(0, Number(userDoc?.storeCredit || 0));
 
-      if (wantsStoreCredit && availableCredit > 0) {
+      if (method === 'WALLET' && availableCredit < totalPayable) {
+        throw new Error(`VALIDATION:${ORDER_ERRORS.WALLET_INSUFFICIENT}`);
+      }
+
+      const isPaidByWallet = wantsStoreCredit && availableCredit >= totalPayable;
+      if (method === 'COD' && !isPaidByWallet && totalPayable > COD_MAX_ORDER_AMOUNT) {
+        throw new Error(`VALIDATION:${ORDER_ERRORS.COD_LIMIT_EXCEEDED(COD_MAX_ORDER_AMOUNT)}`);
+      }
+
+      if ((wantsStoreCredit || method === 'WALLET') && availableCredit > 0) {
         storeCreditUsed = Math.min(availableCredit, totalPayable);
-        const walletUpdated = await User.findOneAndUpdate(
-          { _id: userId, storeCredit: { $gte: storeCreditUsed } },
-          { $inc: { storeCredit: -storeCreditUsed } },
-          { returnDocument: 'after', ...sessionOpt }
+        updatedWalletBalance = await debitWallet({
+          userId,
+          amount: storeCreditUsed,
+          source: 'ORDER_PAYMENT',
+          note: `Used for order #${orderNumber}`,
+          orderId: orderObjectId,
+          session
+        });
+        undoSteps.push(() =>
+          creditWallet({
+            userId,
+            amount: storeCreditUsed,
+            source: 'ORDER_REFUND',
+            note: `Order #${orderNumber} was not placed`,
+            orderId: orderObjectId
+          })
         );
-        if (!walletUpdated) {
-          throw new Error('VALIDATION:Store credit balance changed. Please retry.');
-        }
-        updatedWalletBalance = Number(walletUpdated.storeCredit || 0);
       }
 
       remainingPayable = Math.max(0, Math.round((totalPayable - storeCreditUsed) * 100) / 100);
 
       if (remainingPayable === 0 && storeCreditUsed > 0) {
         effectivePaymentMethod = 'WALLET';
-      } else if (method === 'WALLET') {
-        throw new Error('VALIDATION:Select Razorpay or COD for the remaining balance.');
       }
 
       const isImmediateReserve =
         effectivePaymentMethod === 'COD' || effectivePaymentMethod === 'WALLET';
 
       if (isImmediateReserve) {
+        undoSteps.push(() => restoreOrderItemsStock(items));
         await deductOrderItemsStock(items, session);
       }
 
@@ -653,7 +953,8 @@ export const placeOrder = async (req, res) => {
       const [orderDoc] = await Order.create(
         [
           {
-            orderNumber: generateOrderNumber(),
+            _id: orderObjectId,
+            orderNumber,
             userId,
             items,
             shippingAddress,
@@ -680,20 +981,34 @@ export const placeOrder = async (req, res) => {
         ],
         sessionOpt
       );
+      undoSteps.push(() => Order.deleteOne({ _id: orderObjectId }));
 
-      await Payment.create(
-        [
-          {
-            orderId: orderDoc._id,
-            userId,
-            method: effectivePaymentMethod,
-            amount: remainingPayable,
-            currency: 'INR',
-            status: remainingPayable === 0 ? PAYMENT_STATUSES.PAID : 'Created'
-          }
-        ],
-        sessionOpt
-      );
+      const paymentDocs = [];
+      if (storeCreditUsed > 0) {
+        paymentDocs.push({
+          orderId: orderDoc._id,
+          userId,
+          method: 'WALLET',
+          amount: storeCreditUsed,
+          currency: 'INR',
+          status: 'Paid',
+          verifiedAt: new Date()
+        });
+      }
+      if (remainingPayable > 0) {
+        paymentDocs.push({
+          orderId: orderDoc._id,
+          userId,
+          method: effectivePaymentMethod,
+          amount: remainingPayable,
+          currency: 'INR',
+          status: 'Created'
+        });
+      }
+      if (paymentDocs.length > 0) {
+        undoSteps.push(() => Payment.deleteMany({ orderId: orderObjectId }));
+        await Payment.create(paymentDocs, { ...sessionOpt, ordered: true });
+      }
 
       if (isImmediateReserve) {
         await Cart.updateOne({ userId }, { $set: { items: [] } }, sessionOpt);
@@ -717,21 +1032,32 @@ export const placeOrder = async (req, res) => {
         remainingPayable,
         walletBalance: updatedWalletBalance,
         redirectUrl: `/checkout/success/${createdOrder._id}`,
-        message: ORDER_MESSAGES.COD_PLACED
+        message: effectivePaymentMethod === 'WALLET' ? ORDER_MESSAGES.WALLET_PAID : ORDER_MESSAGES.COD_PLACED
       });
     }
 
-    const razorpay = getRazorpayClient();
-    const rzpOrder = await razorpay.orders.create({
-      amount: Math.round(remainingPayable * 100),
-      currency: 'INR',
-      receipt: createdOrder.orderNumber,
-      notes: {
-        orderId: createdOrder._id.toString(),
-        userId,
-        storeCreditUsed: String(storeCreditUsed)
-      }
-    });
+    let rzpOrder;
+    try {
+      rzpOrder = await getRazorpayClient().orders.create({
+        amount: Math.round(remainingPayable * 100),
+        currency: 'INR',
+        receipt: createdOrder.orderNumber,
+        notes: {
+          orderId: createdOrder._id.toString(),
+          userId,
+          storeCreditUsed: String(storeCreditUsed)
+        }
+      });
+    } catch (error) {
+      console.error('Create Razorpay Order Error:', error);
+      await markOrderPaymentFailed(createdOrder._id, ORDER_ERRORS.PAYMENT_START_FAILED);
+      await syncSessionStoreCredit(req);
+      return res.status(HTTP_STATUS.SERVER_ERROR).json({
+        success: false,
+        redirectUrl: `/checkout/failed/${createdOrder._id}`,
+        message: ORDER_ERRORS.PAYMENT_START_FAILED
+      });
+    }
 
     await Promise.all([
       Order.updateOne(
@@ -764,6 +1090,12 @@ export const placeOrder = async (req, res) => {
     });
   } catch (error) {
     const msg = String(error?.message || '');
+    if (msg === 'INSUFFICIENT_WALLET') {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({
+        success: false,
+        message: ORDER_ERRORS.WALLET_BALANCE_CHANGED
+      });
+    }
     if (msg.startsWith('VALIDATION:')) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json({
         success: false,
@@ -788,14 +1120,14 @@ export const placeOrder = async (req, res) => {
 export const verifyRazorpayPayment = async (req, res) => {
   try {
     const userId = req.session.user.id;
-    const {
-      orderId,
-      razorpay_order_id: razorpayOrderId,
-      razorpay_payment_id: razorpayPaymentId,
-      razorpay_signature: razorpaySignature
-    } = req.body;
+    const orderId = String(req.body.orderId || '');
+    const razorpayOrderId = String(req.body.razorpay_order_id || '');
+    const razorpayPaymentId = String(req.body.razorpay_payment_id || '');
+    const razorpaySignature = String(req.body.razorpay_signature || '');
 
-    const order = await Order.findOne({ _id: orderId, userId });
+    const order = mongoose.Types.ObjectId.isValid(orderId)
+      ? await Order.findOne({ _id: orderId, userId })
+      : null;
     if (!order) {
       return res.status(HTTP_STATUS.NOT_FOUND).json({
         success: false,
@@ -803,71 +1135,127 @@ export const verifyRazorpayPayment = async (req, res) => {
       });
     }
 
-    if (
-      order.paymentStatus === PAYMENT_STATUSES.PAID &&
-      order.razorpay?.razorpayPaymentId === razorpayPaymentId
-    ) {
-      return res.status(HTTP_STATUS.OK).json({
+    const sendVerified = () =>
+      res.status(HTTP_STATUS.OK).json({
         success: true,
         orderNumber: order.orderNumber,
         redirectUrl: `/checkout/success/${order._id}`,
         message: ORDER_MESSAGES.RAZORPAY_VERIFIED
       });
+
+    if (
+      order.paymentStatus === PAYMENT_STATUSES.PAID &&
+      order.razorpay?.razorpayPaymentId === razorpayPaymentId
+    ) {
+      return sendVerified();
     }
+
+    const failVerification = async (message, reason = message) => {
+      await markOrderPaymentFailed(order._id, reason);
+      await syncSessionStoreCredit(req);
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({
+        success: false,
+        redirectUrl: `/checkout/failed/${order._id}`,
+        message
+      });
+    };
 
     const validSig = verifyRazorpaySignature({
       razorpayOrderId,
       razorpayPaymentId,
       razorpaySignature
     });
-
     if (!validSig) {
-      await Order.updateOne(
-        { _id: order._id },
-        {
-          $set: {
-            paymentStatus: PAYMENT_STATUSES.FAILED,
-            'razorpay.lastError': ORDER_ERRORS.PAYMENT_SIGNATURE_INVALID
-          }
-        }
-      );
+      return failVerification(ORDER_ERRORS.PAYMENT_SIGNATURE_INVALID);
+    }
+
+    // The Razorpay order must be one we created for this exact order
+    const paymentDoc = await Payment.findOne({
+      orderId: order._id,
+      userId,
+      method: 'RAZORPAY',
+      razorpayOrderId
+    });
+    if (!paymentDoc) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json({
         success: false,
-        redirectUrl: `/checkout/failed/${order._id}`,
-        message: ORDER_ERRORS.PAYMENT_SIGNATURE_INVALID
+        message: ORDER_ERRORS.PAYMENT_ORDER_MISMATCH
       });
     }
 
-    const razorpay = getRazorpayClient();
-    const gatewayPayment = await razorpay.payments.fetch(razorpayPaymentId);
-    const expectedPaise = Math.round(getChargeableAmount(order) * 100);
-
+    const gatewayPayment = await getRazorpayClient().payments.fetch(razorpayPaymentId);
     if (
       !['captured', 'authorized'].includes(gatewayPayment.status) ||
       gatewayPayment.order_id !== razorpayOrderId ||
-      Number(gatewayPayment.amount) !== expectedPaise
+      Number(gatewayPayment.amount) !== Math.round(paymentDoc.amount * 100)
     ) {
-      await Order.updateOne(
-        { _id: order._id },
-        {
-          $set: {
-            paymentStatus: PAYMENT_STATUSES.FAILED,
-            'razorpay.lastError': `Gateway status: ${gatewayPayment.status}`
-          }
-        }
+      return failVerification(
+        ORDER_ERRORS.PAYMENT_VERIFICATION_FAILED,
+        `Gateway status: ${gatewayPayment.status}`
       );
-      return res.status(HTTP_STATUS.BAD_REQUEST).json({
+    }
+
+    // Only one request can process this payment
+    const claimedPayment = await Payment.findOneAndUpdate(
+      { _id: paymentDoc._id, status: { $in: ['Created', 'Authorized', 'Failed'] } },
+      { $set: { status: 'Paid', razorpayPaymentId, failureReason: '', verifiedAt: new Date() } },
+      { returnDocument: 'after' }
+    );
+    if (!claimedPayment) {
+      return res.status(HTTP_STATUS.OK).json({
         success: false,
-        redirectUrl: `/checkout/failed/${order._id}`,
+        redirectUrl: `/orders/${order._id}`,
         message: ORDER_ERRORS.PAYMENT_VERIFICATION_FAILED
       });
     }
 
-    await runWithOptionalTransaction(async (session) => {
-      const sessionOpt = session ? { session } : {};
-      const txOrder = await withSession(Order.findById(order._id), session);
-      if (txOrder && txOrder.paymentStatus !== PAYMENT_STATUSES.PAID) {
+    try {
+      await runWithOptionalTransaction(async (session, undoSteps) => {
+        const sessionOpt = session ? { session } : {};
+        const txOrder = await withSession(Order.findById(order._id), session);
+        if (
+          !txOrder ||
+          txOrder.orderStatus !== ORDER_STATUSES.PENDING ||
+          ![PAYMENT_STATUSES.PENDING, PAYMENT_STATUSES.FAILED].includes(txOrder.paymentStatus)
+        ) {
+          throw new Error('ORDER_CLOSED');
+        }
+
+        // A late payment can arrive after its store credit was given back, so take it again
+        if (txOrder.pricing.remainingPayable != null) {
+          const creditNeeded = roundMoney(txOrder.pricing.payableAmount - claimedPayment.amount);
+          const creditGap = roundMoney(creditNeeded - txOrder.pricing.storeCreditApplied);
+          const walletEntry = { userId, amount: Math.abs(creditGap), orderId: txOrder._id };
+          const takeCredit = (tx) =>
+            debitWallet({
+              ...walletEntry,
+              source: 'ORDER_PAYMENT',
+              note: `Used for order #${txOrder.orderNumber}`,
+              session: tx
+            });
+          const giveCredit = (tx) =>
+            creditWallet({
+              ...walletEntry,
+              source: 'ORDER_REFUND',
+              note: `Unused credit from order #${txOrder.orderNumber}`,
+              session: tx
+            });
+
+          if (creditGap > 0) {
+            await takeCredit(session);
+            undoSteps.push(() => giveCredit(null));
+          } else if (creditGap < 0) {
+            await giveCredit(session);
+            undoSteps.push(() => takeCredit(null));
+          }
+          txOrder.pricing.storeCreditApplied = creditNeeded;
+          txOrder.pricing.remainingPayable = claimedPayment.amount;
+          txOrder.pricing.storeCreditReleased = 0;
+        }
+
+        undoSteps.push(() => restoreOrderItemsStock(txOrder.items));
         await deductOrderItemsStock(txOrder.items, session);
+
         txOrder.paymentStatus = PAYMENT_STATUSES.PAID;
         txOrder.orderStatus = ORDER_STATUSES.CONFIRMED;
         txOrder.razorpay = {
@@ -881,29 +1269,44 @@ export const verifyRazorpayPayment = async (req, res) => {
           note: `Razorpay payment verified (${razorpayPaymentId})`
         });
         await txOrder.save(sessionOpt);
+      });
+    } catch (error) {
+      const msg = String(error?.message || '');
+      const isStockConflict = msg.startsWith('STOCK_CONFLICT:');
 
-        await Payment.findOneAndUpdate(
-          { orderId: txOrder._id, razorpayOrderId },
-          {
-            $set: {
-              status: PAYMENT_STATUSES.PAID,
-              razorpayPaymentId,
-              verifiedAt: new Date()
-            }
-          },
-          sessionOpt
-        );
-
-        await Cart.updateOne({ userId }, { $set: { items: [] } }, sessionOpt);
+      if (!isStockConflict && msg !== 'ORDER_CLOSED' && msg !== 'INSUFFICIENT_WALLET') {
+        // Unexpected error: allow the same payment to be verified again
+        await Payment.updateOne({ _id: claimedPayment._id }, { $set: { status: 'Created' } });
+        throw error;
       }
-    });
 
-    return res.status(HTTP_STATUS.OK).json({
-      success: true,
-      orderNumber: order.orderNumber,
-      redirectUrl: `/checkout/success/${order._id}`,
-      message: ORDER_MESSAGES.RAZORPAY_VERIFIED
-    });
+      const [, pName, sz] = msg.split(':');
+      const latestOrder = await Order.findById(order._id);
+      await refundUnconfirmedPayment({
+        order: latestOrder,
+        paymentDoc: claimedPayment,
+        gatewayPayment,
+        reason: isStockConflict
+          ? ORDER_ERRORS.INSUFFICIENT_STOCK(pName, sz)
+          : ORDER_MESSAGES.PAYMENT_REFUNDED,
+        cancelOrder: msg !== 'ORDER_CLOSED'
+      });
+      await syncSessionStoreCredit(req);
+
+      const message = isStockConflict
+        ? ORDER_MESSAGES.PAID_ITEM_UNAVAILABLE
+        : ORDER_MESSAGES.PAYMENT_REFUNDED;
+      req.session.errorMessage = message;
+      return res.status(HTTP_STATUS.CONFLICT).json({
+        success: false,
+        redirectUrl: `/orders/${order._id}`,
+        message
+      });
+    }
+
+    await Cart.updateOne({ userId }, { $set: { items: [] } });
+    await syncSessionStoreCredit(req);
+    return sendVerified();
   } catch (error) {
     console.error('Verify Razorpay Error:', error);
     return res.status(HTTP_STATUS.SERVER_ERROR).json({
@@ -916,7 +1319,8 @@ export const verifyRazorpayPayment = async (req, res) => {
 export const markRazorpayPaymentFailed = async (req, res) => {
   try {
     const userId = req.session.user.id;
-    const { orderId, razorpayOrderId, reason } = req.body;
+    const { orderId } = req.body;
+    const reason = String(req.body.reason || '').trim().slice(0, 200);
 
     const order = await Order.findOne({ _id: orderId, userId });
     if (!order) {
@@ -926,25 +1330,8 @@ export const markRazorpayPaymentFailed = async (req, res) => {
       });
     }
 
-    if (order.paymentStatus !== PAYMENT_STATUSES.PAID) {
-      const chargeAmount = getChargeableAmount(order);
-      order.paymentStatus = PAYMENT_STATUSES.FAILED;
-      order.razorpay = {
-        ...(order.razorpay || {}),
-        lastError: reason || ORDER_MESSAGES.PAYMENT_FAILED
-      };
-      await order.save();
-
-      await Payment.create({
-        orderId: order._id,
-        userId,
-        method: 'RAZORPAY',
-        amount: chargeAmount,
-        status: PAYMENT_STATUSES.FAILED,
-        razorpayOrderId: razorpayOrderId || order.razorpay?.razorpayOrderId,
-        failureReason: reason || ORDER_MESSAGES.PAYMENT_FAILED
-      });
-    }
+    await markOrderPaymentFailed(order._id, reason || ORDER_MESSAGES.PAYMENT_FAILED);
+    await syncSessionStoreCredit(req);
 
     return res.status(HTTP_STATUS.OK).json({
       success: true,
@@ -982,7 +1369,7 @@ export const getOrderFailedPage = async (req, res) => {
 export const retryRazorpayPayment = async (req, res) => {
   try {
     const userId = req.session.user.id;
-    const order = await Order.findOne({ _id: req.params.orderId, userId });
+    let order = await Order.findOne({ _id: req.params.orderId, userId });
 
     if (!order) {
       return res.status(HTTP_STATUS.NOT_FOUND).json({
@@ -993,8 +1380,8 @@ export const retryRazorpayPayment = async (req, res) => {
 
     if (
       order.paymentMethod !== 'RAZORPAY' ||
-      order.orderStatus === ORDER_STATUSES.CANCELLED ||
-      order.paymentStatus === PAYMENT_STATUSES.PAID
+      order.orderStatus !== ORDER_STATUSES.PENDING ||
+      ![PAYMENT_STATUSES.PENDING, PAYMENT_STATUSES.FAILED].includes(order.paymentStatus)
     ) {
       return res.status(HTTP_STATUS.BAD_REQUEST).json({
         success: false,
@@ -1002,30 +1389,71 @@ export const retryRazorpayPayment = async (req, res) => {
       });
     }
 
+    // Don't take money for an item that is already sold out
+    const soldOutItem = await findOutOfStockItem(order.items);
+    if (soldOutItem) {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({
+        success: false,
+        message: ORDER_ERRORS.INSUFFICIENT_STOCK(soldOutItem.productName, soldOutItem.size)
+      });
+    }
+
+    const reopened = await Order.findOneAndUpdate(
+      {
+        _id: order._id,
+        orderStatus: ORDER_STATUSES.PENDING,
+        paymentStatus: PAYMENT_STATUSES.FAILED
+      },
+      { $set: { paymentStatus: PAYMENT_STATUSES.PENDING } },
+      { returnDocument: 'after' }
+    );
+    if (reopened) {
+      try {
+        await holdOrderAgain(reopened);
+      } catch (error) {
+        await Order.updateOne(
+          { _id: order._id, paymentStatus: PAYMENT_STATUSES.PENDING },
+          { $set: { paymentStatus: PAYMENT_STATUSES.FAILED } }
+        );
+        if (String(error?.message || '').startsWith('VALIDATION:')) {
+          return res.status(HTTP_STATUS.BAD_REQUEST).json({
+            success: false,
+            message: ORDER_ERRORS.RETRY_COUPON_UNAVAILABLE
+          });
+        }
+        throw error;
+      }
+    }
+
+    order = await Order.findById(order._id);
     const chargeAmount = getChargeableAmount(order);
-    const razorpay = getRazorpayClient();
-    const rzpOrder = await razorpay.orders.create({
-      amount: Math.round(chargeAmount * 100),
-      currency: 'INR',
-      receipt: `${order.orderNumber}-R${Date.now().toString().slice(-3)}`,
-      notes: { orderId: order._id.toString(), retry: 'true' }
-    });
 
-    order.razorpay = {
-      ...(order.razorpay || {}),
-      razorpayOrderId: rzpOrder.id
-    };
-    order.paymentStatus = PAYMENT_STATUSES.PENDING;
-    await order.save();
+    let rzpOrder;
+    try {
+      rzpOrder = await getRazorpayClient().orders.create({
+        amount: Math.round(chargeAmount * 100),
+        currency: 'INR',
+        receipt: `${order.orderNumber}-R${Date.now().toString().slice(-3)}`,
+        notes: { orderId: order._id.toString(), retry: 'true' }
+      });
 
-    await Payment.create({
-      orderId: order._id,
-      userId,
-      method: 'RAZORPAY',
-      amount: chargeAmount,
-      status: 'Created',
-      razorpayOrderId: rzpOrder.id
-    });
+      await Payment.create({
+        orderId: order._id,
+        userId,
+        method: 'RAZORPAY',
+        amount: chargeAmount,
+        status: 'Created',
+        razorpayOrderId: rzpOrder.id
+      });
+      await Order.updateOne(
+        { _id: order._id },
+        { $set: { 'razorpay.razorpayOrderId': rzpOrder.id } }
+      );
+    } catch (error) {
+      await markOrderPaymentFailed(order._id, ORDER_ERRORS.PAYMENT_START_FAILED);
+      throw error;
+    }
+    await syncSessionStoreCredit(req);
 
     return res.status(HTTP_STATUS.OK).json({
       success: true,
@@ -1045,7 +1473,7 @@ export const retryRazorpayPayment = async (req, res) => {
     console.error('Retry Razorpay Error:', error);
     return res.status(HTTP_STATUS.SERVER_ERROR).json({
       success: false,
-      message: ORDER_ERRORS.PAYMENT_VERIFICATION_FAILED
+      message: ORDER_ERRORS.PAYMENT_START_FAILED
     });
   }
 };
@@ -1124,7 +1552,7 @@ export const cancelUserOrder = async (req, res) => {
     let updatedWalletBalance = null;
     let refundedAmount = 0;
 
-    await runWithOptionalTransaction(async (session) => {
+    await runWithOptionalTransaction(async (session, undoSteps) => {
       const sessionOpt = session ? { session } : {};
       const order = await withSession(
         Order.findOne({ _id: req.params.orderId, userId }),
@@ -1150,13 +1578,20 @@ export const cancelUserOrder = async (req, res) => {
         throw new Error('NOT_CANCELABLE');
       }
 
+      const isPaid =
+        order.paymentStatus === PAYMENT_STATUSES.PAID ||
+        order.paymentStatus === PAYMENT_STATUSES.PARTIALLY_REFUNDED ||
+        order.paymentMethod === 'WALLET';
+      const isUnpaidRazorpay = order.paymentMethod === 'RAZORPAY' && !isPaid;
+      if (itemId && isUnpaidRazorpay) throw new Error('ITEM_CANCEL_UNPAID');
+
       const orderSubtotal = Number(order.pricing?.subtotal || 0);
       const totalCouponDiscount = Number(order.pricing?.discount || 0);
       const alreadyDiscounted = order.items.reduce(
         (sum, i) => sum + Number(i.proratedDiscount || 0),
         0
       );
-      const remainingDiscount = Math.max(0, totalCouponDiscount - alreadyDiscounted);
+      let remainingDiscount = Math.max(0, totalCouponDiscount - alreadyDiscounted);
 
       let activeItemsLeft = order.items.filter(
         (i) => i.itemStatus !== 'CANCELLED' && i.itemStatus !== 'RETURNED'
@@ -1176,6 +1611,7 @@ export const cancelUserOrder = async (req, res) => {
             itemCouponShare = Math.min(itemCouponShare, remainingDiscount, item.lineTotal);
           }
         }
+        remainingDiscount -= itemCouponShare;
 
         const itemRefund = Math.max(0, Number(item.lineTotal || 0) - itemCouponShare);
 
@@ -1189,28 +1625,44 @@ export const cancelUserOrder = async (req, res) => {
         activeItemsLeft -= 1;
       }
 
+      const restoredItems = targets.filter((i) => i.stockDeducted && !i.stockRestored);
       await restoreOrderItemsStock(targets, session);
+      undoSteps.push(() => {
+        restoredItems.forEach((i) => {
+          i.stockDeducted = false;
+        });
+        return deductOrderItemsStock(restoredItems);
+      });
 
       const remainingActive = order.items.filter(
         (i) => i.itemStatus !== 'CANCELLED' && i.itemStatus !== 'RETURNED'
       );
       const isFullCancel = remainingActive.length === 0;
 
-      if (isFullCancel) {
-        const extraFees =
-          Number(order.pricing?.shippingCharge || 0) +
-          Number(order.pricing?.handlingFee || 0);
-        const alreadyRefundedTotal = Number(order.refundedAmount || 0);
-        const maxRefundable = Math.max(
+      const alreadyRefunded = Number(order.refundedAmount || 0);
+      let refundDue = 0;
+      if (isPaid) {
+        const leftToRefund = Math.max(0, roundMoney(getOrderPaidTotal(order) - alreadyRefunded));
+        refundDue = isFullCancel ? leftToRefund : Math.min(batchRefund, leftToRefund);
+      } else {
+        // Nothing collected yet: lower the amount due, then give back any extra store credit
+        const creditHeld = Math.max(
           0,
-          Number(order.pricing?.payableAmount || 0) - alreadyRefundedTotal
+          Number(order.pricing?.storeCreditApplied || 0) - alreadyRefunded
         );
-        batchRefund = Math.min(batchRefund + extraFees, maxRefundable);
+        const amountDue = getChargeableAmount(order);
+        if (isFullCancel) {
+          refundDue = creditHeld;
+          order.pricing.remainingPayable = 0;
+        } else {
+          refundDue = Math.min(creditHeld, Math.max(0, roundMoney(batchRefund - amountDue)));
+          order.pricing.remainingPayable = Math.max(0, roundMoney(amountDue - batchRefund));
+        }
       }
 
       order.orderStatus = isFullCancel
         ? ORDER_STATUSES.CANCELLED
-        : ORDER_STATUSES.PARTIALLY_CANCELLED || 'PARTIALLY_CANCELLED';
+        : ORDER_STATUSES.PARTIALLY_CANCELLED;
 
       order.cancellation = {
         reason,
@@ -1218,24 +1670,34 @@ export const cancelUserOrder = async (req, res) => {
         cancelledBy: 'user'
       };
 
-      const isPaidOnlineOrWallet =
-        order.paymentStatus === PAYMENT_STATUSES.PAID ||
-        order.paymentStatus === 'PARTIALLY_REFUNDED' ||
-        order.paymentMethod === 'WALLET';
+      if (isUnpaidRazorpay && order.pricing.couponCode && !order.pricing.couponReleased) {
+        await releaseCouponUse({ couponCode: order.pricing.couponCode, userId, session });
+        order.pricing.couponReleased = true;
+      }
 
-      if (isPaidOnlineOrWallet && batchRefund > 0) {
-        const userDoc = await User.findByIdAndUpdate(
-          userId,
-          { $inc: { storeCredit: batchRefund } },
-          { returnDocument: 'after', ...sessionOpt }
+      if (refundDue > 0) {
+        const walletEntry = { userId, amount: refundDue, orderId: order._id };
+        updatedWalletBalance = await creditWallet({
+          ...walletEntry,
+          source: 'ORDER_REFUND',
+          note: `Refund for order #${order.orderNumber}`,
+          session
+        });
+        undoSteps.push(() =>
+          debitWallet({
+            ...walletEntry,
+            source: 'ORDER_PAYMENT',
+            note: `Cancellation not completed for order #${order.orderNumber}`
+          })
         );
-        if (userDoc) updatedWalletBalance = Number(userDoc.storeCredit || 0);
 
-        order.refundedAmount = Number(order.refundedAmount || 0) + batchRefund;
-        order.paymentStatus = isFullCancel
-          ? PAYMENT_STATUSES.REFUNDED || 'REFUNDED'
-          : PAYMENT_STATUSES.PARTIALLY_REFUNDED || 'PARTIALLY_REFUNDED';
-        refundedAmount = batchRefund;
+        order.refundedAmount = roundMoney(alreadyRefunded + refundDue);
+        if (isFullCancel) {
+          order.paymentStatus = PAYMENT_STATUSES.REFUNDED;
+        } else if (isPaid) {
+          order.paymentStatus = PAYMENT_STATUSES.PARTIALLY_REFUNDED;
+        }
+        refundedAmount = refundDue;
       }
 
       order.statusHistory.push({
@@ -1260,6 +1722,8 @@ export const cancelUserOrder = async (req, res) => {
   } catch (error) {
     if (error.message === 'NOT_CANCELABLE') {
       req.session.errorMessage = ORDER_ERRORS.CANCEL_NOT_ALLOWED;
+    } else if (error.message === 'ITEM_CANCEL_UNPAID') {
+      req.session.errorMessage = ORDER_ERRORS.ITEM_CANCEL_UNPAID;
     } else if (error.message === 'NOT_FOUND') {
       req.session.errorMessage = ORDER_ERRORS.ORDER_NOT_FOUND;
     } else {
@@ -1346,7 +1810,11 @@ export const downloadOrderInvoice = async (req, res) => {
   const isCod = order.paymentMethod === 'COD';
   const canDownload = isCod
     ? order.orderStatus === ORDER_STATUSES.DELIVERED
-    : [PAYMENT_STATUSES.PAID, 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(order.paymentStatus);
+    : [
+        PAYMENT_STATUSES.PAID,
+        PAYMENT_STATUSES.PARTIALLY_REFUNDED,
+        PAYMENT_STATUSES.REFUNDED
+      ].includes(order.paymentStatus);
 
   if (!canDownload) {
     req.session.errorMessage = isCod

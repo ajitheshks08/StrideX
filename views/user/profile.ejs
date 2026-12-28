@@ -419,7 +419,7 @@
 
                   <div class="address-actions-row">
                     <% if (!addr.isDefault) { %>
-                      <form action="/addresses/default/<%= addr._id %>" method="POST" class="addr-inline-form">
+                      <form action="/addresses/<%= addr._id %>/default?_method=PATCH" method="POST" class="addr-inline-form">
                         <button type="submit" class="btn-mini-pill">Set Default</button>
                       </form>
                     <% } %>
@@ -436,7 +436,7 @@
                       data-pincode="<%= addr.pincode %>"
                     >Edit</button>
 
-                    <form action="/addresses/delete/<%= addr._id %>" method="POST" class="addr-inline-form" onsubmit="return confirm('Delete this address?');">
+                    <form action="/addresses/<%= addr._id %>?_method=DELETE" method="POST" class="addr-inline-form" onsubmit="return confirm('Delete this address?');">
                       <button type="submit" class="btn-mini-pill btn-mini-danger">Delete</button>
                     </form>
                   </div>
@@ -462,6 +462,30 @@
             <a href="/shop" class="wallet-use-cta">Use at Checkout →</a>
           </div>
           <p class="wallet-helper-note">Store credits from cancelled orders, returns, or referral bonuses are automatically available at checkout.</p>
+
+          <% const walletHistory = typeof walletTransactions !== 'undefined' && Array.isArray(walletTransactions) ? walletTransactions : []; %>
+          <h2 class="wallet-history-title">Wallet Transactions</h2>
+          <% if (walletHistory.length === 0) { %>
+            <p class="wallet-helper-note">No wallet transactions yet.</p>
+          <% } else { %>
+            <div class="wallet-history-list">
+              <% walletHistory.forEach(txn => { %>
+                <div class="wallet-history-row">
+                  <div>
+                    <strong><%= txn.note || (txn.type === 'CREDIT' ? 'Credit added' : 'Credit used') %></strong>
+                    <div class="wallet-history-meta">
+                      <%= new Date(txn.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) %>
+                      <% if (txn.orderId) { %>&bull; <a href="/orders/<%= txn.orderId %>">View order</a><% } %>
+                    </div>
+                  </div>
+                  <div class="wallet-history-amount">
+                    <strong class="<%= txn.type === 'CREDIT' ? 'is-credit' : 'is-debit' %>"><%= txn.type === 'CREDIT' ? '+' : '-' %>&#8377;<%= Number(txn.amount).toLocaleString('en-IN') %></strong>
+                    <div class="wallet-history-meta">Balance &#8377;<%= Number(txn.balanceAfter).toLocaleString('en-IN') %></div>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
         </div>
 
         <!-- TAB 6: COUPONS & OFFERS -->

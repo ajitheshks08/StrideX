@@ -76,7 +76,9 @@ export const createAdminCoupon = async (req, res) => {
     const discountType = req.body.discountType === 'FLAT' ? 'FLAT' : 'PERCENT';
     const discountValue = Number(req.body.discountValue || 0);
     const minOrderAmount = Math.max(0, Number(req.body.minOrderAmount || 0));
+    // Max discount only makes sense for percentage coupons
     const maxDiscountAmount =
+      discountType === 'PERCENT' &&
       req.body.maxDiscountAmount !== '' && req.body.maxDiscountAmount != null
         ? Math.max(0, Number(req.body.maxDiscountAmount))
         : null;
@@ -90,6 +92,11 @@ export const createAdminCoupon = async (req, res) => {
 
     if (!code || discountValue <= 0) {
       req.session.errorMessage = 'Enter a valid coupon code and discount value.';
+      return res.redirect('/admin/coupons/new');
+    }
+
+    if (discountType === 'PERCENT' && discountValue > 100) {
+      req.session.errorMessage = 'Percentage discount cannot be more than 100%.';
       return res.redirect('/admin/coupons/new');
     }
 
