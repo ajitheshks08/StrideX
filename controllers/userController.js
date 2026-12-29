@@ -3,6 +3,7 @@ import User from '../models/User.js';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import sendEmail from '../utils/mailer.js';
+import { getStoreRating } from '../utils/reviewHelper.js';
 import { attachReferralOnSignup, ensureUserReferralCode } from './referralController.js';
 import {
   AUTH_ERRORS,
@@ -24,9 +25,10 @@ const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString()
 
 export const getHome = async (req, res) => {
   try {
-    const [rawProducts, activeCategories] = await Promise.all([
+    const [rawProducts, activeCategories, storeRating] = await Promise.all([
       Product.find({ isDeleted: false, isListed: true }).sort({ createdAt: -1 }),
-      Category.find({ isDeleted: false, isListed: true })
+      Category.find({ isDeleted: false, isListed: true }),
+      getStoreRating()
     ]);
 
     const activeCatSet = new Set(
@@ -86,14 +88,16 @@ export const getHome = async (req, res) => {
     res.render('user/home', {
       user: req.session.user || null,
       featuredProducts,
-      latestProducts
+      latestProducts,
+      storeRating
     });
   } catch (error) {
     console.error('Get Home Error:', error);
     res.render('user/home', {
       user: req.session.user || null,
       featuredProducts: [],
-      latestProducts: []
+      latestProducts: [],
+      storeRating: { average: 0, count: 0 }
     });
   }
 };

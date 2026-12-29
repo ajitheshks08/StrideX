@@ -29,6 +29,15 @@ export const getRatingMap = async (filter = {}) => {
   );
 };
 
+// Average and number of all visible reviews in the store
+export const getStoreRating = async () => {
+  const [row] = await Review.aggregate([
+    { $match: { isHidden: false } },
+    { $group: { _id: null, average: { $avg: '$rating' }, count: { $sum: 1 } } }
+  ]);
+  return row ? { average: roundRating(row.average), count: row.count } : EMPTY_RATING;
+};
+
 export const getProductRating = (ratingMap, productId) =>
   ratingMap.get(String(productId)) || EMPTY_RATING;
 

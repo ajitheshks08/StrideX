@@ -101,14 +101,16 @@
             <span class="stat-big-yellow">30% OFF</span>
             <span style="font-size: 12px; color: #D1D5DB; max-width: 95px; line-height: 15px;">On your first order today</span>
           </div>
-          <div style="width: 1px; height: 32px; background: rgba(255,255,255,0.2);"></div>
-          <div>
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <strong style="font-family: 'Montserrat', sans-serif; color: #FFF; font-size: 14px;">4.8</strong>
-              <span style="color: #FFCC00; font-size: 12px;">★★★★★</span>
+          <% if (storeRating.count > 0) { %>
+            <div style="width: 1px; height: 32px; background: rgba(255,255,255,0.2);"></div>
+            <div>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <strong style="font-family: 'Montserrat', sans-serif; color: #FFF; font-size: 14px;"><%= storeRating.average.toFixed(1) %></strong>
+                <span style="color: #FFCC00; font-size: 12px;" aria-hidden="true"><%= '★'.repeat(Math.round(storeRating.average)) %><%= '☆'.repeat(5 - Math.round(storeRating.average)) %></span>
+              </div>
+              <span style="font-size: 11px; color: #9CA3AF;"><%= storeRating.count.toLocaleString('en-IN') %> Review<%= storeRating.count === 1 ? '' : 's' %></span>
             </div>
-            <span style="font-size: 11px; color: #9CA3AF;">30k, Total Review</span>
-          </div>
+          <% } %>
         </div>
 
         <div style="display: flex; gap: 12px;">
