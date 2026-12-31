@@ -484,9 +484,17 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script id="stxEmailjsConfig" type="application/json"><%- JSON.stringify(typeof emailjsConfig !== 'undefined' ? emailjsConfig : {}) %></script>
   <script>
     (() => {
-      const cfg = <%- JSON.stringify(typeof emailjsConfig !== 'undefined' ? emailjsConfig : {}) %>;
+      const cfgEl = document.getElementById('stxEmailjsConfig');
+      let cfg = {};
+      try {
+        cfg = JSON.parse(cfgEl?.textContent || '{}');
+      } catch (e) {
+        cfg = {};
+      }
+
       const openBtn = document.getElementById('stxOpenFaqModal');
       const modal = document.getElementById('stxFaqModal');
       const closeBtn = document.getElementById('stxCloseFaqModal');
