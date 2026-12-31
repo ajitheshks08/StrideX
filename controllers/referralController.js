@@ -32,7 +32,7 @@ export const ensureUserReferralCode = async (user) => {
           ]
         },
         { $set: { referralCode: candidate } },
-        { new: true }
+        { returnDocument: 'after' }
       );
       if (updated?.referralCode) {
         user.referralCode = updated.referralCode;
@@ -98,7 +98,7 @@ export const attachReferralOnSignup = async ({ refereeId, referralCode, session 
   const updatedReferee = await User.findOneAndUpdate(
     { _id: refereeId, referredBy: null },
     { $set: { referredBy: referrer._id } },
-    { new: true, ...(session ? { session } : {}) }
+    { returnDocument: 'after', ...(session ? { session } : {}) }
   );
   if (!updatedReferee) return null;
 
@@ -165,7 +165,7 @@ export const awardReferrerCreditOnDelivery = async ({ refereeId, session = null 
       referralRewardClaimed: false
     },
     { $set: { referralRewardClaimed: true } },
-    { new: true, ...sessionOpt }
+    { returnDocument: 'after', ...sessionOpt }
   );
 
   if (!claimedReferee?.referredBy) return 0;

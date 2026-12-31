@@ -4,609 +4,683 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StrideX Admin | Dashboard</title>
-  <link rel="stylesheet" href="/css/style.css" />
-  <link rel="stylesheet" href="/css/admin-dashboard.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/admin-layout.css" />
+  <link rel="stylesheet" href="/css/admin-dashboard.css" />
   <style>
-    :root {
-      --stx-yellow: #FFC700;
-      --stx-yellow-soft: #FFF6CC;
-      --stx-black: #0B0D10;
-      --stx-surface: #FFFFFF;
-      --stx-bg: #F3F4F6;
-      --stx-muted: #5A6270;
-      --stx-border: #E5E7EB;
-    }
+    *, *::before, *::after { box-sizing: border-box; }
 
-    * { box-sizing: border-box; }
-
-    body.stx-dash-body {
-      margin: 0;
-      background: var(--stx-bg);
-      color: var(--stx-black);
-      font-family: 'Space Grotesk', system-ui, sans-serif;
-    }
-
-    .admin-layout {
-      display: grid;
-      grid-template-columns: 260px minmax(0, 1fr);
-      min-height: 100dvh;
-    }
-
-    /* Sidebar Partial Styles */
-    .admin-sidebar {
-      background: #FFFFFF;
-      border-right: 1px solid var(--stx-border);
+    .adm-dash-wrap {
       display: flex;
       flex-direction: column;
+      gap: 18px;
+    }
+
+    /* ONLY header keeps the yellow-and-black border */
+    .adm-yb-banner {
+      background: #141619;
+      color: #ffffff;
+      border: 2.5px solid #ffc700;
+      border-radius: 16px;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
       justify-content: space-between;
-      position: sticky;
-      top: 0;
-      height: 100dvh;
-      padding: 20px 14px 16px;
-      overflow-y: auto;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(20, 22, 25, 0.08);
     }
-
-    .sidebar-top-scroll {
+    .adm-yb-banner__title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      color: #ffc700;
+      line-height: 1.15;
+    }
+    .adm-yb-banner__title span { color: #ffffff; }
+    .adm-yb-banner__sub {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: #e5e7eb;
+    }
+    .adm-yb-actions {
       display: flex;
-      flex-direction: column;
+      align-items: center;
+      gap: 10px;
     }
-
-    .sidebar-brand {
+    .adm-yb-pill {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      text-decoration: none;
-      padding: 4px 10px 18px;
-      color: var(--stx-black);
-    }
-
-    .sidebar-brand-text {
-      font-family: 'Anybody', sans-serif;
-      font-weight: 900;
-      font-size: 22px;
-      letter-spacing: 0.04em;
-    }
-
-    .sidebar-brand-dot {
-      width: 9px;
-      height: 9px;
+      height: 36px;
+      padding: 0 15px;
       border-radius: 999px;
-      background: var(--stx-yellow);
-      display: inline-block;
+      background: #ffc700;
+      color: #141619;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-decoration: none;
+      border: 1.5px solid #141619;
+      white-space: nowrap;
+    }
+    .adm-bell-btn {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      background: #1f2328;
+      color: #ffc700;
+      border: 1.5px solid #ffc700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .adm-bell-btn:hover {
+      background: #ffc700;
+      color: #141619;
+    }
+    .adm-bell-dot {
+      position: absolute;
+      top: 7px;
+      right: 8px;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #ffc700;
+      border: 1.5px solid #141619;
     }
 
-    .sidebar-section-label {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: #6B7280;
-      padding: 14px 12px 6px;
-      text-transform: uppercase;
+    /* All other boxes: black borders */
+    .adm-surface-card {
+      background: #ffffff;
+      border: 1.5px solid #141619;
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
     }
-
-    .sidebar-nav-group {
+    .adm-dash-toolbar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      gap: 16px;
+    }
+    .adm-filter-form {
+      display: flex;
+      align-items: flex-end;
+      flex-wrap: nowrap;
+      gap: 12px;
+      margin: 0;
+      min-width: 0;
+    }
+    .adm-field-group {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
     }
-
-    .sidebar-link {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      text-decoration: none;
-      color: #374151;
-      font-weight: 600;
-      font-size: 14px;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-
-    .sidebar-link:hover {
-      background: #F3F4F6;
-      color: var(--stx-black);
-    }
-
-    .sidebar-link.active {
-      background: var(--stx-black);
-      color: var(--stx-yellow);
-      font-weight: 700;
-    }
-
-    .sidebar-profile-card {
-      margin-top: 16px;
-      padding: 10px 12px;
-      border: 1px solid var(--stx-border);
-      border-radius: 12px;
-      background: #F9FAFB;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .sidebar-profile-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: inherit;
-      min-width: 0;
-    }
-
-    .sidebar-avatar {
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
-      background: var(--stx-yellow);
-      color: var(--stx-black);
-      font-weight: 900;
-      font-size: 14px;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-
-    .sidebar-admin-name {
-      font-size: 13px;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .sidebar-admin-email {
-      font-size: 11px;
-      color: #6B7280;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .sidebar-logout-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      border: 1px solid #D1D5DB;
-      background: #FFFFFF;
-      color: #111827;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .sidebar-logout-btn:hover {
-      background: var(--stx-black);
-      color: var(--stx-yellow);
-      border-color: var(--stx-black);
-    }
-
-    /* Main Content */
-    .admin-main {
-      padding: 26px 32px;
-      min-width: 0;
-    }
-
-    .stx-hero {
-      background: var(--stx-black);
-      color: #FFFFFF;
-      border-radius: 18px;
-      padding: 22px 26px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 22px;
-      border-bottom: 4px solid var(--stx-yellow);
-    }
-
-    .stx-hero h1 {
-      margin: 0;
-      font-family: 'Anybody', sans-serif;
-      font-size: 28px;
-      font-weight: 900;
-    }
-
-    .stx-hero h1 span { color: var(--stx-yellow); }
-
-    .stx-hero p {
-      margin: 4px 0 0;
-      color: #D1D5DB;
-      font-size: 13px;
-    }
-
-    .stx-cta {
-      background: var(--stx-yellow);
-      color: var(--stx-black);
-      text-decoration: none;
-      font-weight: 800;
-      font-size: 13px;
-      padding: 10px 18px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    .stx-kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-      gap: 14px;
-      margin-bottom: 22px;
-    }
-
-    .stx-kpi {
-      background: var(--stx-surface);
-      border: 2px solid var(--stx-black);
-      border-radius: 16px;
-      padding: 18px;
-      box-shadow: 4px 4px 0 var(--stx-black);
-    }
-
-    .stx-kpi.is-yellow { background: var(--stx-yellow); }
-
-    .stx-kpi-label {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--stx-muted);
-    }
-
-    .stx-kpi.is-yellow .stx-kpi-label { color: var(--stx-black); }
-
-    .stx-kpi-val {
-      font-family: 'Anybody', sans-serif;
-      font-size: 28px;
-      font-weight: 900;
-      margin-top: 8px;
-    }
-
-    .stx-card {
-      background: var(--stx-surface);
-      border: 2px solid var(--stx-black);
-      border-radius: 16px;
-      padding: 20px;
-      overflow-x: auto;
-    }
-
-    .stx-card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-
-    .stx-card-head h2 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 800;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 14px;
-    }
-
-    th, td {
-      text-align: left;
-      padding: 12px 10px;
-      border-bottom: 1px solid #E5E7EB;
-      white-space: nowrap;
-    }
-
-    th {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--stx-muted);
-    }
-
-    .stx-badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--stx-black);
-      color: var(--stx-yellow);
+    .adm-field-label {
       font-size: 12px;
       font-weight: 700;
+      color: #141619;
     }
-
-    .stx-notice {
-      background: var(--stx-yellow-soft);
-      border: 2px solid var(--stx-black);
-      border-radius: 12px;
-      padding: 12px 16px;
-      margin-bottom: 16px;
+    .adm-select,
+    .adm-date-input {
+      height: 38px;
+      padding: 0 12px;
+      border: 1.5px solid #141619;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #111827;
+      background: #ffffff;
+    }
+    .adm-dates-inline {
+      display: flex;
+      align-items: flex-end;
+      flex-wrap: nowrap;
+      gap: 10px;
+    }
+    #rangeDates[hidden] { display: none !important; }
+    .adm-export-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 8px;
+      margin-left: auto;
+    }
+    .adm-btn-dark {
+      display: inline-flex;
+      align-items: center;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 10px;
+      background: #141619;
+      color: #ffc700;
+      font-size: 13px;
       font-weight: 700;
+      text-decoration: none;
+      border: 1.5px solid #141619;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .adm-btn-outline {
+      display: inline-flex;
+      align-items: center;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #141619;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1.5px solid #141619;
+      white-space: nowrap;
+    }
+    .adm-btn-outline:hover {
+      background: #141619;
+      color: #ffc700;
+    }
+    .adm-btn-yellow {
+      display: inline-flex;
+      align-items: center;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 10px;
+      background: #ffc700;
+      color: #141619;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+      border: 1.5px solid #141619;
+      white-space: nowrap;
     }
 
-    @media (max-width: 900px) {
-      .admin-layout {
-        grid-template-columns: 1fr;
+    .adm-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .adm-kpi-grid--totals {
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 14px;
+    }
+    .adm-kpi-card {
+      background: #ffffff;
+      border: 1.5px solid #141619;
+      border-radius: 14px;
+      padding: 16px 18px;
+      min-width: 0;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    .adm-kpi-card--featured {
+      background: #ffc700;
+      border-color: #141619;
+    }
+    .adm-kpi-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #4b5563;
+    }
+    .adm-kpi-card--featured .adm-kpi-title { color: #141619; }
+    .adm-kpi-value {
+      margin-top: 8px;
+      font-size: clamp(18px, 1.55vw, 25px);
+      font-weight: 900;
+      color: #141619;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .adm-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .adm-card-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: #141619;
+    }
+    .adm-section-title {
+      margin: 4px 0 0;
+      font-size: 16px;
+      font-weight: 800;
+      background: #141619;
+      color: #ffc700;
+      border: 1.5px solid #141619;
+      border-radius: 12px;
+      padding: 10px 16px;
+    }
+    .adm-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 1280px) {
+      .adm-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .adm-dash-toolbar,
+      .adm-filter-form,
+      .adm-dates-inline,
+      .adm-export-actions {
+        flex-wrap: wrap;
+        margin-left: 0;
       }
-      .admin-sidebar {
-        position: static;
-        height: auto;
-      }
+    }
+    @media (max-width: 960px) {
+      .adm-grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .adm-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .adm-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    .adm-table th {
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #ffc700;
+      background: #141619;
+      border-bottom: 1.5px solid #141619;
+      white-space: nowrap;
+    }
+    .adm-table td {
+      padding: 12px;
+      border-bottom: 1px solid #e5e7eb;
+      color: #111827;
+      vertical-align: middle;
+    }
+    .adm-table tbody tr:last-child td { border-bottom: none; }
+    .adm-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1.5px solid #141619;
+      border-radius: 12px;
+    }
+    .adm-num { text-align: right !important; white-space: nowrap; }
+    .adm-wrap-cell a { color: #141619; font-weight: 700; text-decoration: none; }
+    .adm-wrap-cell a:hover { text-decoration: underline; }
+    .adm-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #141619;
+      color: #ffc700;
+      border: 1px solid #141619;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .adm-note {
+      margin: 12px 0 0;
+      font-size: 12px;
+      color: #4b5563;
+    }
+    .adm-stock--out { color: #b91c1c; font-weight: 700; }
+
+    /* Full-width Chart Box (black border) */
+    .adm-surface-card .sales-chart-shell {
+      width: 100%;
+      height: 360px;
+      background: #141619;
+      border: 1.5px solid #141619;
+      border-radius: 14px;
+      padding: 18px 20px;
+      position: relative;
+    }
+    .adm-surface-card .sales-chart-shell canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
+    .sales-table { margin-top: 14px; }
+    .sales-table summary {
+      font-size: 13px;
+      font-weight: 700;
+      color: #141619;
+      cursor: pointer;
     }
   </style>
 </head>
-<body class="stx-dash-body">
+<body class="admin-dash-body">
   <%
     const safeStats = typeof stats !== 'undefined' && stats ? stats : {};
     const safeOrders = Array.isArray(recentOrders) ? recentOrders : [];
-    const safeAdmin = typeof admin !== 'undefined' && admin ? admin : { name: 'Anu' };
+    const safeAdmin = typeof admin !== 'undefined' && admin ? admin : { name: 'Anu', email: 'admin@stridex.com' };
+    const safeRange = typeof reportRange !== 'undefined' && reportRange ? reportRange : { range: '30d', from: '', to: '' };
+    const safeLabels = typeof rangeLabels !== 'undefined' && rangeLabels ? rangeLabels : { '7d': 'Last 7 days', '30d': 'Last 30 days', '90d': 'Last 90 days', custom: 'Custom' };
+    const safeReport = typeof report !== 'undefined' && report ? report : {
+      summary: { net: 0, orders: 0, units: 0, averageOrder: 0, refunded: 0, couponDiscount: 0 },
+      timeline: [],
+      isDaily: true,
+      products: [],
+      categories: [],
+      statuses: [],
+      payments: []
+    };
+    const safeLowStock = Array.isArray(lowStockItems) ? lowStockItems : [];
+    const lowCount = Number(lowStockCount || 0);
     const formatMoney = (amount) => `₹${Number(amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
   %>
-  <div class="admin-layout">
-    <%- include('../partials/adminSidebar', { activePage: 'dashboard', adminName: safeAdmin.name, adminEmail: safeAdmin.email }) %>
 
-    <main class="admin-main">
-      <div class="stx-hero">
-        <div>
-          <h1>ADMIN <span>DASHBOARD</span></h1>
-          <p>Signed in as <%= safeAdmin.name || 'Anu' %> • Live StrideX overview</p>
-        </div>
-        <a href="/admin/orders" class="stx-cta">Manage Orders →</a>
-      </div>
+  <%- include('../partials/adminSidebar', { activePage: 'dashboard', adminEmail: safeAdmin.email }) %>
 
-      <% if (typeof message !== 'undefined' && message) { %>
-        <div class="stx-notice"><%= message %></div>
-      <% } %>
-      <% if (error) { %>
-        <div class="stx-notice" role="alert"><%= error %></div>
-      <% } %>
-
-      <section class="dash-filter">
-        <form action="/admin/dashboard" method="GET" id="rangeForm" class="dash-filter" style="margin:0;">
-          <label>Sales period
-            <select name="range" id="rangeSelect">
-              <% Object.entries(rangeLabels).forEach(([value, label]) => { %>
-                <option value="<%= value %>" <%= reportRange.range === value ? 'selected' : '' %>><%= label %></option>
-              <% }) %>
-            </select>
-          </label>
-          <div class="dash-dates" id="rangeDates" <%= reportRange.range === 'custom' ? '' : 'hidden' %>>
-            <label>From <input type="date" name="from" value="<%= reportRange.from %>" required /></label>
-            <label>To <input type="date" name="to" value="<%= reportRange.to %>" required /></label>
-            <button type="submit" class="dash-btn dash-btn--dark" style="align-self:flex-end;">Apply</button>
-          </div>
-        </form>
-        <% const reportQuery = `range=${reportRange.range}&from=${reportRange.from}&to=${reportRange.to}`; %>
-        <div class="dash-downloads">
-          <a href="/admin/reports/sales?format=pdf&<%= reportQuery %>" class="dash-btn dash-btn--dark">Download PDF report</a>
-          <a href="/admin/reports/sales?format=orders&<%= reportQuery %>" class="dash-btn">Orders CSV</a>
-          <a href="/admin/reports/sales?format=products&<%= reportQuery %>" class="dash-btn">Products CSV</a>
-        </div>
-      </section>
-
-      <section class="stx-kpi-grid">
-        <div class="stx-kpi is-yellow">
-          <div class="stx-kpi-label">Net Sales</div>
-          <div class="stx-kpi-val"><%= formatMoney(report.summary.net) %></div>
-        </div>
-        <div class="stx-kpi">
-          <div class="stx-kpi-label">Paid Orders</div>
-          <div class="stx-kpi-val"><%= report.summary.orders %></div>
-        </div>
-        <div class="stx-kpi">
-          <div class="stx-kpi-label">Units Sold</div>
-          <div class="stx-kpi-val"><%= report.summary.units %></div>
-        </div>
-        <div class="stx-kpi">
-          <div class="stx-kpi-label">Average Order</div>
-          <div class="stx-kpi-val"><%= formatMoney(report.summary.averageOrder) %></div>
-        </div>
-        <div class="stx-kpi">
-          <div class="stx-kpi-label">Refunds</div>
-          <div class="stx-kpi-val"><%= formatMoney(report.summary.refunded) %></div>
-        </div>
-        <div class="stx-kpi">
-          <div class="stx-kpi-label">Coupon Discounts</div>
-          <div class="stx-kpi-val"><%= formatMoney(report.summary.couponDiscount) %></div>
-        </div>
-      </section>
-
-      <%
-        const topValue = Math.max(...report.timeline.map((t) => t.net), 0);
-        const step = 10 ** Math.max(1, Math.floor(Math.log10(topValue || 1)));
-        const axisMax = [1, 2, 4, 6, 8, 10].map((n) => n * step).find((n) => n >= topValue) || step;
-        const lastIdx = report.timeline.length - 1;
-        const labelIdx = [...new Set([0, Math.round(lastIdx / 2), lastIdx])];
-      %>
-      <section class="stx-card">
-        <div class="stx-card-head">
-          <h2>Net Sales by <%= report.isDaily ? 'Day' : 'Month' %></h2>
-        </div>
-        <% if (topValue === 0) { %>
-          <p class="dash-note">No sales in this period.</p>
-        <% } else { %>
-          <div class="sales-chart" aria-hidden="true">
-            <div class="sales-chart__axis">
-              <span><%= formatMoney(axisMax) %></span>
-              <span><%= formatMoney(axisMax / 2) %></span>
-              <span>₹0</span>
-            </div>
-            <div class="sales-chart__plot" id="salesPlot">
-              <% report.timeline.forEach((point) => { %>
-                <div class="sales-chart__slot" data-label="<%= point.label %>" data-net="<%= formatMoney(point.net) %>" data-orders="<%= point.orders %>">
-                  <div class="sales-chart__bar" style="height: <%= (point.net / axisMax) * 100 %>%;"></div>
-                </div>
-              <% }) %>
-              <div class="sales-chart__tip" id="salesTip" hidden></div>
-            </div>
-            <div class="sales-chart__labels">
-              <% labelIdx.forEach((i) => { %><span><%= report.timeline[i].label %></span><% }) %>
-            </div>
-          </div>
-          <details class="sales-table">
-            <summary>Show as table</summary>
-            <table>
-              <thead><tr><th>Date</th><th class="dash-num">Orders</th><th class="dash-num">Net Sales</th></tr></thead>
-              <tbody>
-                <% report.timeline.filter((t) => t.orders > 0).forEach((point) => { %>
-                  <tr><td><%= point.label %></td><td class="dash-num"><%= point.orders %></td><td class="dash-num"><%= formatMoney(point.net) %></td></tr>
-                <% }) %>
-              </tbody>
-            </table>
-          </details>
+  <main class="admin-main-wrap">
+    <div class="admin-card-container">
+      <div class="adm-dash-wrap">
+        <% if (typeof message !== 'undefined' && message) { %>
+          <div class="alert-success"><%= message %></div>
         <% } %>
-        <p class="dash-note">Net sales = money received minus refunds, counted on the order date. Cash on Delivery orders count after delivery.</p>
-      </section>
+        <% if (typeof error !== 'undefined' && error) { %>
+          <div class="alert-error" role="alert"><%= error %></div>
+        <% } %>
 
-      <div class="dash-grid">
-        <section class="stx-card">
-          <div class="stx-card-head"><h2>Top Products</h2></div>
-          <table>
-            <thead><tr><th>Product</th><th class="dash-num">Units</th><th class="dash-num">Sales</th><th class="dash-num">Stock</th></tr></thead>
-            <tbody>
-              <% if (report.products.length === 0) { %><tr><td colspan="4">No products sold in this period.</td></tr><% } %>
-              <% report.products.forEach((p) => { %>
+        <header class="adm-yb-banner">
+          <div>
+            <h1 class="adm-yb-banner__title">Admin <span>Dashboard</span></h1>
+            <p class="adm-yb-banner__sub">Signed in as <%= safeAdmin.name || 'Anu' %> &bull; StrideX revenue, orders &amp; inventory</p>
+          </div>
+          <div class="adm-yb-actions">
+            <a href="/admin/orders" class="adm-yb-pill">Live Orders &rarr;</a>
+            <button type="button" class="adm-bell-btn" title="Notifications" aria-label="Notifications">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span class="adm-bell-dot"></span>
+            </button>
+          </div>
+        </header>
+
+        <section class="adm-surface-card">
+          <div class="adm-dash-toolbar">
+            <form action="/admin/dashboard" method="GET" id="rangeForm" class="adm-filter-form">
+              <div class="adm-field-group">
+                <label for="rangeSelect" class="adm-field-label">Sales period</label>
+                <select name="range" id="rangeSelect" class="adm-select">
+                  <% Object.entries(safeLabels).forEach(([value, label]) => { %>
+                    <option value="<%= value %>" <%= safeRange.range === value ? 'selected' : '' %>><%= label %></option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="adm-dates-inline" id="rangeDates" <%= safeRange.range === 'custom' ? '' : 'hidden' %>>
+                <div class="adm-field-group">
+                  <label class="adm-field-label">From</label>
+                  <input type="date" name="from" class="adm-date-input" value="<%= safeRange.from || '' %>" required />
+                </div>
+                <div class="adm-field-group">
+                  <label class="adm-field-label">To</label>
+                  <input type="date" name="to" class="adm-date-input" value="<%= safeRange.to || '' %>" required />
+                </div>
+                <button type="submit" class="adm-btn-dark">Apply</button>
+              </div>
+            </form>
+
+            <% const reportQuery = `range=${encodeURIComponent(safeRange.range || '30d')}&from=${encodeURIComponent(safeRange.from || '')}&to=${encodeURIComponent(safeRange.to || '')}`; %>
+            <div class="adm-export-actions">
+              <a href="/admin/reports/sales?format=pdf&<%= reportQuery %>" class="adm-btn-dark">Download PDF report</a>
+              <a href="/admin/reports/sales?format=orders&<%= reportQuery %>" class="adm-btn-outline">Orders CSV</a>
+              <a href="/admin/reports/sales?format=products&<%= reportQuery %>" class="adm-btn-outline">Products CSV</a>
+              <a href="/admin/orders" class="adm-btn-yellow">Manage Orders &rarr;</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="adm-kpi-grid">
+          <div class="adm-kpi-card adm-kpi-card--featured">
+            <div class="adm-kpi-title">Net Sales</div>
+            <div class="adm-kpi-value"><%= formatMoney(safeReport.summary?.net) %></div>
+          </div>
+          <div class="adm-kpi-card">
+            <div class="adm-kpi-title">Paid Orders</div>
+            <div class="adm-kpi-value"><%= Number(safeReport.summary?.orders || 0).toLocaleString('en-IN') %></div>
+          </div>
+          <div class="adm-kpi-card">
+            <div class="adm-kpi-title">Units Sold</div>
+            <div class="adm-kpi-value"><%= Number(safeReport.summary?.units || 0).toLocaleString('en-IN') %></div>
+          </div>
+          <div class="adm-kpi-card">
+            <div class="adm-kpi-title">Average Order</div>
+            <div class="adm-kpi-value"><%= formatMoney(safeReport.summary?.averageOrder) %></div>
+          </div>
+          <div class="adm-kpi-card">
+            <div class="adm-kpi-title">Refunds</div>
+            <div class="adm-kpi-value"><%= formatMoney(safeReport.summary?.refunded) %></div>
+          </div>
+          <div class="adm-kpi-card">
+            <div class="adm-kpi-title">Coupon Discounts</div>
+            <div class="adm-kpi-value"><%= formatMoney(safeReport.summary?.couponDiscount) %></div>
+          </div>
+        </section>
+
+        <%
+          const timeline = Array.isArray(safeReport.timeline) ? safeReport.timeline : [];
+          const hasAnySales = timeline.some((t) => Number(t.net || 0) > 0 || Number(t.orders || 0) > 0);
+        %>
+        <section class="adm-surface-card">
+          <div class="adm-card-head">
+            <h2>Net Sales by <%= safeReport.isDaily ? 'Day' : 'Month' %></h2>
+            <span class="adm-badge"><%= safeLabels[safeRange.range] || 'Period' %></span>
+          </div>
+          <% if (timeline.length === 0 || !hasAnySales) { %>
+            <p class="adm-note">No sales in this period.</p>
+          <% } else { %>
+            <div class="sales-chart-shell">
+              <canvas id="netSalesFullChart"></canvas>
+            </div>
+            <details class="sales-table">
+              <summary>Show as table</summary>
+              <div class="adm-table-wrap" style="margin-top:10px;">
+                <table class="adm-table">
+                  <thead><tr><th>Date</th><th class="adm-num">Orders</th><th class="adm-num">Net Sales</th></tr></thead>
+                  <tbody>
+                    <% timeline.filter((t) => Number(t.orders || 0) > 0).forEach((point) => { %>
+                      <tr><td><%= point.label %></td><td class="adm-num"><%= point.orders %></td><td class="adm-num"><%= formatMoney(point.net) %></td></tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          <% } %>
+          <p class="adm-note">Net sales = money received minus refunds, counted on the order date. Cash on Delivery orders count after delivery.</p>
+        </section>
+
+        <div class="adm-grid-2">
+          <section class="adm-surface-card">
+            <div class="adm-card-head"><h2>Top Products</h2></div>
+            <div class="adm-table-wrap">
+              <table class="adm-table">
+                <thead><tr><th>Product</th><th class="adm-num">Units</th><th class="adm-num">Sales</th><th class="adm-num">Stock</th></tr></thead>
+                <tbody>
+                  <% if (!safeReport.products || safeReport.products.length === 0) { %>
+                    <tr><td colspan="4" style="color:#6b7280;">No products sold in this period.</td></tr>
+                  <% } else { %>
+                    <% safeReport.products.forEach((p) => { %>
+                      <tr>
+                        <td class="adm-wrap-cell"><a href="/admin/products/<%= p.productId %>"><%= p.name %></a></td>
+                        <td class="adm-num"><%= p.units %></td>
+                        <td class="adm-num"><%= formatMoney(p.sales) %></td>
+                        <td class="adm-num"><%= p.stock %></td>
+                      </tr>
+                    <% }) %>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="adm-surface-card">
+            <div class="adm-card-head"><h2>Top Categories</h2></div>
+            <div class="adm-table-wrap">
+              <table class="adm-table">
+                <thead><tr><th>Category</th><th class="adm-num">Units</th><th class="adm-num">Sales</th></tr></thead>
+                <tbody>
+                  <% if (!safeReport.categories || safeReport.categories.length === 0) { %>
+                    <tr><td colspan="3" style="color:#6b7280;">No sales in this period.</td></tr>
+                  <% } else { %>
+                    <% safeReport.categories.forEach((c) => { %>
+                      <tr><td class="adm-wrap-cell"><%= c.name %></td><td class="adm-num"><%= c.units %></td><td class="adm-num"><%= formatMoney(c.sales) %></td></tr>
+                    <% }) %>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+            <p class="adm-note">Product and category sales are after coupon discounts and leave out delivery and handling fees.</p>
+          </section>
+
+          <section class="adm-surface-card">
+            <div class="adm-card-head"><h2>Orders and Payments</h2></div>
+            <div class="adm-table-wrap">
+              <table class="adm-table">
+                <thead><tr><th>Order Status</th><th class="adm-num">Orders</th></tr></thead>
+                <tbody>
+                  <% if (!safeReport.statuses || safeReport.statuses.length === 0) { %>
+                    <tr><td colspan="2" style="color:#6b7280;">No orders in this period.</td></tr>
+                  <% } else { %>
+                    <% safeReport.statuses.forEach((s) => { %>
+                      <tr><td><%= s.name %></td><td class="adm-num"><%= s.orders %></td></tr>
+                    <% }) %>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+            <% if (safeReport.payments && safeReport.payments.length > 0) { %>
+              <div class="adm-table-wrap" style="margin-top:12px;">
+                <table class="adm-table">
+                  <thead><tr><th>Payment Method</th><th class="adm-num">Paid Orders</th><th class="adm-num">Net Sales</th></tr></thead>
+                  <tbody>
+                    <% safeReport.payments.forEach((p) => { %>
+                      <tr><td><%= p.name %></td><td class="adm-num"><%= p.orders %></td><td class="adm-num"><%= formatMoney(p.sales) %></td></tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+            <% } %>
+          </section>
+
+          <section class="adm-surface-card">
+            <div class="adm-card-head">
+              <h2>Low Stock<%= lowCount > 0 ? ` (${lowCount})` : '' %></h2>
+            </div>
+            <div class="adm-table-wrap">
+              <table class="adm-table">
+                <thead><tr><th>Product</th><th>Colour / Size</th><th class="adm-num">Stock</th></tr></thead>
+                <tbody>
+                  <% if (safeLowStock.length === 0) { %>
+                    <tr><td colspan="3" style="color:#6b7280;">All sizes have enough stock.</td></tr>
+                  <% } else { %>
+                    <% safeLowStock.forEach((item) => { %>
+                      <tr>
+                        <td class="adm-wrap-cell"><a href="/admin/products/<%= item.productId %>"><%= item.name %></a></td>
+                        <td><%= item.colorName %> / <%= item.size %></td>
+                        <td class="adm-num <%= item.stock === 0 ? 'adm-stock--out' : '' %>"><%= item.stock === 0 ? 'Sold out' : item.stock %></td>
+                      </tr>
+                    <% }) %>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+            <% if (lowCount > safeLowStock.length) { %>
+              <p class="adm-note">Showing the lowest <%= safeLowStock.length %> of <%= lowCount %> sizes.</p>
+            <% } %>
+          </section>
+        </div>
+
+        <h2 class="adm-section-title">Store Totals</h2>
+        <section class="adm-kpi-grid adm-kpi-grid--totals">
+          <div class="adm-kpi-card">
+            <div class="adm-kpi-title">All-Time Net Sales</div>
+            <div class="adm-kpi-value"><%= formatMoney(safeStats.totalRevenue) %></div>
+          </div>
+          <div class="adm-kpi-card">
+            <div class="adm-kpi-title">Orders</div>
+            <div class="adm-kpi-value"><%= Number(safeStats.totalOrders || 0).toLocaleString('en-IN') %></div>
+          </div>
+          <div class="adm-kpi-card">
+            <div class="adm-kpi-title">Products</div>
+            <div class="adm-kpi-value"><%= Number(safeStats.totalProducts || 0).toLocaleString('en-IN') %></div>
+          </div>
+          <div class="adm-kpi-card">
+            <div class="adm-kpi-title">Customers</div>
+            <div class="adm-kpi-value"><%= Number(safeStats.totalUsers || 0).toLocaleString('en-IN') %></div>
+          </div>
+          <div class="adm-kpi-card">
+            <div class="adm-kpi-title">Active Coupons</div>
+            <div class="adm-kpi-value"><%= Number(safeStats.totalCoupons || 0).toLocaleString('en-IN') %></div>
+          </div>
+        </section>
+
+        <section class="adm-surface-card">
+          <div class="adm-card-head">
+            <h2>Recent Orders</h2>
+            <a href="/admin/orders" style="font-size:13px;font-weight:800;color:#141619;text-decoration:none;">View all &rarr;</a>
+          </div>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead>
                 <tr>
-                  <td class="dash-wrap-cell"><a href="/admin/products/<%= p.productId %>"><%= p.name %></a></td>
-                  <td class="dash-num"><%= p.units %></td>
-                  <td class="dash-num"><%= formatMoney(p.sales) %></td>
-                  <td class="dash-num"><%= p.stock %></td>
+                  <th>Order ID</th>
+                  <th>Date</th>
+                  <th>Amount</th>
+                  <th>Payment</th>
+                  <th>Status</th>
                 </tr>
-              <% }) %>
-            </tbody>
-          </table>
-        </section>
-
-        <section class="stx-card">
-          <div class="stx-card-head"><h2>Top Categories</h2></div>
-          <table>
-            <thead><tr><th>Category</th><th class="dash-num">Units</th><th class="dash-num">Sales</th></tr></thead>
-            <tbody>
-              <% if (report.categories.length === 0) { %><tr><td colspan="3">No sales in this period.</td></tr><% } %>
-              <% report.categories.forEach((c) => { %>
-                <tr><td class="dash-wrap-cell"><%= c.name %></td><td class="dash-num"><%= c.units %></td><td class="dash-num"><%= formatMoney(c.sales) %></td></tr>
-              <% }) %>
-            </tbody>
-          </table>
-          <p class="dash-note">Product and category sales are after coupon discounts and leave out delivery and handling fees.</p>
-        </section>
-
-        <section class="stx-card">
-          <div class="stx-card-head"><h2>Orders and Payments</h2></div>
-          <table>
-            <thead><tr><th>Order Status</th><th class="dash-num">Orders</th></tr></thead>
-            <tbody>
-              <% if (report.statuses.length === 0) { %><tr><td colspan="2">No orders in this period.</td></tr><% } %>
-              <% report.statuses.forEach((s) => { %>
-                <tr><td><%= s.name %></td><td class="dash-num"><%= s.orders %></td></tr>
-              <% }) %>
-            </tbody>
-          </table>
-          <% if (report.payments.length > 0) { %>
-            <table style="margin-top:14px;">
-              <thead><tr><th>Payment Method</th><th class="dash-num">Paid Orders</th><th class="dash-num">Net Sales</th></tr></thead>
+              </thead>
               <tbody>
-                <% report.payments.forEach((p) => { %>
-                  <tr><td><%= p.name %></td><td class="dash-num"><%= p.orders %></td><td class="dash-num"><%= formatMoney(p.sales) %></td></tr>
-                <% }) %>
+                <% if (safeOrders.length === 0) { %>
+                  <tr><td colspan="5" style="color:#6b7280;">No orders yet.</td></tr>
+                <% } else { %>
+                  <% safeOrders.forEach(ord => { %>
+                    <%
+                      const amt =
+                        ord.pricing?.payableAmount ??
+                        ord.pricing?.finalAmount ??
+                        ord.pricing?.total ??
+                        ord.totalAmount ??
+                        0;
+                    %>
+                    <tr>
+                      <td><strong>#<%= ord.orderNumber || ord._id %></strong></td>
+                      <td><%= ord.createdAt ? new Date(ord.createdAt).toLocaleDateString('en-IN') : '-' %></td>
+                      <td><%= formatMoney(amt) %></td>
+                      <td><%= ord.paymentMethod || '-' %> (<%= ord.paymentStatus || '-' %>)</td>
+                      <td><span class="adm-badge"><%= ord.orderStatus || 'Pending' %></span></td>
+                    </tr>
+                  <% }) %>
+                <% } %>
               </tbody>
             </table>
-          <% } %>
-        </section>
-
-        <section class="stx-card">
-          <div class="stx-card-head">
-            <h2>Low Stock<%= lowStockCount > 0 ? ` (${lowStockCount})` : '' %></h2>
           </div>
-          <table>
-            <thead><tr><th>Product</th><th>Colour / Size</th><th class="dash-num">Stock</th></tr></thead>
-            <tbody>
-              <% if (lowStockItems.length === 0) { %><tr><td colspan="3">All sizes have enough stock.</td></tr><% } %>
-              <% lowStockItems.forEach((item) => { %>
-                <tr>
-                  <td class="dash-wrap-cell"><a href="/admin/products/<%= item.productId %>"><%= item.name %></a></td>
-                  <td><%= item.colorName %> / <%= item.size %></td>
-                  <td class="dash-num dash-stock <%= item.stock === 0 ? 'dash-stock--out' : '' %>"><%= item.stock === 0 ? 'Sold out' : item.stock %></td>
-                </tr>
-              <% }) %>
-            </tbody>
-          </table>
-          <% if (lowStockCount > lowStockItems.length) { %><p class="dash-note">Showing the lowest <%= lowStockItems.length %> of <%= lowStockCount %> sizes.</p><% } %>
         </section>
       </div>
+    </div>
+  </main>
 
-      <h2 class="dash-section-title">Store Totals</h2>
-      <section class="stx-kpi-grid">
-        <div class="stx-kpi">
-          <div class="stx-kpi-label">All-Time Net Sales</div>
-          <div class="stx-kpi-val">₹<%= Number(safeStats.totalRevenue || 0).toLocaleString('en-IN') %></div>
-        </div>
-        <div class="stx-kpi">
-          <div class="stx-kpi-label">Orders</div>
-          <div class="stx-kpi-val"><%= Number(safeStats.totalOrders || 0) %></div>
-        </div>
-        <div class="stx-kpi">
-          <div class="stx-kpi-label">Products</div>
-          <div class="stx-kpi-val"><%= Number(safeStats.totalProducts || 0) %></div>
-        </div>
-        <div class="stx-kpi">
-          <div class="stx-kpi-label">Customers</div>
-          <div class="stx-kpi-val"><%= Number(safeStats.totalUsers || 0) %></div>
-        </div>
-        <div class="stx-kpi">
-          <div class="stx-kpi-label">Active Coupons</div>
-          <div class="stx-kpi-val"><%= Number(safeStats.totalCoupons || 0) %></div>
-        </div>
-      </section>
-
-      <section class="stx-card">
-        <div class="stx-card-head">
-          <h2>Recent Orders</h2>
-          <a href="/admin/orders" style="font-size:13px;font-weight:700;color:#0B0D10;">View all</a>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Order ID</th>
-              <th>Date</th>
-              <th>Amount</th>
-              <th>Payment</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <% if (safeOrders.length === 0) { %>
-              <tr><td colspan="5">No orders yet.</td></tr>
-            <% } else { %>
-              <% safeOrders.forEach(ord => { %>
-                <%
-                  const amt =
-                    ord.pricing?.payableAmount ??
-                    ord.pricing?.finalAmount ??
-                    ord.pricing?.total ??
-                    ord.totalAmount ??
-                    0;
-                %>
-                <tr>
-                  <td><strong>#<%= ord.orderNumber || ord._id %></strong></td>
-                  <td><%= ord.createdAt ? new Date(ord.createdAt).toLocaleDateString('en-IN') : '-' %></td>
-                  <td>₹<%= Number(amt).toLocaleString('en-IN') %></td>
-                  <td><%= ord.paymentMethod || '-' %> (<%= ord.paymentStatus || '-' %>)</td>
-                  <td><span class="stx-badge"><%= ord.orderStatus || 'Pending' %></span></td>
-                </tr>
-              <% }) %>
-            <% } %>
-          </tbody>
-        </table>
-      </section>
-    </main>
-  </div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
     const rangeSelect = document.getElementById('rangeSelect');
     const rangeDates = document.getElementById('rangeDates');
 
-    // Dates are only needed for the custom period
     function updateRangeDates() {
       const isCustom = rangeSelect.value === 'custom';
       rangeDates.hidden = !isCustom;
@@ -621,22 +695,69 @@
     });
     updateRangeDates();
 
-    // Sales chart tooltip
-    const salesPlot = document.getElementById('salesPlot');
-    const salesTip = document.getElementById('salesTip');
-    salesPlot?.addEventListener('mousemove', (e) => {
-      const slot = e.target.closest('.sales-chart__slot');
-      if (!slot) return;
-      const { label, net, orders } = slot.dataset;
-      salesTip.textContent = `${label}: ${net} (${orders} order${orders === '1' ? '' : 's'})`;
-      salesTip.hidden = false;
-      const left = slot.offsetLeft + slot.offsetWidth / 2 - salesTip.offsetWidth / 2;
-      const maxLeft = salesPlot.clientWidth - salesTip.offsetWidth;
-      salesTip.style.left = `${Math.max(0, Math.min(left, maxLeft))}px`;
-    });
-    salesPlot?.addEventListener('mouseleave', () => {
-      salesTip.hidden = true;
-    });
+    const timelineData = <%- JSON.stringify(timeline) %>;
+    const chartCanvas = document.getElementById('netSalesFullChart');
+    if (chartCanvas && typeof Chart !== 'undefined' && Array.isArray(timelineData) && timelineData.length > 0) {
+      new Chart(chartCanvas, {
+        type: 'bar',
+        data: {
+          labels: timelineData.map((t) => t.label),
+          datasets: [{
+            label: 'Net Sales',
+            data: timelineData.map((t) => Number(t.net || 0)),
+            backgroundColor: '#ffc700',
+            hoverBackgroundColor: '#ffffff',
+            borderColor: '#ffc700',
+            borderWidth: 1,
+            borderRadius: 4,
+            barPercentage: 0.9,
+            categoryPercentage: 0.92
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#ffc700',
+              titleColor: '#141619',
+              bodyColor: '#141619',
+              borderColor: '#141619',
+              borderWidth: 1.5,
+              callbacks: {
+                label: (ctx) => {
+                  const pt = timelineData[ctx.dataIndex] || {};
+                  const orders = Number(pt.orders || 0);
+                  return `₹${Number(ctx.parsed.y || 0).toLocaleString('en-IN')} (${orders} order${orders === 1 ? '' : 's'})`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: '#f3f4f6',
+                maxRotation: 0,
+                autoSkip: true,
+                maxTicksLimit: 10
+              },
+              border: { color: '#ffc700', width: 2 }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(255, 199, 0, 0.16)' },
+              ticks: {
+                color: '#fde047',
+                callback: (val) => `₹${Number(val).toLocaleString('en-IN')}`
+              },
+              border: { color: '#ffc700', width: 2 }
+            }
+          }
+        }
+      });
+    }
   </script>
 </body>
 </html>

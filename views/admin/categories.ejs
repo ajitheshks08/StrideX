@@ -4,9 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StrideX Admin | Categories</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/style.css" />
-  <link rel="stylesheet" href="/css/admin-categories.css" />
   <link rel="stylesheet" href="/css/admin-layout.css" />
+  <link rel="stylesheet" href="/css/admin-categories.css" />
   <link rel="stylesheet" href="/css/modals.css" />
   <script src="/js/confirm-modal.js" defer></script>
 </head>
@@ -14,14 +17,9 @@
   class="admin-dash-body"
   data-taxonomy="<%= JSON.stringify(taxonomyMap) %>"
 >
-
-  <!-- SHARED FIXED LEFT SIDEBAR -->
   <%- include('../partials/adminSidebar', { activePage: 'categories', adminEmail }) %>
 
-  <!-- MAIN WORKSPACE -->
   <main class="admin-main-wrap">
-
-    <!-- SHARED TOP HEADER -->
     <%- include('../partials/adminHeader', { pageTitle: 'Categories' }) %>
 
     <% if (message) { %><div class="alert-success cat-page-alert"><%= message %></div><% } %>
@@ -41,7 +39,6 @@
       const bannerLookup = Object.assign({}, defaultDeptBanners, deptBannerMap);
     %>
 
-    <!-- DISCOVER HEADER -->
     <div class="discover-header">
       <div class="discover-header-left">
         <span class="count-pill">
@@ -60,7 +57,6 @@
       </button>
     </div>
 
-    <!-- DYNAMIC DEPARTMENT CARDS -->
     <div class="dept-grid">
       <% deptKeys.forEach((deptKey, idx) => {
         const isSelected = deptFilter && deptFilter.toLowerCase() === deptKey.toLowerCase();
@@ -100,7 +96,6 @@
       <% }) %>
     </div>
 
-    <!-- DATA TABLE CARD -->
     <div class="admin-card-container">
       <div class="selected-dept-banner-bar">
         <div class="selected-dept-heading">
@@ -116,7 +111,6 @@
         </div>
       </div>
 
-      <!-- Status Filter Pills -->
       <div class="filter-pills-row">
         <a href="/admin/categories?status=all<%= search ? '&search=' + encodeURIComponent(search) : '' %><%= deptFilter ? '&department=' + encodeURIComponent(deptFilter) : '' %>" class="filter-pill <%= status === 'all' ? 'active' : '' %>">
           ALL (<%= filteredCount %>)
@@ -129,7 +123,6 @@
         </a>
       </div>
 
-      <!-- Search Bar -->
       <form action="/admin/categories" method="GET" class="customers-toolbar">
         <input type="hidden" name="status" value="<%= status %>" />
         <% if (deptFilter) { %><input type="hidden" name="department" value="<%= deptFilter %>" /><% } %>
@@ -157,7 +150,6 @@
         <% } %>
       </form>
 
-      <!-- Table -->
       <div class="customers-table-scroll">
         <table class="customers-table">
           <thead>
@@ -264,7 +256,6 @@
         </table>
       </div>
 
-      <!-- Pagination -->
       <div class="customers-pagination">
         <a
           href="/admin/categories?page=<%= currentPage - 1 %>&status=<%= status %><%= search ? '&search=' + encodeURIComponent(search) : '' %><%= deptFilter ? '&department=' + encodeURIComponent(deptFilter) : '' %>"
@@ -294,7 +285,6 @@
     </div>
   </main>
 
-  <!-- CATEGORY MODAL (shared by add and edit) -->
   <div id="categoryModal" class="modal-overlay">
     <div class="figma-modal">
       <div class="modal-top">
@@ -372,7 +362,6 @@
     </div>
   </div>
 
-  <!-- SUB-CATEGORY MODAL (shared by add and rename) -->
   <div id="subCategoryModal" class="modal-overlay">
     <div class="figma-modal figma-modal--narrow">
       <div class="modal-top">
@@ -426,7 +415,6 @@
       box.scrollIntoView({ block: 'nearest' });
     }
 
-    // Every request on this page answers with { success, message }
     async function sendCategoryRequest(url, method, body) {
       const isForm = body instanceof FormData;
       try {
@@ -446,7 +434,6 @@
       btn.addEventListener('click', () => btn.closest('.modal-overlay').classList.remove('open'));
     });
 
-    // Department pills and the list of categories already saved under it
     function selectDepartment(deptName) {
       departmentInput.value = deptName;
       departmentPills.replaceChildren(...Object.keys(taxonomyMap).map((dept) => {
@@ -532,7 +519,6 @@
       btn.addEventListener('click', () => openCategoryModal({ ...btn.dataset, isListed: btn.dataset.listed === 'true' }));
     });
 
-    // Sub-categories
     function openSubCategoryModal({ title, subtitle, name = '', request }) {
       showCatModalErr('subCategoryModalError', '');
       document.getElementById('subCategoryModalTitle').textContent = title;
@@ -570,7 +556,6 @@
       showCatModalErr('subCategoryModalError', data.message);
     });
 
-    // Deletes
     async function confirmAndDelete(url, title, message, nextUrl) {
       if (!(await showConfirm({ title, message }))) return;
       const data = await sendCategoryRequest(url, 'DELETE');

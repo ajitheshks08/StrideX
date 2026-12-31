@@ -5,6 +5,99 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StrideX | Sneakers That Define You</title>
   <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .stx-faq-ask-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 28px;
+      background: #111111;
+      color: #FFF;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .stx-faq-ask-btn:hover {
+      background: #FFC700;
+      color: #0B0D10;
+    }
+    .stx-faq-backdrop[hidden] { display: none; }
+    .stx-faq-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 13, 16, 0.65);
+      display: grid;
+      place-items: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+    .stx-faq-modal {
+      width: 100%;
+      max-width: 460px;
+      background: #ffffff;
+      color: #0b0d10;
+      border: 2px solid #0b0d10;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+    }
+    .stx-faq-modal__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .stx-faq-modal__head h3 { margin: 0; font-size: 20px; font-weight: 800; }
+    .stx-faq-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .stx-faq-form { display: flex; flex-direction: column; gap: 12px; }
+    .stx-faq-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; }
+    .stx-faq-form input,
+    .stx-faq-form textarea {
+      border: 1.5px solid #d1d5db;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .stx-faq-form input:focus,
+    .stx-faq-form textarea:focus { outline: none; border-color: #0b0d10; }
+    .stx-faq-status { font-size: 13px; font-weight: 600; min-height: 18px; }
+    .stx-faq-status.is-ok { color: #166534; }
+    .stx-faq-status.is-err { color: #b91c1c; }
+    .stx-faq-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+    .stx-faq-cancel {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .stx-faq-submit {
+      height: 40px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: 1.5px solid #0b0d10;
+      background: #ffc700;
+      color: #0b0d10;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .stx-faq-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+  </style>
 </head>
 <body class="store-page">
 
@@ -26,7 +119,6 @@
             <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
           </svg>
         </a>
-        <!-- Account Icon -> Goes to /profile if logged in, /login if guest -->
         <a href="<%= user ? '/profile' : '/login' %>" class="header-icon-btn" title="<%= user ? 'My Account (' + user.name + ')' : 'Sign In' %>">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
             <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
@@ -50,14 +142,12 @@
 
   <!-- Hero Section -->
   <section class="hero-section">
-    <!-- Curved Yellow Wave Backdrop -->
     <svg class="hero-yellow-wave" viewBox="0 0 800 820" preserveAspectRatio="none">
       <path d="M180 0 C 310 260, 40 540, 140 820 L 800 820 L 800 0 Z" fill="#FFC700"/>
     </svg>
 
     <div class="hero-container">
       <div class="hero-grid">
-        <!-- Left Column -->
         <div>
           <div class="hero-badge">
             <span class="hero-badge-dot"></span>
@@ -79,10 +169,9 @@
           </div>
         </div>
 
-        <!-- Right Column: High-Clarity Floating Performance Sneaker -->
         <div class="hero-visual-wrap">
           <img
-            src="/images/Black and Yellow Running Sneakers.webp" 
+            src="/images/Black and Yellow Running Sneakers.webp"
             alt="StrideX Performance Sneakers"
             class="hero-shoe-img"
           />
@@ -94,7 +183,6 @@
         </div>
       </div>
 
-      <!-- Bottom Promo & Rating Strip -->
       <div class="hero-stats-bar">
         <div class="hero-stats-group">
           <div style="display: flex; align-items: center; gap: 12px;">
@@ -121,7 +209,7 @@
     </div>
   </section>
 
-  <!-- Featured Products (Connected to Live MongoDB Products) -->
+  <!-- Featured Products -->
   <section class="home-section" id="featured">
     <div class="section-header-row">
       <div>
@@ -271,9 +359,9 @@
         <p style="font-size: 14px; color: #6B7280; line-height: 20px; margin-bottom: 24px;">
           Everything you need to know about sizing, shipping, and hassle-free returns.
         </p>
-        <a href="<%= user ? '/profile' : '/login' %>" style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 28px; background: #111111; color: #FFF; border-radius: 9999px; font-size: 12px; font-weight: 700; text-decoration: none;">
+        <button type="button" id="stxOpenFaqModal" class="stx-faq-ask-btn">
           <span>Ask a Question</span><span>→</span>
-        </a>
+        </button>
       </div>
 
       <div>
@@ -292,6 +380,39 @@
       </div>
     </div>
   </section>
+
+  <!-- Ask a Question Modal -->
+  <div id="stxFaqModal" class="stx-faq-backdrop" hidden>
+    <div class="stx-faq-modal" role="dialog" aria-modal="true" aria-labelledby="stxFaqTitle">
+      <div class="stx-faq-modal__head">
+        <h3 id="stxFaqTitle">Ask a Question</h3>
+        <button type="button" id="stxCloseFaqModal" class="stx-faq-close" aria-label="Close">&times;</button>
+      </div>
+
+      <form id="stxFaqForm" class="stx-faq-form">
+        <label>
+          Your Name
+          <input type="text" name="name" required placeholder="Your name" value="<%= user ? user.name : '' %>" />
+        </label>
+        <label>
+          Your Email
+          <input type="email" name="email" required placeholder="you@example.com" value="<%= user ? user.email : '' %>" />
+        </label>
+        <label>
+          Question
+          <textarea name="message" rows="4" required placeholder="Sizing, shipping, returns, or order help..."></textarea>
+        </label>
+        <input type="hidden" name="page_url" id="stxFaqPageUrl" />
+
+        <div id="stxFaqStatus" class="stx-faq-status" aria-live="polite"></div>
+
+        <div class="stx-faq-actions">
+          <button type="button" id="stxCancelFaqModal" class="stx-faq-cancel">Cancel</button>
+          <button type="submit" id="stxFaqSubmit" class="stx-faq-submit">Send Question</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Partner Logos Strip -->
   <div class="partner-strip">
@@ -361,6 +482,78 @@
       StrideX Footwear © 2026. All rights reserved.
     </p>
   </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script>
+    (() => {
+      const cfg = <%- JSON.stringify(typeof emailjsConfig !== 'undefined' ? emailjsConfig : {}) %>;
+      const openBtn = document.getElementById('stxOpenFaqModal');
+      const modal = document.getElementById('stxFaqModal');
+      const closeBtn = document.getElementById('stxCloseFaqModal');
+      const cancelBtn = document.getElementById('stxCancelFaqModal');
+      const form = document.getElementById('stxFaqForm');
+      const submitBtn = document.getElementById('stxFaqSubmit');
+      const statusEl = document.getElementById('stxFaqStatus');
+      const pageUrlInput = document.getElementById('stxFaqPageUrl');
+
+      if (!openBtn || !modal || !form) return;
+
+      if (window.emailjs && cfg.publicKey) {
+        window.emailjs.init({ publicKey: cfg.publicKey });
+      }
+
+      const setOpen = (isOpen) => {
+        modal.hidden = !isOpen;
+        if (isOpen) {
+          pageUrlInput.value = window.location.href;
+          statusEl.textContent = '';
+          statusEl.className = 'stx-faq-status';
+          const focusTarget = form.querySelector('input[name="name"]').value
+            ? form.querySelector('textarea[name="message"]')
+            : form.querySelector('input[name="name"]');
+          focusTarget?.focus();
+        }
+      };
+
+      openBtn.addEventListener('click', () => setOpen(true));
+      closeBtn?.addEventListener('click', () => setOpen(false));
+      cancelBtn?.addEventListener('click', () => setOpen(false));
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) setOpen(false);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.hidden) setOpen(false);
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!window.emailjs || !cfg.serviceId || !cfg.templateId || !cfg.publicKey) {
+          statusEl.textContent = 'EmailJS is not configured yet.';
+          statusEl.className = 'stx-faq-status is-err';
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending...';
+        statusEl.textContent = '';
+
+        try {
+          await window.emailjs.sendForm(cfg.serviceId, cfg.templateId, form);
+          statusEl.textContent = 'Question sent! We will reply to your email shortly.';
+          statusEl.className = 'stx-faq-status is-ok';
+          form.reset();
+          setTimeout(() => setOpen(false), 1200);
+        } catch (err) {
+          console.error('EmailJS FAQ error:', err);
+          statusEl.textContent = 'Could not send right now. Please try again.';
+          statusEl.className = 'stx-faq-status is-err';
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Send Question';
+        }
+      });
+    })();
+  </script>
 
 </body>
 </html>

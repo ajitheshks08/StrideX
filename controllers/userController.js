@@ -24,6 +24,12 @@ const BCRYPT_SALT_ROUNDS = 10;
 const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
 
 export const getHome = async (req, res) => {
+  const emailjsConfig = {
+    publicKey: process.env.EMAILJS_PUBLIC_KEY || '',
+    serviceId: process.env.EMAILJS_SERVICE_ID || '',
+    templateId: process.env.EMAILJS_TEMPLATE_ID || ''
+  };
+
   try {
     const [rawProducts, activeCategories, storeRating] = await Promise.all([
       Product.find({ isDeleted: false, isListed: true }).sort({ createdAt: -1 }),
@@ -89,7 +95,8 @@ export const getHome = async (req, res) => {
       user: req.session.user || null,
       featuredProducts,
       latestProducts,
-      storeRating
+      storeRating,
+      emailjsConfig
     });
   } catch (error) {
     console.error('Get Home Error:', error);
@@ -97,7 +104,8 @@ export const getHome = async (req, res) => {
       user: req.session.user || null,
       featuredProducts: [],
       latestProducts: [],
-      storeRating: { average: 0, count: 0 }
+      storeRating: { average: 0, count: 0 },
+      emailjsConfig
     });
   }
 };

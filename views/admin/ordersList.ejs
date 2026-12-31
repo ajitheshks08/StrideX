@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StrideX Admin | Orders</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@800;900&family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/admin-layout.css" />
   <style>
@@ -174,13 +177,13 @@
     }
   </style>
 </head>
-<body class="admin-layout">
+<body class="admin-dash-body">
   <%- include('../partials/adminSidebar', { activePage: 'orders', adminEmail }) %>
 
-  <div class="admin-main-shell">
+  <main class="admin-main-wrap">
     <%- include('../partials/adminHeader', { pageTitle: 'Orders' }) %>
 
-    <main style="padding:24px;">
+    <div class="admin-card-container">
       <div class="adm-orders-card">
         <% if (message) { %><div class="alert-success"><%= message %></div><% } %>
         <% if (error) { %><div class="alert-error"><%= error %></div><% } %>
@@ -323,8 +326,8 @@
           >Next &rarr;</a>
         </div>
       </div>
-    </main>
-  </div>
+    </div>
+  </main>
 
   <script>
     const ordersSearchInput = document.querySelector('#ordersFilterForm input[name="search"]');
